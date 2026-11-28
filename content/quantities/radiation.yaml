@@ -173,6 +173,18 @@
   frame: not-applicable
   colorRole: statistical
 
+- id: totalRadiationEnergyDensity
+  name: Total radiation energy per unit volume
+  description: Radiation energy per unit volume integrated over all positive frequencies, rather than the absolute energy in a region or a density per frequency interval.
+  dimensionStatus: declared
+  dimension: [-1, 1, -2, 0, 0, 0]
+  mathematicalKind: scalar
+  frame: not-applicable
+  densityKind: density
+  densityPer: [volume]
+  spectralBasis: none
+  colorRole: energy
+
 - id: radiationEnergy
   name: Radiation energy
   description: The absolute radiation energy in a region, not a per-volume density.

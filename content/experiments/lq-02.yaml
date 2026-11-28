@@ -145,6 +145,21 @@ outputs:
     quantityId: energyDensityBelowCutoff
     allowedStatuses:
       - outside-domain
+  - id: planckEnergyUpToCutoff
+    quantityId: energyDensityBelowCutoff
+    allowedStatuses:
+      - value
+      - outside-domain
+  - id: planckTenfoldWidenedEnergy
+    quantityId: energyDensityBelowCutoff
+    allowedStatuses:
+      - value
+      - outside-domain
+  - id: planckTotal
+    quantityId: totalRadiationEnergyDensity
+    allowedStatuses:
+      - value
+      - outside-domain
   - id: avogadroFromPlanck
     quantityId: avogadroNumberEstimate
     allowedStatuses:
@@ -153,12 +168,13 @@ assumptions:
   - "Every linear resonator oscillation shares the gas's mean energy, (R/N)T, whatever its frequency (the paper's section 1)."
   - "Planck's equilibrium relation between a resonator and the radiation around it, used without Planck's energy elements."
   - "Modern SI constants for the energies; the Avogadro readout uses the constants printed in section 2."
-admittedDomain: "Any positive, finite temperature, cutoff and probe frequency. The total over all frequencies is refused: on this model it has no finite value."
+  - "The optional Planck comparison changes the allocation law while retaining the same modern SI calibration, temperature and frequency range."
+admittedDomain: "Any positive, finite temperature, cutoff and probe frequency. The classical total over all frequencies has no finite value; Planck's formula has a finite total. Energies outside the reliable numerical range are reported separately."
 notModeled:
   - "The mechanism coupling matter and radiation beyond Planck's stated equilibrium condition"
   - "Cavity shape and walls"
   - "The approach to equilibrium"
-  - "Any quantum hypothesis"
+  - "A microscopic derivation of Planck's formula or an inference of independent light quanta"
   - "Measured spectra (a separate instrument shows those)"
 owner:
   kind: reference-evaluator
@@ -183,6 +199,14 @@ owner:
       language: ts
       module: "src/physics/reference/radiation/spectra.ts"
       exportName: "regimeRelativeErrors"
+    - displayRole: reference-implementation
+      language: ts
+      module: "src/physics/reference/radiation/bandIntegration.ts"
+      exportName: "planckCutoffEnergyDensity"
+    - displayRole: reference-implementation
+      language: ts
+      module: "src/physics/reference/radiation/bandIntegration.ts"
+      exportName: "planckTotalEnergyDensity"
   identifierBindings:
     - kernelFunction: "meanResonatorEnergy"
       identifier: "T"
@@ -224,6 +248,15 @@ views:
     kind: text
     consumes:
       - classicalTotal
+  - id: planck-allocation-comparison
+    kind: table
+    consumes:
+      - energyUpToCutoff
+      - tenfoldWidenedEnergy
+      - classicalTotal
+      - planckEnergyUpToCutoff
+      - planckTenfoldWidenedEnergy
+      - planckTotal
 actions:
   - actionId: lq-02-type-settings
     family: radiation-energy-accounting

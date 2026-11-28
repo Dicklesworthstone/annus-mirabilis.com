@@ -155,9 +155,33 @@ function integrateSpectrumBand(
   };
 }
 
+function integratedPlanckResult(
+  quantityId: string,
+  logEnergy: number,
+): RadiationResult<number> {
+  if (!isLinearRepresentable(logEnergy))
+    return {
+      status: "outside-domain",
+      quantityId,
+      unit: "J/m^3",
+      condition: "planck-energy-not-representable",
+      domainKind: "numerical",
+      reason:
+        "Planck's formula gives a finite positive energy, but this value lies outside the reliable numerical range. This is a calculation limit, not a divergent spectrum or zero energy.",
+      boundary: { alternativeModel: "Choose a different temperature or frequency range." },
+    };
+  return {
+    status: "value",
+    quantityId,
+    unit: "J/m^3",
+    value: Math.exp(logEnergy),
+    linearRepresentable: true,
+  };
+}
+
 /** Total Planck radiation energy density a * T^4 (J m^-3). */
 export function planckTotalEnergyDensity(T: number, set: ConstantSet): RadiationResult<number> {
-  const quantityId = "radiationEnergy";
+  const quantityId = "totalRadiationEnergyDensity";
   const unit = "J/m^3";
   if (!Number.isFinite(T) || T <= 0) {
     return {
@@ -173,16 +197,69 @@ export function planckTotalEnergyDensity(T: number, set: ConstantSet): Radiation
   const { A, B } = spectralConstantsSI(set);
 
   // Integral of x^3/(exp(x)-1) is pi^4/15; nu = x T/B.
-  const a = (A * Math.PI ** 4) / (15 * B ** 4);
-  const uTotal = a * T ** 4;
-
-  return {
-    status: "value",
+  // Form the product in log space: T^4 can overflow even when a*T^4 is representable.
+  return integratedPlanckResult(
     quantityId,
-    unit,
-    value: uTotal,
-    linearRepresentable: true,
-  };
+    Math.log(A) + 4 * (Math.log(T) - Math.log(B)) + Math.log(Math.PI ** 4 / 15),
+  );
+}
+
+/**
+ * Planck energy from zero to a finite cutoff, with the same endpoints as the classical total.
+ * A positive epsilon is not a substitute for zero: low-frequency comparisons need the whole band.
+ * Set x = B*nu/T. For x <= 1, factor out x^3 and integrate the smooth normalized integrand;
+ * this retains a representable answer even when x^3 or the full T^4 total cannot be represented.
+ * Above x = 50 the omitted tail is less than 4e-18 of the total (bound it by
+ * exp(-x)*(x^3+3*x^2+6*x+6)/(1-exp(-x))), below binary64 relative precision.
+ */
+export function planckCutoffEnergyDensity(
+  nuCutoff: CyclicFrequency | number,
+  T: number,
+  set: ConstantSet,
+): RadiationResult<number> {
+  const quantityId = "energyDensityBelowCutoff";
+  const unit = "J/m^3";
+  if (!Number.isFinite(nuCutoff) || nuCutoff <= 0)
+    return {
+      status: "outside-domain",
+      quantityId,
+      unit,
+      condition: "nonpositive-cutoff-frequency",
+      domainKind: "input",
+      reason: "Choose a positive, finite cutoff frequency.",
+    };
+  if (!Number.isFinite(T) || T <= 0)
+    return {
+      status: "outside-domain",
+      quantityId,
+      unit,
+      condition: "nonpositive-temperature",
+      domainKind: "physical",
+      reason: "Choose a positive, finite temperature.",
+    };
+  const { A, B } = spectralConstantsSI(set);
+  const logT = Math.log(T);
+  const logB = Math.log(B);
+  const logNu = Math.log(nuCutoff);
+  const logX = logB + logNu - logT;
+  if (logX >= Math.log(50))
+    return { ...planckTotalEnergyDensity(T, set), quantityId };
+
+  const x = Math.exp(logX);
+  const integral =
+    logX <= 0
+      ? adaptiveQuadrature((z) => {
+          const y = x * z;
+          return z * z * (y === 0 ? 1 : y / Math.expm1(y));
+        }, 0, 1)
+      : adaptiveQuadrature((y) => (y === 0 ? 0 : y ** 3 / Math.expm1(y)), 0, x);
+  if (integral === null || !(integral > 0))
+    return { ...bandIntegrationFailure(), quantityId };
+  const logEnergy =
+    logX <= 0
+      ? Math.log(A) + logT - logB + 3 * logNu + Math.log(integral)
+      : Math.log(A) + 4 * (logT - logB) + Math.log(integral);
+  return integratedPlanckResult(quantityId, logEnergy);
 }
 
 /** Integral of Planck spectrum over frequency band [nuMin, nuMax]. */

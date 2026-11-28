@@ -194,4 +194,55 @@ describe("LQ-02 refuses a non-positive field and states a large temperature read
       removeContainer(container);
     }
   });
+
+  test("Planck comparison follows accepted controls and keeps its numbers under refused drafts", async () => {
+    const container = createContainer();
+    const root = createRoot(container);
+    try {
+      await act(async () => root.render(createElement(ModeAllocationLab)));
+      const comparison = container.querySelector<HTMLElement>("[data-planck-allocation]");
+      expect(comparison).not.toBeNull();
+      const cells = (range: string) =>
+        [...(comparison?.querySelectorAll(`[data-planck-range="${range}"] td`) ?? [])].map(
+          (cell) => cell.textContent,
+        );
+      const initial = cells("current");
+      const wider = cells("tenfold");
+      const total = cells("all");
+      expect(initial).toHaveLength(2);
+      expect(initial[1]).toContain("0.001670603");
+      const temperature = field(container, "Temperature (K)");
+      await act(async () => type(temperature, "3000"));
+      expect(cells("current")).toEqual(initial);
+      expect(comparison?.querySelector("caption")?.textContent).toContain("1500 K");
+
+      const widen = [...container.querySelectorAll("button")].find(
+        (button) => button.textContent === "Widen tenfold",
+      );
+      expect(widen).toBeDefined();
+      await act(async () => {
+        if (widen) reactProps(widen).onClick?.({});
+      });
+      expect(cells("current")).toEqual(wider);
+      expect(cells("all")).toEqual(total);
+      expect(temperature.value).toBe("1500");
+
+      await act(async () => type(temperature, "-1"));
+      await act(async () => submit(temperature));
+      expect(container.querySelector("[role=alert]")?.textContent).toContain(
+        "still those of the last accepted settings",
+      );
+      expect(cells("current")).toEqual(wider);
+      expect(cells("all")).toEqual(total);
+
+      await act(async () => type(temperature, "3000"));
+      await act(async () => submit(temperature));
+      expect(cells("all")[1]).toContain("0.06128244");
+      expect(comparison?.querySelector("caption")?.textContent).toContain("3000 K");
+      expect(container.querySelector("[role=alert]")).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      removeContainer(container);
+    }
+  });
 });

@@ -82,7 +82,7 @@ describe("ModeAllocationLab: static rendering (no JavaScript)", () => {
 
   test("notModeled is present and non-empty, shown as a plain line outside any disclosure", () => {
     const line = /<p class="fine">Not modeled: ([^<]*)<\/p>/.exec(html.replace(/<!-- -->/g, ""));
-    expect(line?.[1]).toContain("Any quantum hypothesis");
+    expect(line?.[1]).toContain("A microscopic derivation of Planck");
     expect(line?.[1]).toContain("Cavity shape and walls");
     expect(html).not.toContain("<summary>What this model leaves out</summary>");
   });
@@ -96,6 +96,19 @@ describe("ModeAllocationLab: static rendering (no JavaScript)", () => {
     expect(html).toContain("src/physics/reference/radiation/classical.ts");
     expect(html).toContain("src/physics/reference/radiation/avogadro.ts");
     expect(html).toContain("src/experiments/lq02/session.ts");
+    expect(html).toContain("src/physics/reference/radiation/bandIntegration.ts");
+  });
+
+  test("the optional Planck comparison is a complete accessible table in the static book", () => {
+    expect(html).toContain("Compare with Planck&#x27;s 1900 formula");
+    expect(html).toContain('data-planck-range="current"');
+    expect(html).toContain('data-planck-range="tenfold"');
+    expect(html).toContain('data-planck-range="all"');
+    expect(html).toContain('<span class="sci">0.001670603</span> J/m³');
+    expect(html).toContain('<span class="sci">0.003830152</span> J/m³');
+    expect(html).toContain("unbounded total energy");
+    expect(html).toContain("Both columns use modern SI constants");
+    expect(html).toContain("not historical measurements");
   });
 
   test("the controls come first and the energies wait for a prediction or a skip", () => {

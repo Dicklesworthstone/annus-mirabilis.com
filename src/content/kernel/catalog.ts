@@ -1389,6 +1389,36 @@ export const SLICE_KERNEL_CATALOG: readonly KernelCatalogEntry[] = [
     independentReferences: [],
   },
   {
+    instrumentId: "lq-02",
+    kernel: tsRef(
+      "src/physics/reference/radiation/bandIntegration.ts",
+      "planckCutoffEnergyDensity",
+    ),
+    words: {
+      r0: "The energy below a chosen frequency according to Planck's formula. It starts like the classical allocation but approaches a finite total as the frequency range widens.",
+      r1: "The integral begins at zero, just as the classical cutoff calculation does. Changing variables to x = B times frequency divided by temperature makes the integral dimensionless. A normalized form near zero retains the low-frequency limit without replacing the lower endpoint by a small positive frequency. The selected constant set supplies both spectral coefficients.",
+      r2: "For an upper x at most one, the function factors out x cubed and integrates a smooth bounded function on zero to one. For larger x it integrates the Planck factor directly. Past fifty the remaining tail is less than four parts in a quintillion of the total, below binary64 relative precision, so the closed-form total is returned. Logarithmic scaling keeps representable band energies even when intermediate powers would overflow; an unrepresentable final energy is a numerical refusal, never zero or a claim of physical divergence.",
+    },
+    liveTerms: ["frequency", "temperature"],
+    identifierBindings: [
+      bind("planckCutoffEnergyDensity", "nuCutoff", "frequency"),
+      bind("planckCutoffEnergyDensity", "T", "temperature"),
+    ],
+    independentReferences: [],
+  },
+  {
+    instrumentId: "lq-02",
+    kernel: tsRef("src/physics/reference/radiation/bandIntegration.ts", "planckTotalEnergyDensity"),
+    words: {
+      r0: "Planck's finite total over every positive frequency, with no graph cutoff defining the answer.",
+      r1: "The dimensionless Planck integral is pi to the fourth power divided by fifteen. The spectral coefficients and temperature supply the scale, so the total grows as the fourth power of temperature: doubling temperature multiplies the energy per unit volume by sixteen. Modern SI constants calibrate this comparison; it is not a historical measurement.",
+      r2: "The scale is A times (T/B) to the fourth power. The function forms its logarithm before combining factors, avoiding overflow of T to the fourth power when the final answer is still finite. If the final positive energy is outside reliable linear representation, it returns a typed numerical limit. That differs from classical equipartition, whose integral really has no finite total at every positive temperature.",
+    },
+    liveTerms: ["temperature"],
+    identifierBindings: [bind("planckTotalEnergyDensity", "T", "temperature")],
+    independentReferences: [],
+  },
+  {
     instrumentId: "lq-03",
     kernel: tsRef("src/physics/reference/radiation/spectra.ts", "planckFrequencyEnergyDensity"),
     words: {

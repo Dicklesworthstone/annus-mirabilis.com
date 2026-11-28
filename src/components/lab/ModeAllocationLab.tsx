@@ -315,6 +315,56 @@ export function ModeAllocationLab({
             is two-thirds of a free molecule's mean kinetic energy.
           </p>
 
+          <details data-planck-allocation {...gate.response}>
+            <summary>Compare with Planck's 1900 formula</summary>
+            <p>
+              Hold the temperature and frequency range fixed and change the energy-allocation rule.
+              Both columns use modern SI constants; these are calculated model values, not
+              historical measurements. Planck's formula approaches the classical result at low
+              frequencies, but gives progressively less energy to the high frequencies.
+            </p>
+            <table>
+              <caption>
+                Energy per cubic metre at {display(accepted.T)} K, with the accepted cutoff{" "}
+                <Sci value={accepted.nuCutoff} digits={3} /> Hz
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Frequency range</th>
+                  <th scope="col">Classical allocation</th>
+                  <th scope="col">Planck's formula</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-planck-range="current">
+                  <th scope="row">Zero to the accepted cutoff</th>
+                  <td>{formatValue(snapshot.energyUpToCutoff, "J/m³")}</td>
+                  <td>{formatValue(snapshot.planckEnergyUpToCutoff, "J/m³")}</td>
+                </tr>
+                <tr data-planck-range="tenfold">
+                  <th scope="row">Zero to ten times the cutoff</th>
+                  <td>{formatValue(snapshot.tenfoldWidenedEnergy, "J/m³")}</td>
+                  <td>{formatValue(snapshot.planckTenfoldWidenedEnergy, "J/m³")}</td>
+                </tr>
+                <tr data-planck-range="all">
+                  <th scope="row">All positive frequencies</th>
+                  <td>{formatValue(snapshot.classicalTotal, "J/m³")}</td>
+                  <td>{formatValue(snapshot.planckTotal, "J/m³")}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Widening the classical range keeps multiplying its energy. Planck's cumulative energy
+              instead approaches a finite total. That total depends on the temperature, not on where
+              a graph ends: doubling the temperature multiplies it by sixteen. Planck's radiation
+              formula does not by itself establish Einstein's later claim that radiation behaves as
+              independent light quanta.
+            </p>
+            <p>
+              <a href="/lab/lq-03/">Inspect the spectra and the regions where the laws agree.</a>
+            </p>
+          </details>
+
           <p className="model-note">
             §2's Avogadro match and §4's later entropy argument (a separate instrument) use two
             disjoint limits of the same spectrum: the classical region, admitted at the 1% criterion
@@ -397,9 +447,10 @@ export function ModeAllocationLab({
               src/physics/reference/radiation/classical.ts (classicalCutoffEnergyDensity,
               classicalTotalEnergy, meanResonatorEnergy),
               src/physics/reference/radiation/avogadro.ts (avogadroFromPlanckConstants),
-              src/physics/reference/radiation/spectra.ts (regimeRelativeErrors), and
-              src/experiments/lq02/session.ts (which gathers these results for the page; this
-              component never recomputes any of them).
+              src/physics/reference/radiation/spectra.ts (regimeRelativeErrors),
+              src/physics/reference/radiation/bandIntegration.ts (planckCutoffEnergyDensity and
+              planckTotalEnergyDensity), and src/experiments/lq02/session.ts (which gathers these
+              results for the page; this component never recomputes any of them).
             </p>
           </details>
         </div>

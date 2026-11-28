@@ -5,16 +5,9 @@
  * it never recomputes a physical law itself. A view renders this snapshot
  * only.
  *
- * The historical/1904 constant sets (`einstein-1905-light-quanta-printed`,
- * `planck-1900-1901-printed`) are NOT read through the constant-set
- * registry here: both are reserved but unregistered
- * (src/physics/reference/constants.ts throws `constant-set-not-registered`
- * for them, owned by am-ref-constants-xik). The historical Avogadro
- * readout below still works honestly, because
- * `avogadroFromPlanckConstants()` computes it from Einstein's printed §2
- * constants directly, without going through that registry -- it is not
- * faked, but the mode `lq-02:1904` desk and the Planck 1900-1901 printed
- * comparison are deferred, not built here.
+ * Classical and Planck energies use the same modern SI calibration. The optional Planck
+ * comparison is a second model, not a repair to classical equipartition. The separate 1904
+ * reconstruction lives in historical.ts; the Avogadro readout retains its own printed inputs.
  */
 
 import type { ConstantSet } from "../../physics/reference/constants";
@@ -24,6 +17,8 @@ import {
   classicalCutoffEnergyDensity,
   classicalTotalEnergy,
   meanResonatorEnergy,
+  planckCutoffEnergyDensity,
+  planckTotalEnergyDensity,
   regimeRelativeErrors,
 } from "../../physics/reference/radiation";
 import type {
@@ -58,6 +53,10 @@ export type Lq02Snapshot = Readonly<{
   energyUpToProbe: RadiationResult<number>;
   shareAboveProbe: RadiationResult<number>;
   tenfoldWidenedEnergy: RadiationResult<number>;
+  classicalTotal: RadiationResult<number>;
+  planckEnergyUpToCutoff: RadiationResult<number>;
+  planckTenfoldWidenedEnergy: RadiationResult<number>;
+  planckTotal: RadiationResult<number>;
   growthRatio: number | null;
   regimeBoundaries: Readonly<{ classicalBoundaryX: number; wienBoundaryX: number }>;
   avogadro: AvogadroReadout;
@@ -159,6 +158,10 @@ export function computeLq02Snapshot(inputs: Lq02Inputs): Lq02Snapshot {
   const energyUpToCutoff = classicalCutoffEnergyDensity(inputs.nuCutoff, inputs.T, set);
   const energyUpToProbe = classicalCutoffEnergyDensity(inputs.probeFrequency, inputs.T, set);
   const tenfoldWidenedEnergy = classicalCutoffEnergyDensity(inputs.nuCutoff * 10, inputs.T, set);
+  const classicalTotal = classicalTotalEnergy(inputs.T, set);
+  const planckEnergyUpToCutoff = planckCutoffEnergyDensity(inputs.nuCutoff, inputs.T, set);
+  const planckTenfoldWidenedEnergy = planckCutoffEnergyDensity(inputs.nuCutoff * 10, inputs.T, set);
+  const planckTotal = planckTotalEnergyDensity(inputs.T, set);
   const shareAboveProbe = deriveShareAboveProbe(energyUpToCutoff, energyUpToProbe);
   const growthRatio = deriveGrowthRatio(tenfoldWidenedEnergy, energyUpToCutoff);
 
@@ -172,6 +175,10 @@ export function computeLq02Snapshot(inputs: Lq02Inputs): Lq02Snapshot {
     energyUpToProbe,
     shareAboveProbe,
     tenfoldWidenedEnergy,
+    classicalTotal,
+    planckEnergyUpToCutoff,
+    planckTenfoldWidenedEnergy,
+    planckTotal,
     growthRatio,
     regimeBoundaries: Object.freeze({
       classicalBoundaryX: regime.rayleighJeansBoundaryX,

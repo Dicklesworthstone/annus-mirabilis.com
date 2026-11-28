@@ -49,6 +49,30 @@ export const LQ02_OUTPUTS = Object.freeze({
     semanticKind: "energy-density-below-tenfold-cutoff",
     ownerId: "radiation.classicalCutoffEnergyDensity",
   },
+  classicalTotal: {
+    statuses: ["outside-domain"],
+    unit: "J/m^3",
+    semanticKind: "classical-total-energy-density",
+    ownerId: "radiation.classicalTotalEnergy",
+  },
+  planckEnergyUpToCutoff: {
+    statuses: ["value", "outside-domain"],
+    unit: "J/m^3",
+    semanticKind: "planck-energy-density-below-cutoff",
+    ownerId: "radiation.planckCutoffEnergyDensity",
+  },
+  planckTenfoldWidenedEnergy: {
+    statuses: ["value", "outside-domain"],
+    unit: "J/m^3",
+    semanticKind: "planck-energy-density-below-tenfold-cutoff",
+    ownerId: "radiation.planckCutoffEnergyDensity",
+  },
+  planckTotal: {
+    statuses: ["value", "outside-domain"],
+    unit: "J/m^3",
+    semanticKind: "planck-total-energy-density",
+    ownerId: "radiation.planckTotalEnergyDensity",
+  },
 } as const satisfies Record<string, OutputContract>);
 
 function result(
@@ -84,6 +108,10 @@ function results(snapshot: Lq02Snapshot): ScientificResult[] {
     result("energyUpToProbe", snapshot.energyUpToProbe),
     result("shareAboveProbe", snapshot.shareAboveProbe),
     result("tenfoldWidenedEnergy", snapshot.tenfoldWidenedEnergy),
+    result("classicalTotal", snapshot.classicalTotal),
+    result("planckEnergyUpToCutoff", snapshot.planckEnergyUpToCutoff),
+    result("planckTenfoldWidenedEnergy", snapshot.planckTenfoldWidenedEnergy),
+    result("planckTotal", snapshot.planckTotal),
   ];
 }
 
