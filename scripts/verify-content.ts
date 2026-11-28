@@ -183,14 +183,6 @@ const JOURNEY_FINDINGS_NOT_YET_AUDITABLE: ReadonlyMap<string, string> = new Map(
 
 const INSTRUMENTS_NOT_YET_AUDITABLE: ReadonlyMap<string, AuditExemption> = new Map([
   [
-    "avogadro-lab",
-    {
-      reason:
-        "Unbuilt or incomplete at 2026-09-19; the full-catalogue audit reported 7 finding(s) against it when re-measured on 2026-10-09. Delete this entry when the instrument lands (am-unwired-audits-uwot).",
-      findings: 7,
-    },
-  ],
-  [
     "light-thread",
     {
       reason:

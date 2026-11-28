@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { AVOGADRO_SCENARIO_OWNER } from "./avogadroOwner.ts";
 import { CORE_NUMERIC_OWNERS, num, printedBrownianSet } from "./coreNumericOwners.ts";
 import { fileURLToPath } from "node:url";
 import { load as parseYaml } from "js-yaml";
@@ -830,6 +831,7 @@ function bm02Partition(ctx: OwnerContext): OwnerResult {
 
 
 const OWNERS: OwnerRecord[] = [
+  AVOGADRO_SCENARIO_OWNER,
   {
     id: "selfTest.timesTwoClosed",
     sourcePath: evaluatorPath,
