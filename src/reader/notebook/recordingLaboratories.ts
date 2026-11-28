@@ -1,4 +1,24 @@
-/** Public lab targets and notebook capabilities; importing this table never opens device storage. */
+/**
+ * Public lab targets and notebook capabilities; importing this table never opens device storage
+ * or loads numerical owners. A recording keeps the original tape. Its laboratory's existing
+ * binding, not this navigation catalogue, checks compatibility and the checkpoint on Restore.
+ */
+function paperLaboratory<
+  Id extends string,
+  Paper extends "light-quanta" | "special-relativity" | "mass-energy",
+>(experimentId: Id, paper: Paper, anchor: string, title: string) {
+  return Object.freeze({
+    experimentId,
+    paper,
+    anchor,
+    title,
+    href: `/lab/${experimentId}/`,
+    // These recorders may keep settings-only stops as well as scientific checkpoints. Opening
+    // either is inert; the live target retains its own form/session/worker replay semantics.
+    requiresScientificCheckpoint: false,
+  } as const);
+}
+
 const laboratories = Object.freeze({
   "bm-01": Object.freeze({
     experimentId: "bm-01",
@@ -40,6 +60,146 @@ const laboratories = Object.freeze({
     href: "/lab/bm-08/",
     requiresScientificCheckpoint: true,
   } as const),
+  "lq-01": paperLaboratory(
+    "lq-01",
+    "light-quanta",
+    "arg-lq-wave-and-transfer",
+    "Wave description and energy spreading",
+  ),
+  "lq-02": paperLaboratory(
+    "lq-02",
+    "light-quanta",
+    "arg-lq-classical-allocation",
+    "Classical mode-energy allocation",
+  ),
+  "lq-03": paperLaboratory("lq-03", "light-quanta", "arg-lq-planck-constants", "Radiation spectra"),
+  "lq-04": paperLaboratory(
+    "lq-04",
+    "light-quanta",
+    "arg-lq-entropy-temperature",
+    "Radiation entropy",
+  ),
+  "lq-05": paperLaboratory(
+    "lq-05",
+    "light-quanta",
+    "arg-lq-independent-configurations",
+    "Independent configurations",
+  ),
+  "lq-06": paperLaboratory(
+    "lq-06",
+    "light-quanta",
+    "arg-lq-entropy-correspondence",
+    "Matching entropy coefficients",
+  ),
+  "lq-07": paperLaboratory(
+    "lq-07",
+    "light-quanta",
+    "arg-lq-fluorescence-budget",
+    "Fluorescence energy budget",
+  ),
+  "lq-08": paperLaboratory(
+    "lq-08",
+    "light-quanta",
+    "arg-lq-photoelectric-energy",
+    "Photoelectric apparatus",
+  ),
+  "lq-09": paperLaboratory(
+    "lq-09",
+    "light-quanta",
+    "arg-lq-ionization-and-counts",
+    "Gas ionization",
+  ),
+  "sr-01": paperLaboratory(
+    "sr-01",
+    "special-relativity",
+    "arg-sr-synchronization",
+    "Clock synchronization",
+  ),
+  "sr-02": paperLaboratory(
+    "sr-02",
+    "special-relativity",
+    "arg-sr-magnet-conductor",
+    "Magnet and conductor",
+  ),
+  "sr-03": paperLaboratory(
+    "sr-03",
+    "special-relativity",
+    "arg-sr-rod-events",
+    "Rod measurement and simultaneity",
+  ),
+  "sr-04": paperLaboratory(
+    "sr-04",
+    "special-relativity",
+    "arg-sr-lorentz-map",
+    "Constructing the Lorentz map",
+  ),
+  "sr-05": paperLaboratory(
+    "sr-05",
+    "special-relativity",
+    "arg-sr-clock-and-length",
+    "Moving clocks",
+  ),
+  "sr-06": paperLaboratory(
+    "sr-06",
+    "special-relativity",
+    "arg-sr-velocity-composition",
+    "Velocity composition",
+  ),
+  "sr-07": paperLaboratory(
+    "sr-07",
+    "special-relativity",
+    "arg-sr-field-derivatives",
+    "Transforming field equations",
+  ),
+  "sr-08": paperLaboratory(
+    "sr-08",
+    "special-relativity",
+    "arg-sr-field-components",
+    "Electric and magnetic fields",
+  ),
+  "sr-09": paperLaboratory(
+    "sr-09",
+    "special-relativity",
+    "arg-sr-doppler-aberration",
+    "Doppler shift and aberration",
+  ),
+  "sr-10": paperLaboratory(
+    "sr-10",
+    "special-relativity",
+    "arg-sr-light-complex",
+    "The finite light complex",
+  ),
+  "sr-11": paperLaboratory(
+    "sr-11",
+    "special-relativity",
+    "arg-sr-moving-mirror",
+    "Moving mirror reflection",
+  ),
+  "sr-12": paperLaboratory(
+    "sr-12",
+    "special-relativity",
+    "arg-sr-charge-current",
+    "Charge and current density",
+  ),
+  "sr-13": paperLaboratory(
+    "sr-13",
+    "special-relativity",
+    "arg-sr-electron-work",
+    "Electron dynamics",
+  ),
+  "me-01": paperLaboratory(
+    "me-01",
+    "mass-energy",
+    "arg-me-two-ledgers",
+    "Opposite pulses and two energy ledgers",
+  ),
+  "me-02": paperLaboratory(
+    "me-02",
+    "mass-energy",
+    "arg-me-small-speed",
+    "Inertia from the small-speed coefficient",
+  ),
+  "me-03": paperLaboratory("me-03", "mass-energy", "arg-me-scope", "System-boundary energy ledger"),
 });
 
 export type NotebookRecordingExperiment = keyof typeof laboratories;

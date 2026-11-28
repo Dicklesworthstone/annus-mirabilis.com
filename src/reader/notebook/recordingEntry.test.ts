@@ -137,7 +137,7 @@ test("recording size, nesting and laboratory admission have distinct bounded ref
   assert.throws(() => notebookRecordingSource(nested), {
     code: "notebook-recording-complexity",
   });
-  assert.throws(() => parseNotebookRecording({ experimentId: "sr-03", stops: [] }), {
+  assert.throws(() => parseNotebookRecording({ experimentId: "sr-99", stops: [] }), {
     code: "notebook-recording-instrument",
   });
   assert.throws(() => parseNotebookRecording({ experimentId: "bm-01", stops: [] }), {
@@ -198,7 +198,10 @@ test("older envelopes cannot counterfeit the new recording entry kind", () => {
 });
 
 test("notebook-migration-version: recording upgrade requires version 3 and an entry array (teachBack.ts:95)", () => {
-  expect(migrateRecordingNotebook({ ...notebook, schemaVersion: 3 })).toEqual({ ...notebook, schemaVersion: 4 });
+  expect(migrateRecordingNotebook({ ...notebook, schemaVersion: 3 })).toEqual({
+    ...notebook,
+    schemaVersion: 4,
+  });
   for (const input of [
     { ...notebook, schemaVersion: 2 },
     { ...notebook, schemaVersion: 3, entries: {} },

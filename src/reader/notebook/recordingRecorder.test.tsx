@@ -271,9 +271,14 @@ test("notebook and file selection share one import generation and never start re
     validateTapeV2,
   );
   assert.ok(captured.kind === "accepted");
-  assert.throws(() => makeRecordingEntry({ ...captured.value, experimentId: "me-01" }), {
+  assert.throws(() => makeRecordingEntry({ ...captured.value, experimentId: "me-99" }), {
     name: "NotebookRecordingError",
     code: "notebook-recording-save-instrument",
+  });
+  // A supported destination is not permission to relabel another laboratory's saved stops.
+  assert.throws(() => makeRecordingEntry({ ...captured.value, experimentId: "me-01" }), {
+    name: "NotebookRecordingError",
+    code: "notebook-recording-envelope",
   });
   expect(saveNotebookRecording(getNotebookStore(), captured.value).ok).toBe(true);
   const recording = captured.value;

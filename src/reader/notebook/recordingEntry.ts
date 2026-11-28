@@ -210,7 +210,7 @@ function admitRecording(input: unknown, paper?: string): RecordedExperiment {
   if (!laboratory)
     throw new NotebookRecordingError(
       "notebook-recording-instrument",
-      "Notebook recordings currently support Brownian tracers, random walks, spreading probability, synthetic inference and camera trials.",
+      "This laboratory does not support notebook recordings. Its original recording is unchanged.",
     );
   if (paper !== undefined && paper !== laboratory.paper)
     throw new NotebookRecordingError(
