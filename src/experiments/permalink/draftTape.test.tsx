@@ -14,6 +14,7 @@ import {
   type DraftTapeBinding,
   draftTapeForSettings,
   loadDraftTape,
+  loadDraftTapeAsCurrentSettings,
   loadDraftTapeFromUrl,
 } from "./draftTape.ts";
 import { LabTapeLink, useDraftTapeLink } from "./LabTapeLink.tsx";
@@ -94,6 +95,33 @@ describe("a worker lab's tape carries settings, checked, into the form", () => {
     });
     expect(loaded.kind).toBe("not-restored");
     if (loaded.kind === "not-restored") expect(loaded.notice).toContain("one at a time");
+  });
+
+  test("a different mode cannot enter the form, including an explicit copy of older settings", async () => {
+    const original = sharedTape();
+    const foreignMode = { ...original, mode: "bm-04:another-mode" };
+    const frozen = JSON.stringify(foreignMode);
+    for (const binding of [
+      BINDING,
+      { ...BINDING, constantSetIdForSettings: () => BINDING.environment.constantSetId },
+    ]) {
+      expect(loadDraftTape(binding, original).kind).toBe("loaded");
+      for (const load of [loadDraftTape, loadDraftTapeAsCurrentSettings]) {
+        const result = load(binding, foreignMode);
+        expect(result.kind).toBe("not-restored");
+        if (result.kind === "not-restored") {
+          expect(result.notice).toContain('laboratory mode "bm-04:another-mode"');
+          expect(result.notice).toContain('form uses "bm-04:default"');
+          expect(result.newSettings).toBeUndefined();
+        }
+      }
+    }
+    const fromLink = await loadDraftTapeFromUrl(
+      BINDING,
+      `https://x.test/lab/bm-04/?tape=${encodeTapePermalink(foreignMode)}`,
+    );
+    expect(fromLink.kind).toBe("not-restored");
+    expect(JSON.stringify(foreignMode)).toBe(frozen);
   });
 
   test("a setting the lab refuses is refused in the lab's own sentence, even with a matching check", () => {

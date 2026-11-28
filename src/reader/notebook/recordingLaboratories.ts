@@ -5,7 +5,7 @@
  */
 function paperLaboratory<
   Id extends string,
-  Paper extends "light-quanta" | "special-relativity" | "mass-energy",
+  Paper extends "brownian-motion" | "light-quanta" | "special-relativity" | "mass-energy",
 >(experimentId: Id, paper: Paper, anchor: string, title: string) {
   return Object.freeze({
     experimentId,
@@ -28,6 +28,24 @@ const laboratories = Object.freeze({
     href: "/lab/bm-01/",
     requiresScientificCheckpoint: false,
   } as const),
+  "bm-02": paperLaboratory(
+    "bm-02",
+    "brownian-motion",
+    "arg-bm-osmotic-suspended",
+    "The osmotic partition",
+  ),
+  "bm-03": paperLaboratory(
+    "bm-03",
+    "brownian-motion",
+    "arg-bm-kinetic-justification",
+    "Configuration integral",
+  ),
+  "bm-04": paperLaboratory(
+    "bm-04",
+    "brownian-motion",
+    "arg-bm-diffusivity",
+    "Drift-diffusion balance",
+  ),
   "bm-05": Object.freeze({
     experimentId: "bm-05",
     paper: "brownian-motion",
@@ -200,6 +218,26 @@ const laboratories = Object.freeze({
     "Inertia from the small-speed coefficient",
   ),
   "me-03": paperLaboratory("me-03", "mass-energy", "arg-me-scope", "System-boundary energy ledger"),
+  // These are contextual shelf comparisons, not premises attributed to the 1905 paper. Their
+  // existing bindings retain the original mode and constant set when a recording is restored.
+  "shelf-michelson-morley": paperLaboratory(
+    "shelf-michelson-morley",
+    "special-relativity",
+    "arg-sr-magnet-conductor",
+    "Michelson–Morley comparison",
+  ),
+  "shelf-fizeau": paperLaboratory(
+    "shelf-fizeau",
+    "special-relativity",
+    "arg-sr-velocity-composition",
+    "Fizeau drag hypotheses",
+  ),
+  "shelf-maxwell-galilean": paperLaboratory(
+    "shelf-maxwell-galilean",
+    "special-relativity",
+    "arg-sr-field-derivatives",
+    "Galilean and Lorentz wave equations",
+  ),
 });
 
 export type NotebookRecordingExperiment = keyof typeof laboratories;

@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { strictParse } from "../../content/schemas/strictParse.ts";
+import { BM03_TAPE } from "../../experiments/bm03/tape.ts";
 import { LQ08_TAPE } from "../../experiments/lq08/tape.ts";
 import { ME01_TAPE } from "../../experiments/me01/tape.ts";
 import { ExperimentRecorder } from "../../experiments/permalink/ExperimentRecorder.tsx";
@@ -19,6 +20,12 @@ import {
 } from "../../experiments/permalink/sessionTape.ts";
 import type { TapeV2 } from "../../experiments/permalink/types.ts";
 import type { WalkthroughTarget } from "../../experiments/permalink/walkthroughActions.ts";
+import { SHELF_IDS } from "../../experiments/shelfOptics/definition.ts";
+import {
+  FIZEAU_TAPE,
+  MAXWELL_GALILEAN_TAPE,
+  MICHELSON_MORLEY_TAPE,
+} from "../../experiments/shelfOptics/tape.ts";
 import { SR01_TAPE } from "../../experiments/sr01/tape.ts";
 import {
   createContainer,
@@ -35,9 +42,13 @@ import { appendRecordingView } from "./recordingView.ts";
 import { makeRecordingEntry } from "./saveRecording.ts";
 
 const families = [
+  { binding: BM03_TAPE, changes: { Np: 5, volumeRatio: 3, step: "derivative" } },
   { binding: LQ08_TAPE, changes: { frequency: 8e14, incidentPower: 0.002 } },
   { binding: SR01_TAPE, changes: { stationSeparationLs: 12, frameBeta: 0.3 } },
   { binding: ME01_TAPE, changes: { frameSpeed: 0.25, emissionAngle: 30 } },
+  { binding: MICHELSON_MORLEY_TAPE, changes: { armLength: 15, beta: 0.0002 } },
+  { binding: FIZEAU_TAPE, changes: { waterSpeed: 8, reversal: true, showLater: true } },
+  { binding: MAXWELL_GALILEAN_TAPE, changes: { beta: 0.2, wavenumber: 2 } },
 ] as const;
 
 function tapeFor(binding: LabTapeBinding, changes: object = {}): TapeV2 {
@@ -77,9 +88,9 @@ function laboratory(binding: LabTapeBinding) {
   return { session, target, restores: () => restores };
 }
 
-test("every light, relativity and mass-energy recorder has a source-backed notebook destination", () => {
+test("every core recorder has a source-backed notebook destination", () => {
   const files = readdirSync("content/experiments")
-    .filter((file) => /^(lq|sr|me)-\d{2}\.yaml$/.test(file))
+    .filter((file) => /^(bm|lq|sr|me)-\d{2}\.yaml$/.test(file))
     .sort();
   expect(files.length).toBeGreaterThan(0);
   const papers = new Set<string>();
@@ -107,12 +118,41 @@ test("every light, relativity and mass-energy recorder has a source-backed noteb
     expect(existsSync(`src/app/lab/${manifest.id}/page.tsx`)).toBe(true);
     papers.add(destination.paper);
   }
-  expect([...papers].sort()).toEqual(["light-quanta", "mass-energy", "special-relativity"]);
+  expect([...papers].sort()).toEqual([
+    "brownian-motion",
+    "light-quanta",
+    "mass-energy",
+    "special-relativity",
+  ]);
   console.info(
     `[notebook destinations] ${files.length} laboratories; ${papers.size} papers; every source anchor resolves`,
   );
-  for (const unknown of ["sr-99", "lq-99", "me-99", "constructor", "__proto__"])
+  for (const unknown of [
+    "bm-99",
+    "sr-99",
+    "lq-99",
+    "me-99",
+    "avogadro-lab",
+    "light-thread",
+    "constructor",
+    "__proto__",
+  ])
     expect(recordingLaboratory(unknown)).toBeNull();
+});
+
+test("every shelf recorder has a real laboratory and a related source-backed argument", () => {
+  for (const id of SHELF_IDS) {
+    const destination = recordingLaboratory(id);
+    assert.ok(destination);
+    expect(destination.paper).toBe("special-relativity");
+    expect(destination.href).toBe(`/lab/${id}/`);
+    const argument = JSON.parse(
+      readFileSync(`content/arguments/${destination.paper}/${destination.anchor}.json`, "utf8"),
+    );
+    expect(argument.id).toBe(destination.anchor);
+    expect(argument.paper).toBe(destination.paper);
+    expect(existsSync(`src/app/lab/${id}/page.tsx`)).toBe(true);
+  }
 });
 
 for (const { binding, changes } of families) {
@@ -148,7 +188,8 @@ for (const { binding, changes } of families) {
       " refuses foreign papers, foreign stops and malformed identities without importing a prefix",
     () => {
       const original = recording(tapeFor(binding, changes));
-      assert.throws(() => parseNotebookRecording(original, "brownian-motion"), {
+      const foreignPaper = id.startsWith("bm-") ? "special-relativity" : "brownian-motion";
+      assert.throws(() => parseNotebookRecording(original, foreignPaper), {
         code: "notebook-recording-paper",
       });
       const stop = original.stops[0];
@@ -171,6 +212,7 @@ for (const { binding, changes } of families) {
     () => {
       const tape = tapeFor(binding, changes);
       const candidates: TapeV2[] = [
+        { ...tape, mode: `${id}:1904` },
         { ...tape, modelIdentity: { ...tape.modelIdentity, modelId: "another-model" } },
         {
           ...tape,

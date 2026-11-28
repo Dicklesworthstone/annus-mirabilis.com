@@ -152,10 +152,13 @@ function readDraftTape(
   asCurrentSettings: boolean,
 ): DraftTapeLoad {
   const env = binding.environment;
-  if (tape.experimentId !== env.experimentId) {
+  if (tape.experimentId !== env.experimentId || tape.mode !== env.mode) {
     return {
       kind: "not-restored",
-      notice: `This shared state could not be restored: it was recorded in another laboratory, ${tape.experimentId}.`,
+      notice:
+        tape.experimentId !== env.experimentId
+          ? `This shared state could not be restored: it was recorded in another laboratory, ${tape.experimentId}.`
+          : `This shared state could not be restored: it was recorded in laboratory mode "${tape.mode}", but this form uses "${env.mode}". Open the laboratory mode that recorded it.`,
     };
   }
   if (!asCurrentSettings && !binding.constantSetIdForSettings && !binding.replayGridForSettings) {
