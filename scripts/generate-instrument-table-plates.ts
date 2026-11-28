@@ -13,8 +13,8 @@
  * becoming "unread".
  *
  * Also writes instrument-worked-cases.json: bounded default settings, accepted table readouts,
- * model limits and source links for every registered core laboratory, the optical shelf and supported
- * named modes.
+ * model limits and source links for every registered laboratory with a manifest, the optical shelf
+ * and supported named modes.
  * The reading-only renderer consumes this display data without importing a live lab or owner.
  *
  * Which instruments: the registered ones without a picture, by the rule /instruments/ uses to show
@@ -78,8 +78,10 @@ async function renderLaboratory(id: string): Promise<string> {
 const plates: Record<string, TablePlate> = {};
 const unread: Record<string, string> = {};
 const ids = CATALOGUE_IDS.filter((id) => CATALOGUE_STATUS[id] === "registered" && !hasPicture(id));
-const coreIds = CATALOGUE_IDS.filter(
-  (id) => CATALOGUE_STATUS[id] === "registered" && /^(?:bm|lq|sr|me)-\d{2}$/.test(id),
+const manifestIds = CATALOGUE_IDS.filter(
+  (id) =>
+    CATALOGUE_STATUS[id] === "registered" &&
+    existsSync(join(ROOT, "content/experiments", id + ".yaml")),
 );
 const workedCases: Record<string, InstrumentWorkedCase> = {};
 const paperNames: Readonly<Record<string, string>> = {
@@ -120,6 +122,7 @@ function workedCaseMetadata(id: string, mode: string | null): WorkedCaseMetadata
   ) as {
     notModeled?: unknown;
     sourceRefs?: { paper?: unknown; id?: unknown }[];
+    provenance?: { readingOnlyNotes?: unknown };
   };
   return {
     instrumentId: id,
@@ -127,6 +130,11 @@ function workedCaseMetadata(id: string, mode: string | null): WorkedCaseMetadata
     title: labName(id),
     notModeled: Array.isArray(manifest.notModeled)
       ? manifest.notModeled.filter((item): item is string => typeof item === "string")
+      : [],
+    notes: Array.isArray(manifest.provenance?.readingOnlyNotes)
+      ? manifest.provenance.readingOnlyNotes.filter(
+          (item): item is string => typeof item === "string",
+        )
       : [],
     sources: (manifest.sourceRefs ?? []).flatMap((ref) =>
       typeof ref.paper === "string" &&
@@ -144,7 +152,7 @@ function workedCaseMetadata(id: string, mode: string | null): WorkedCaseMetadata
   };
 }
 
-for (const id of new Set([...ids, ...coreIds])) {
+for (const id of new Set([...ids, ...manifestIds])) {
   try {
     const html = await renderLaboratory(id);
     if (ids.includes(id)) {
@@ -152,12 +160,12 @@ for (const id of new Set([...ids, ...coreIds])) {
       if (plate) plates[id] = plate;
       else unread[id] = "no table of values in view on its page";
     }
-    if (coreIds.includes(id))
+    if (manifestIds.includes(id))
       workedCases[id] = readInstrumentWorkedCase(html, workedCaseMetadata(id, null));
   } catch (error) {
     const reason = unreadReasonForRenderFailure(id, error);
     if (ids.includes(id)) unread[id] = reason;
-    if (coreIds.includes(id)) workedCases[id] = { kind: "unavailable", address: id, reason };
+    if (manifestIds.includes(id)) workedCases[id] = { kind: "unavailable", address: id, reason };
   }
 }
 
@@ -195,7 +203,7 @@ for (const id of SHELF_IDS) {
 
 // The actual apparatus clarification prepares different outputs from the analytic default.
 // Future declared modes without a prepared adapter stay explicitly unavailable.
-for (const id of coreIds) {
+for (const id of manifestIds) {
   for (const mode of DECLARED_MODES[id]) {
     const address = id + ":" + mode;
     if (id === "sr-02" && mode === "apparatus") {

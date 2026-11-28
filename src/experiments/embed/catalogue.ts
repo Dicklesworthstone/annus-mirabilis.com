@@ -4,6 +4,16 @@
  */
 export const EMBED_INSTRUMENTS = [
   {
+    id: "avogadro-lab",
+    title: "Three routes toward a molecular number",
+    source: "/papers/light-quanta/#s2",
+    overview:
+      "Compare what radiation, Brownian displacement, and viscosity with diffusion identify.",
+    full: "The radiation route reconstructs the historical constants; the other routes use explicitly illustrative inputs. Removing an independent radius leaves the Brownian molecular number undetermined. Historical dissertation datasets remain in preparation.",
+    steps:
+      "Read the provenance of each route, change the shared temperature or viscosity, and compare the accepted results. Withhold the independent radius, then try the original and corrected viscosity coefficients. The defined modern value is a reference, not a measured result.",
+  },
+  {
     id: "bm-03",
     title: "Counting configurations and osmotic pressure",
     source: "/papers/brownian-motion/view/german/#s2",

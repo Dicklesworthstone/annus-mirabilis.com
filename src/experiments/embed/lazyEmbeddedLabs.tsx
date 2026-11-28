@@ -16,6 +16,7 @@
  * src/testing/exportMarkup.ts, since renderToStaticMarkup cannot wait for a chunk.
  */
 import { type ComponentProps, lazy } from "react";
+import type { AvogadroLab } from "../../components/lab/avogadro/AvogadroLab.tsx";
 import type { BrownianLab } from "../../components/lab/BrownianLab.tsx";
 import type { ConfigurationLab } from "../../components/lab/bm03/ConfigurationLab.tsx";
 import type { CameraLab } from "../../components/lab/CameraLab.tsx";
@@ -116,7 +117,11 @@ import "../../app/lab/bm-08/camera.css";
 import "../../app/lab/sr-06/composition.css";
 import "../../app/lab/sr-07/equations.css";
 import "../../components/lab/shelfOptics/shelfOptics.css";
+import "../../components/lab/avogadro/AvogadroLab.module.css";
 
+const AvogadroLabChunk = lazy(() =>
+  import("../../components/lab/avogadro/AvogadroLab.tsx").then((m) => ({ default: m.AvogadroLab })),
+);
 const BoundaryLedgerComparisonChunk = lazy(() =>
   import("../../components/lab/me03/BoundaryLedgerLab.tsx").then((m) => ({
     default: m.BoundaryLedgerComparison,
@@ -402,6 +407,10 @@ export function LazyModeAllocationLab(props: ComponentProps<typeof ModeAllocatio
 export function LazyMovingClocksLab(props: ComponentProps<typeof MovingClocksLab>) {
   return <MovingClocksLabChunk {...props} />;
 }
+export function LazyAvogadroLab(props: ComponentProps<typeof AvogadroLab>) {
+  return <AvogadroLabChunk {...props} />;
+}
+
 export function LazyOsmoticPartitionLab(props: ComponentProps<typeof OsmoticPartitionLab>) {
   return <OsmoticPartitionLabChunk {...props} />;
 }

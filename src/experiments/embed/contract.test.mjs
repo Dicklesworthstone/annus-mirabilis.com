@@ -79,7 +79,7 @@ test("overlong query fails before interpretation", () =>
 for (const id of [
   "bm-99",
   "sr-04:1904",
-  "avogadro-lab",
+  "avogadro-lab:unpublished-mode",
   "__proto__",
   "constructor",
   "../sr-04",

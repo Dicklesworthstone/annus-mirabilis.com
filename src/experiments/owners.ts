@@ -23,6 +23,11 @@ export type OwnerBinding =
   | Readonly<{ kind: "static" }>;
 
 export const OWNER_BINDINGS: Readonly<Partial<Record<CatalogueId, OwnerBinding>>> = Object.freeze({
+  "avogadro-lab": Object.freeze({
+    kind: "reference-evaluator",
+    module: "src/experiments/avogadro/session.ts",
+    function: "createAvogadroSession",
+  }),
   "shelf-michelson-morley": Object.freeze({
     kind: "reference-evaluator",
     module: "src/experiments/shelfOptics/evaluation.ts",

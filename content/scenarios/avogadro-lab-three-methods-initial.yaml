@@ -1,0 +1,51 @@
+id: avogadro-lab-three-methods-initial
+kind: modern-golden
+title: Three routes retain their distinct worked values
+description: "The default comparison reconstructs the historical radiation estimate while the two inverse problems use illustrative modern-SI inputs. This regression checks the composition's actual outputs; their numerical agreement is not a new measurement or historical dataset."
+experimentId: avogadro-lab
+constantSetId: modern-si-2019
+constantSetMixing:
+  declared: true
+  reason: "The radiation route keeps its historical printed reconstruction. The Brownian and viscosity–diffusion routes use the selected modern gas constant and explicitly illustrative inputs; the modern molecular number is a defined comparison row."
+owner: avogadro.comparison
+inputs:
+  alphaScale:
+    value: 1
+    unit: "1"
+  meanSquareUm2:
+    value: 0.86
+    unit: "um2"
+  radiusKnown:
+    value: 1
+    unit: "1"
+expected:
+  outputs:
+    - outputId: radiationNumber
+      value: 6.170486250063268e23
+      comparisonKind: tolerance
+      tolerance:
+        relative: 1e-12
+        rationale: "A deterministic historical-constant reconstruction; tolerance covers floating arithmetic, not experimental uncertainty."
+    - outputId: brownianNumber
+      value: 6.0142918736350816e23
+      comparisonKind: tolerance
+      tolerance:
+        relative: 1e-12
+        rationale: "A deterministic inversion of the declared illustrative summary and exact auxiliary inputs."
+    - outputId: molecularNumber
+      value: 6.01878376824973e23
+      comparisonKind: tolerance
+      tolerance:
+        relative: 1e-12
+        rationale: "A deterministic joint inverse of the illustrative viscosity and diffusivity inputs."
+    - outputId: molecularRadius
+      value: 4.296790855497266e-10
+      comparisonKind: tolerance
+      tolerance:
+        relative: 1e-12
+        rationale: "The solute radius comes from the same joint inverse, independently of the tracer radius."
+    - outputId: definedNumber
+      value: 6.02214076e23
+      comparisonKind: bitwise
+modelVersion: 1
+schemaVersion: 1

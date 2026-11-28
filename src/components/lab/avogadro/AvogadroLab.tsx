@@ -25,6 +25,7 @@ import {
 } from "../../../experiments/results/applyFailure.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
 import type { AcceptedSnapshot } from "../../../experiments/store/instanceStore.ts";
+import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../../experiments/store/useExperimentSnapshot.ts";
 import { ExperimentSettings } from "../ExperimentSettings.tsx";
 import { LabMargin } from "../LabMargin.tsx";
@@ -74,11 +75,27 @@ function Reading({ snapshot, quantity }: { snapshot: AcceptedSnapshot; quantity:
   );
 }
 
-export function AvogadroLab({ sourceDigest = "" }: { sourceDigest?: string } = {}) {
+export function AvogadroLab({
+  sourceDigest = "",
+  instanceId,
+  restoreFromLocation = true,
+}: {
+  sourceDigest?: string;
+  instanceId?: string;
+  restoreFromLocation?: boolean;
+} = {}) {
   const id = useId();
-  const [session] = useState(() => createAvogadroSession(`avogadro-${id}`));
+  const session = useRetainedSession(
+    { experimentId: "avogadro-lab", instanceId: instanceId ?? `avogadro-${id}`, sourceDigest },
+    (retainedId) => createAvogadroSession(retainedId),
+  );
   const view = useInstrumentView(session);
-  const [draft, setDraft] = useState(() => draftOf(AVOGADRO_DEFAULTS));
+  const [draft, setDraft] = useState(() =>
+    draftOf(
+      (session.getSnapshot().accepted?.parameters as AvogadroParameters | undefined) ??
+        AVOGADRO_DEFAULTS,
+    ),
+  );
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<ApplyFailure | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -93,6 +110,8 @@ export function AvogadroLab({ sourceDigest = "" }: { sourceDigest?: string } = {
   const basis = avogadroBasis(accepted);
 
   useEffect(() => {
+    setReady(true);
+    if (!restoreFromLocation) return;
     function restore() {
       const decoded = decodeAvogadroParameters(window.location.search);
       if (decoded.kind !== "accepted") {
@@ -108,10 +127,9 @@ export function AvogadroLab({ sourceDigest = "" }: { sourceDigest?: string } = {
       setError(null);
     }
     restore();
-    setReady(true);
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [session]);
+  }, [session, restoreFromLocation]);
 
   function apply(p: AvogadroParameters) {
     const outcome = session.apply(p);

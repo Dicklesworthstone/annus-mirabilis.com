@@ -1,0 +1,20 @@
+id: avogadro-lab-invalid-summary-refused
+kind: adversarial
+title: A zero displacement summary cannot create an infinite molecular count
+description: "A reader sets the supplied one-coordinate mean square to zero. The actual comparison owner refuses the request before publishing any of its routes, leaving the previously accepted comparison intact."
+plausibleMistake: "Substitute zero into the inverse relation and show an infinite molecular number as though it were an accepted estimate."
+intendedFailure: "The comparison must return its invalid-input refusal, not a numerical result or a silently clamped mean square."
+experimentId: avogadro-lab
+constantSetId: modern-si-2019
+owner: avogadro.comparison
+inputs:
+  meanSquareUm2:
+    value: 0
+    unit: "um2"
+expected:
+  status:
+    outputId: comparison
+    status: invalid-parameter
+    reasonCode: invalid-parameter
+modelVersion: 1
+schemaVersion: 1

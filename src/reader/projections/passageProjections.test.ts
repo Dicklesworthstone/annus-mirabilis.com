@@ -273,7 +273,7 @@ describe("passage projections: exact authored relationships", () => {
             ...instrument("bm-03", [], "s1-p1"),
             sourceRefs: [{ paper: "mass-energy", id: "s1-p1" }],
           },
-          instrument("avogadro-lab", ["arg-one"]), // Still in preparation.
+          instrument("avogadro-lab", ["arg-one"]), // A registered cross-paper comparison.
         ],
       }),
     );
@@ -281,6 +281,7 @@ describe("passage projections: exact authored relationships", () => {
       "/lab/bm-05/",
       "/lab/bm-06/",
       "/lab/bm-07/",
+      "/lab/avogadro-lab/",
     ]);
     expect(hrefs(index.bySourceBlock["s1-p2"], "instrument")).toEqual([]);
   });

@@ -23,6 +23,7 @@
  */
 import type { ViewLoaders } from "../dispatch.tsx";
 import {
+  AvogadroClarificationView,
   Bm01ClarificationView,
   Bm02ClarificationView,
   Bm03ClarificationView,
@@ -75,6 +76,7 @@ import {
  * measurement is in this commit's message; the reasoning is in that module's docblock.
  */
 export const READER_VIEW_LOADERS: ViewLoaders = Object.freeze({
+  "avogadro-lab": () => Promise.resolve({ default: AvogadroClarificationView }),
   "bm-01": () => Promise.resolve({ default: Bm01ClarificationView }),
   "bm-02": () => Promise.resolve({ default: Bm02ClarificationView }),
   "bm-03": () => Promise.resolve({ default: Bm03ClarificationView }),

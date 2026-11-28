@@ -1,0 +1,535 @@
+id: "avogadro-lab"
+title: "Three routes toward a molecular number — companion preview"
+explanatoryQuestion: "What information fixes the molecular number?"
+sourceRefs:
+  - paper: "light-quanta"
+    id: "s2"
+  - paper: "brownian-motion"
+    id: "s5"
+argumentIds:
+  - "arg-lq-planck-constants"
+  - "arg-bm-inference"
+schemaVersion: 1
+parameters:
+  - id: "constantBasis"
+    label: "Gas constant basis"
+    accessibleName: "Gas constant basis for the two inverse problems"
+    accessibleDescription: "Choose modern SI consistency or the separately declared historical gas measurement. Neither inverse problem takes a historical molecular number as input."
+    quantityId: "molarGasConstant"
+    displayUnit: ""
+    modelDomain:
+      enumerated:
+        - 0
+        - 1
+      reason: "0 selects modern SI; 1 selects the historical gas measurement."
+    visualRange:
+      min: 0
+      max: 1
+    default: 0
+    mapping:
+      kind: "step"
+      size: 1
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "alphaScale"
+    label: "Radiation constant α / reference α"
+    accessibleName: "Radiation constant relative to the historical reference"
+    accessibleDescription: "Scale only alpha in the historical radiation reconstruction; beta, R and the speed of light stay at that route's stated values."
+    quantityId: "radiationConstantScale"
+    displayUnit: "1"
+    modelDomain:
+      min: 0.1
+      max: 10
+      minInclusive: true
+      maxInclusive: true
+      reason: "The bounded sensitivity comparison admits positive scales from 0.1 to 10."
+    visualRange:
+      min: 0.1
+      max: 10
+    default: 1
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "meanSquareUm2"
+    label: "Mean-square displacement in one coordinate"
+    accessibleName: "Illustrative mean-square displacement in square micrometres"
+    accessibleDescription: "A supplied summary of independent coordinate increments, not an imported historical trajectory. It fixes the diffusion estimate with the observation interval."
+    quantityId: "meanSquareDisplacement1d"
+    displayUnit: "um2"
+    modelDomain:
+      min: 1.e-8
+      max: 1000000
+      minInclusive: true
+      maxInclusive: true
+      reason: "A positive finite one-coordinate mean square within the comparison's admitted bounds."
+    visualRange:
+      min: 1.e-8
+      max: 1000000
+    default: 0.86
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "observationSeconds"
+    label: "Observation interval"
+    accessibleName: "Observation interval in seconds"
+    accessibleDescription: "The positive elapsed time associated with each independent coordinate increment."
+    quantityId: "observationInterval"
+    displayUnit: "s"
+    modelDomain:
+      min: 0.000001
+      max: 1000000
+      minInclusive: true
+      maxInclusive: true
+      reason: "A positive finite interval within the comparison's admitted bounds."
+    visualRange:
+      min: 0.000001
+      max: 1000000
+    default: 1
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "coordinateCount"
+    label: "Independent coordinate increments"
+    accessibleName: "Number of independent coordinate increments"
+    accessibleDescription: "A whole count used by the conditional chi-square interval. Increasing it changes the interval while the supplied mean square stays fixed."
+    quantityId: "sampleSize"
+    displayUnit: "1"
+    modelDomain:
+      min: 1
+      max: 10000
+      minInclusive: true
+      maxInclusive: true
+      reason: "An integer count from 1 to 10000; non-integer counts are refused."
+    visualRange:
+      min: 1
+      max: 10000
+    default: 100
+    mapping:
+      kind: "step"
+      size: 1
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusUm"
+    label: "Independently declared tracer radius"
+    accessibleName: "Independently declared tracer radius in micrometres"
+    accessibleDescription: "A radius supplied independently of the displacements, used only when the radius is declared known."
+    quantityId: "particleRadius"
+    displayUnit: "um"
+    modelDomain:
+      min: 0.001
+      max: 100
+      minInclusive: true
+      maxInclusive: true
+      reason: "Positive spherical tracer radius within the comparison's admitted range."
+    visualRange:
+      min: 0.001
+      max: 100
+    default: 0.5
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusKnown"
+    label: "Independent radius supplied"
+    accessibleName: "Whether an independent tracer radius is supplied"
+    accessibleDescription: "Choose no to keep the Brownian molecular number undetermined while retaining the compatible radius-times-number product."
+    quantityId: "particleRadius"
+    displayUnit: ""
+    modelDomain:
+      enumerated:
+        - 0
+        - 1
+      reason: "0 withholds the independent radius; 1 supplies it."
+    visualRange:
+      min: 0
+      max: 1
+    default: 1
+    mapping:
+      kind: "step"
+      size: 1
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusInterval"
+    label: "Radius uncertainty"
+    accessibleName: "Whether to use the declared radius interval"
+    accessibleDescription: "Combine the independent radius interval with the diffusion interval using the owner's Bonferroni coverage procedure, or hold the radius exact."
+    quantityId: "particleRadius"
+    displayUnit: ""
+    modelDomain:
+      enumerated:
+        - 0
+        - 1
+      reason: "0 holds the radius exact; 1 uses the supplied interval."
+    visualRange:
+      min: 0
+      max: 1
+    default: 0
+    mapping:
+      kind: "step"
+      size: 1
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusLowerUm"
+    label: "Declared radius interval lower bound"
+    accessibleName: "Lower radius bound in micrometres"
+    accessibleDescription: "When the interval is enabled, its bounds must be ordered and contain the declared radius."
+    quantityId: "particleRadius"
+    displayUnit: "um"
+    modelDomain:
+      min: 0.001
+      max: 100
+      minInclusive: true
+      maxInclusive: true
+      reason: "A positive lower bound no greater than the declared radius or upper bound."
+    visualRange:
+      min: 0.001
+      max: 100
+    default: 0.45
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusUpperUm"
+    label: "Declared radius interval upper bound"
+    accessibleName: "Upper radius bound in micrometres"
+    accessibleDescription: "When the interval is enabled, its bounds must be ordered and contain the declared radius."
+    quantityId: "particleRadius"
+    displayUnit: "um"
+    modelDomain:
+      min: 0.001
+      max: 100
+      minInclusive: true
+      maxInclusive: true
+      reason: "A positive upper bound no less than the declared radius or lower bound."
+    visualRange:
+      min: 0.001
+      max: 100
+    default: 0.55
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "radiusCoveragePercent"
+    label: "Declared radius coverage"
+    accessibleName: "Coverage of the independent radius interval in percent"
+    accessibleDescription: "The reader declares the marginal coverage; the comparison refuses an interval that cannot support the requested Bonferroni procedure."
+    quantityId: "declaredRadiusCoverage"
+    displayUnit: "%"
+    modelDomain:
+      min: 0.001
+      max: 100
+      minInclusive: true
+      maxInclusive: true
+      reason: "A declared percentage in (0,100]; enabling joint coverage additionally requires the owner's marginal coverage condition."
+    visualRange:
+      min: 0.001
+      max: 100
+    default: 97.5
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "independentModel"
+    label: "Independent, error-free increments admitted"
+    accessibleName: "Whether the independent Gaussian increment observation model is admitted"
+    accessibleDescription: "Choose no to report the Brownian inference outside this model. Noise, drift, overlap, blur and censoring require a different observation model."
+    quantityId: "sampleSize"
+    displayUnit: ""
+    modelDomain:
+      enumerated:
+        - 0
+        - 1
+      reason: "0 withholds the observation assumptions; 1 admits them."
+    visualRange:
+      min: 0
+      max: 1
+    default: 1
+    mapping:
+      kind: "step"
+      size: 1
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "temperature"
+    label: "Shared temperature"
+    accessibleName: "Temperature in kelvin shared by the two inverse problems"
+    accessibleDescription: "A declared auxiliary input held exact in the conditional Brownian interval. It does not change the radiation route's historical constant set."
+    quantityId: "temperature"
+    displayUnit: "K"
+    modelDomain:
+      min: 1
+      max: 1000
+      minInclusive: true
+      maxInclusive: true
+      reason: "Positive absolute temperature within the comparison's admitted bounds."
+    visualRange:
+      min: 1
+      max: 1000
+    default: 293.15
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "viscosityMpaS"
+    label: "Shared solvent viscosity"
+    accessibleName: "Solvent viscosity in millipascal seconds shared by the two inverse problems"
+    accessibleDescription: "A positive independently supplied solvent viscosity, held exact in the conditional Brownian interval."
+    quantityId: "viscosity"
+    displayUnit: "mPa s"
+    modelDomain:
+      min: 0.001
+      max: 1000
+      minInclusive: true
+      maxInclusive: true
+      reason: "Positive solvent viscosity within the comparison's admitted bounds."
+    visualRange:
+      min: 0.001
+      max: 1000
+    default: 1
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "soluteDiffusionUm2S"
+    label: "Solute diffusivity"
+    accessibleName: "Illustrative solute diffusivity in square micrometres per second"
+    accessibleDescription: "This independent diffusion input constrains radius times molecular number; the viscosity measurement supplies a second relation."
+    quantityId: "diffusionCoefficient"
+    displayUnit: "um2/s"
+    modelDomain:
+      min: 0.000001
+      max: 1000000
+      minInclusive: true
+      maxInclusive: true
+      reason: "A positive finite diffusivity within the comparison's admitted bounds."
+    visualRange:
+      min: 0.000001
+      max: 1000000
+    default: 500
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "molarConcentration"
+    label: "Solute molar concentration"
+    accessibleName: "Moles of solute per cubic metre of solution"
+    accessibleDescription: "With a nonzero viscosity increment, this independently supplied concentration lets the joint inverse problem separate radius and molecular number."
+    quantityId: "molesPerVolume"
+    displayUnit: "mol/m3"
+    modelDomain:
+      min: 0
+      max: 10000
+      minInclusive: true
+      maxInclusive: true
+      reason: "Nonnegative concentration; zero concentration and zero excess leave the joint inverse underdetermined."
+    visualRange:
+      min: 0
+      max: 10000
+    default: 20
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "specificViscosity"
+    label: "Specific viscosity"
+    accessibleName: "Solution viscosity divided by solvent viscosity minus one"
+    accessibleDescription: "The illustrative relative viscosity excess. Inputs implying more than five percent solute volume are outside the dilute model."
+    quantityId: "specificViscosity"
+    displayUnit: "1"
+    modelDomain:
+      min: 0
+      max: 1
+      minInclusive: true
+      maxInclusive: true
+      reason: "Nonnegative relative excess; the resulting volume fraction must meet the owner's dilute-domain check."
+    visualRange:
+      min: 0
+      max: 1
+    default: 0.01
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+  - id: "coefficient"
+    label: "Viscosity coefficient"
+    accessibleName: "Original or corrected coefficient of solute volume fraction"
+    accessibleDescription: "Choose the original coefficient 1 or the corrected coefficient 2.5 while holding the illustrative observations fixed."
+    quantityId: "suspensionViscosityCoefficient"
+    displayUnit: "1"
+    modelDomain:
+      enumerated:
+        - 1
+        - 2.5
+      reason: "Only the original and corrected historical coefficients are admitted."
+    visualRange:
+      min: 1
+      max: 2.5
+    default: 2.5
+    mapping:
+      kind: "linear"
+    role: "independent"
+    commandClass: "setup-change"
+outputs:
+  - id: "radiationNumber"
+    quantityId: "avogadroNumberEstimate"
+    allowedStatuses:
+      - "value"
+    primary: true
+  - id: "definedNumber"
+    quantityId: "avogadroConstant"
+    allowedStatuses:
+      - "value"
+    primary: false
+  - id: "brownianNumber"
+    quantityId: "avogadroNumberEstimate"
+    allowedStatuses:
+      - "value"
+      - "underdetermined"
+      - "outside-domain"
+    primary: true
+  - id: "brownianRadiusProduct"
+    quantityId: "radiusNumberProduct"
+    allowedStatuses:
+      - "value"
+      - "outside-domain"
+    primary: false
+  - id: "molecularRadius"
+    quantityId: "particleRadius"
+    allowedStatuses:
+      - "value"
+      - "underdetermined"
+      - "outside-domain"
+    primary: false
+  - id: "molecularNumber"
+    quantityId: "avogadroNumberEstimate"
+    allowedStatuses:
+      - "value"
+      - "underdetermined"
+      - "outside-domain"
+    primary: true
+  - id: "radiusTimesMolecularNumber"
+    quantityId: "radiusNumberProduct"
+    allowedStatuses:
+      - "value"
+      - "outside-domain"
+    primary: false
+  - id: "soluteVolumeFraction"
+    quantityId: "volumeFraction"
+    allowedStatuses:
+      - "value"
+      - "outside-domain"
+    primary: false
+assumptions:
+  - "The radiation route uses its explicitly historical reconstruction of Planck's constants and the long-wavelength coefficient match."
+  - "The Brownian interval is conditional on independent Gaussian coordinate increments, known zero drift and exact auxiliary inputs, except for an explicitly enabled radius interval."
+  - "The joint viscosity–diffusion inverse admits dilute spherical solute, independently supplied concentration and relative viscosity excess, and the selected coefficient."
+  - "The default Brownian and solute inputs are illustrative. Their agreement with modern SI is not independent historical evidence."
+admittedDomain: "The finite control ranges declared above, with the session owner's cross-field radius checks, conditional coverage checks, and the molecular-dimensions owner's five-percent dilute volume-fraction ceiling. Invalid requests preserve the accepted revision; admitted missing information or model failure remains a non-numeric result."
+notModeled:
+  - "Historical dissertation datasets and their measurement uncertainties; the companion remains a preview."
+  - "Raw trajectory acquisition, localization noise, exposure blur, drift, overlapping increments and censoring in the Brownian summary model."
+  - "Uncertainty in temperature, solvent viscosity, timing, gas constant or calibration."
+  - "Concentrated solutions, nonspherical solute, or hydrodynamic corrections beyond the dilute-sphere model."
+  - "An independent remeasurement of the defined modern Avogadro constant."
+owner:
+  kind: "reference-evaluator"
+  kernelFunctions:
+    - displayRole: "reference-implementation"
+      language: "ts"
+      module: "src/experiments/avogadro/session.ts"
+      exportName: "evaluateAvogadro"
+    - displayRole: "reference-implementation"
+      language: "ts"
+      module: "src/physics/reference/radiation/avogadro.ts"
+      exportName: "avogadroFromPlanckConstants"
+    - displayRole: "reference-implementation"
+      language: "ts"
+      module: "src/physics/reference/molecularDimensions.ts"
+      exportName: "inferMolecularDimensions"
+  identifierBindings: []
+views:
+  - id: "three-method-comparison"
+    kind: "table"
+    consumes:
+      - "radiationNumber"
+      - "brownianNumber"
+      - "molecularNumber"
+      - "definedNumber"
+  - id: "identifiable-quantities"
+    kind: "text"
+    consumes:
+      - "brownianRadiusProduct"
+      - "molecularRadius"
+      - "radiusTimesMolecularNumber"
+      - "soluteVolumeFraction"
+actions:
+  - actionId: "avogadro-lab-compare-inputs"
+    family: "measurement"
+    question: "What do the three routes identify from these independently supplied inputs and assumptions?"
+    inputs:
+      - "constantBasis"
+      - "alphaScale"
+      - "meanSquareUm2"
+      - "observationSeconds"
+      - "coordinateCount"
+      - "radiusUm"
+      - "radiusKnown"
+      - "radiusInterval"
+      - "radiusLowerUm"
+      - "radiusUpperUm"
+      - "radiusCoveragePercent"
+      - "independentModel"
+      - "temperature"
+      - "viscosityMpaS"
+      - "soluteDiffusionUm2S"
+      - "molarConcentration"
+      - "specificViscosity"
+      - "coefficient"
+    commandClass: "setup-change"
+    acceptedResult:
+      outputs:
+        - "radiationNumber"
+        - "definedNumber"
+        - "brownianNumber"
+        - "brownianRadiusProduct"
+        - "molecularRadius"
+        - "molecularNumber"
+        - "radiusTimesMolecularNumber"
+        - "soluteVolumeFraction"
+      allowedStatuses:
+        - "value"
+        - "underdetermined"
+        - "outside-domain"
+    visualAffordance: "The three-method comparison and identifiable quantities update together from one accepted revision."
+    equivalentAffordance: "Use labelled number fields and select controls, activate Compare these inputs, and read the semantic result table and non-numeric explanations."
+    announcement: "All three methods now show the same accepted revision. These illustrative calculations are not new measurements."
+    modalities:
+      - "keyboard"
+      - "direct-entry"
+acceptanceCases:
+  - "avogadro-lab-three-methods-initial"
+  - "avogadro-lab-invalid-summary-refused"
+  - "avogadro-lab-unknown-radius-underdetermined"
+defaultScenario: "avogadro-lab-three-methods-initial"
+tapeModel:
+  modelId: "avogadro-lab"
+  modelVersion: 1
+teachingTapes: []
+presets: []
+probes: []
+weavePredicates: []
+historicalOverlays: []
+realRate:
+  natural: false
+embeddable: true
+predictMode:
+  exempt: true
+  reason: "This comparison preview provides explicit prediction questions and editable inputs; structured prediction capture and authored teaching tapes are still in preparation."
+provenance:
+  status: "companion-preview"
+  readingOnlyNotes:
+    - "Companion preview. The radiation route is a historical reconstruction; the Brownian and viscosity–diffusion inputs below are illustrative, chosen near modern values. Their agreement is not a new measurement."
+    - "The Brownian interval is conditional on independent Gaussian increments, known zero drift, and the declared auxiliary inputs. The modern molecular number is defined exactly; it is not inferred from these examples."
+    - "Historical dissertation datasets, structured prediction capture and authored teaching tapes remain in preparation. The live comparison supports versioned configuration bookmarks."

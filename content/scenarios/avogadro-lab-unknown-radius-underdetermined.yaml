@@ -1,0 +1,20 @@
+id: avogadro-lab-unknown-radius-underdetermined
+kind: adversarial
+title: Displacements without an independent radius leave the molecular number unsettled
+description: "Withhold the independently declared tracer radius while keeping the illustrative displacement summary fixed. The comparison's Brownian route reports the compatible family instead of treating the radius field as an admitted measurement."
+plausibleMistake: "Use the last radius field value even after the reader has explicitly withheld independent radius information."
+intendedFailure: "The Brownian molecular number remains undetermined. The radius-times-number product and the other two comparison routes can still have accepted values, as the owner tests separately verify."
+experimentId: avogadro-lab
+constantSetId: modern-si-2019
+owner: avogadro.comparison
+inputs:
+  radiusKnown:
+    value: 0
+    unit: "1"
+expected:
+  status:
+    outputId: brownianNumber
+    status: underdetermined
+    reasonCode: underdetermined
+modelVersion: 1
+schemaVersion: 1

@@ -9,7 +9,7 @@ const output = (s, id) => {
   return r;
 };
 
-test("all three methods publish one instance-scoped initial snapshot", () => {
+test("avogadro-lab-three-methods-initial: all three methods publish one instance-scoped initial snapshot", () => {
   const session = createAvogadroSession("comparison-initial");
   const s = session.getSnapshot().accepted;
   assert.ok(s);
@@ -25,7 +25,7 @@ test("all three methods publish one instance-scoped initial snapshot", () => {
   assert.ok(interval.upper > output(s, "brownianNumber").value);
 });
 
-test("invalid drafts and no-op applies preserve the exact accepted state", () => {
+test("avogadro-lab-invalid-summary-refused: invalid drafts and no-op applies preserve the exact accepted state", () => {
   const session = createAvogadroSession("comparison-refusal");
   const before = session.getSnapshot();
   let notifications = 0;
@@ -52,7 +52,7 @@ test("changing one instance does not change its peer or its server snapshot", ()
   assert.strictEqual(b.getSnapshot(), peer);
 });
 
-test("unknown radius publishes the family, while refusing invalid observation assumptions", () => {
+test("avogadro-lab-unknown-radius-underdetermined: unknown radius publishes the family, while refusing invalid observation assumptions", () => {
   const unknown = evaluateAvogadro({ ...AVOGADRO_DEFAULTS, radiusKnown: 0 });
   assert.equal(unknown.kind, "accepted");
   assert.equal(output(unknown, "brownianNumber").status, "underdetermined");

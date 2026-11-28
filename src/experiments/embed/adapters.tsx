@@ -9,6 +9,7 @@ import type { PreparedLq07Example } from "../lq07/session.ts";
 import type { MillikanOverlayResult } from "../lq08/millikan.ts";
 import type { EmbeddableId } from "./catalogue.ts";
 import {
+  LazyAvogadroLab,
   LazyBoundaryLedgerComparison,
   LazyBrownianLab,
   LazyCameraLab,
@@ -58,6 +59,10 @@ function preparedExampleFailed(id: string): ReactNode {
 
 export async function renderEmbeddedLaboratory(id: EmbeddableId): Promise<ReactNode> {
   switch (id) {
+    case "avogadro-lab": {
+      const { default: labDigests } = await import("../../generated/lab-source-digests.json");
+      return <LazyAvogadroLab sourceDigest={labDigests["avogadro-lab"]} />;
+    }
     case "bm-03": {
       return <LazyConfigurationLab />;
     }

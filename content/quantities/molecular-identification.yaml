@@ -1,5 +1,42 @@
 # New observable combinations in the illustrative viscosity–diffusion identification workbench.
 # These are derived quantities of the admitted model, not historical measurements or constants.
+- id: radiationConstantScale
+  name: Relative radiation constant
+  description: "The radiation constant alpha divided by the explicitly declared historical reference alpha, used only for the comparison's sensitivity calculation."
+  dimensionStatus: declared
+  dimension: [0, 0, 0, 0, 0, 0]
+  dimensionlessKind: ratio
+  permittedUnits:
+    - unit: "1"
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: statistical
+
+- id: specificViscosity
+  name: Specific viscosity
+  description: "Solution viscosity divided by solvent viscosity minus one: the relative excess, distinct from the full viscosity ratio and from solute volume fraction."
+  dimensionStatus: declared
+  dimension: [0, 0, 0, 0, 0, 0]
+  dimensionlessKind: ratio
+  permittedUnits:
+    - unit: "1"
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: material
+
+- id: declaredRadiusCoverage
+  name: Declared radius interval coverage
+  description: "The reader-supplied marginal coverage of an independently established radius interval. This is a claim about the interval procedure, not probability assigned to the fixed true radius."
+  dimensionStatus: declared
+  dimension: [0, 0, 0, 0, 0, 0]
+  dimensionlessKind: probability
+  permittedUnits:
+    - unit: "1"
+    - unit: "%"
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: statistical
+
 - id: radiusCubedTimesMolecularNumber
   name: Compatible radius cubed times molecular number
   description: >

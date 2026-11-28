@@ -91,6 +91,8 @@ cards:
     probes:
       - instrument: lq-03
         question: "At long wavelengths, where do Planck's formula and the relation of § 1 agree, and where do they part?"
+      - instrument: avogadro-lab
+        question: "Compare the historical radiation calculation with illustrative Brownian and viscosity–diffusion inferences: which independently supplied information fixes the molecular number in each route?"
     usedLater: []
     meanings:
       argumentStatus: "A comparison of two formulas in a limit"

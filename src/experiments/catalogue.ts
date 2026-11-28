@@ -90,7 +90,7 @@ export const CATALOGUE_STATUS: Readonly<Record<CatalogueId, CatalogueStatus>> = 
   "shelf-michelson-morley": "registered",
   "shelf-fizeau": "registered",
   "shelf-maxwell-galilean": "registered",
-  "avogadro-lab": "in-preparation",
+  "avogadro-lab": "registered",
   "light-thread": "registered",
 });
 
@@ -108,6 +108,7 @@ export const REGISTERED_IDS: readonly CatalogueId[] = Object.freeze(
  * authored"). Absence is honest: most ids have no authored question yet.
  */
 export const CATALOGUE_QUESTIONS: Readonly<Partial<Record<CatalogueId, string>>> = Object.freeze({
+  "avogadro-lab": "What information fixes the molecular number?",
   "shelf-michelson-morley": SHELF_DEFINITIONS["shelf-michelson-morley"].question,
   "shelf-fizeau": SHELF_DEFINITIONS["shelf-fizeau"].question,
   "shelf-maxwell-galilean": SHELF_DEFINITIONS["shelf-maxwell-galilean"].question,

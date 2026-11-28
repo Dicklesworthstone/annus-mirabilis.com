@@ -33,6 +33,7 @@
 import { lazy } from "react";
 import type { ExperimentViewProps } from "../dispatch.tsx";
 
+const AvogadroChunk = lazy(() => import("./avogadroView.tsx"));
 const Bm01Chunk = lazy(() => import("./bm01View.tsx"));
 const Bm02Chunk = lazy(() => import("./bm02View.tsx"));
 const Bm03Chunk = lazy(() => import("./bm03View.tsx"));
@@ -84,6 +85,10 @@ const Sr13Chunk = lazy(() => import("./sr13View.tsx"));
  * wrapper, the dispatcher's lazy resolves it immediately, and the chunk behind `Sr01Chunk`
  * suspends to the Suspense boundary the dispatcher already provides.
  */
+export function AvogadroClarificationView(props: ExperimentViewProps) {
+  return <AvogadroChunk {...props} />;
+}
+
 export function Bm01ClarificationView(props: ExperimentViewProps) {
   return <Bm01Chunk {...props} />;
 }
