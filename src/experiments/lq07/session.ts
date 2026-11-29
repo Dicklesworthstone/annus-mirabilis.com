@@ -4,14 +4,16 @@ import {
   fluorescenceBudget,
   fluorescenceRates,
 } from "../../physics/reference/photoelectric.ts";
-import type { AcceptedSnapshot, ExperimentView, PublishedResult } from "../store/instanceStore.ts";
-import { LQ07_DEFAULTS, type Lq07Parameters } from "./definition.ts";
+import type { ScientificResult } from "../results/types.ts";
+import { createCalculationSession } from "../store/calculationSession.ts";
+import type { AcceptedSnapshot, PublishedResult } from "../store/instanceStore.ts";
+import { LQ07_CLASSES, LQ07_DEFAULTS, LQ07_OUTPUTS, type Lq07Parameters } from "./definition.ts";
 import { validateLq07Parameters } from "./parameters.ts";
 
 export type Lq07Evaluation = Readonly<{
   budget: FluorescenceBudgetResult;
   rates: FluorescenceRatesResult;
-  outputs: readonly PublishedResult[];
+  outputs: readonly (ScientificResult & PublishedResult)[];
 }>;
 
 export type PreparedLq07Example = Readonly<{
@@ -88,11 +90,11 @@ export function evaluateLq07(parameters: Lq07Parameters): Lq07Evaluation {
         })
       : counted;
 
-  const outputs: readonly PublishedResult[] = Object.freeze([
+  const outputs: readonly (ScientificResult & PublishedResult)[] = Object.freeze([
     budget.status === "outside-domain"
       ? {
           quantityId: "allowed",
-          unit: "",
+          unit: "1",
           semanticKind: "boolean-verdict",
           ownerId: "photoelectric.fluorescenceBudget",
           status: "outside-domain",
@@ -103,7 +105,7 @@ export function evaluateLq07(parameters: Lq07Parameters): Lq07Evaluation {
         }
       : {
           quantityId: "allowed",
-          unit: "",
+          unit: "1",
           semanticKind: "boolean-verdict",
           ownerId: "photoelectric.fluorescenceBudget",
           status: "value",
@@ -330,141 +332,28 @@ export function buildLq07Snapshot(
       estimator: 0,
     }),
     parameters: Object.freeze({ ...parameters }),
-    stepIndex: 1,
-    simulationTime: 1.0,
+    stepIndex: 0,
+    simulationTime: 0,
     final: true,
     snapshotVersion: actionIndex + 1,
     outputs: evalResult.outputs,
   });
 }
 
+/** The budget, rates and accepted readings share one cached owner calculation. */
 export function createLq07Session(
   instanceId: string,
   initialParameters: Lq07Parameters = LQ07_DEFAULTS,
 ) {
-  let currentParams = { ...initialParameters };
-  let currentRunId = `${instanceId}/run/1`;
-  let parentRunId: string | null = null;
-  let inputRevision = 1;
-  let actionIndex = 0;
-  let acceptedSnapshot = buildLq07Snapshot(
+  const session = createCalculationSession({
+    experimentId: "lq-07",
     instanceId,
-    currentRunId,
-    parentRunId,
-    currentParams,
-    inputRevision,
-    actionIndex,
-  );
-
-  const listeners = new Set<() => void>();
-
-  function notify() {
-    for (const listener of listeners) listener();
-  }
-
-  let view: ExperimentView = {
-    status: "accepted",
-    pending: false,
-    requested: {
-      experimentId: "lq-07",
-      instanceId,
-      runId: currentRunId,
-      parentRunId,
-      actionIndex,
-      revisions: { input: inputRevision, observer: 0, measurement: 0, estimator: 0 },
-      parameters: currentParams,
-    },
-    accepted: acceptedSnapshot,
-    refusal: null,
-    outcome: null,
-  };
-
-  const serverView = view;
-  function apply(nextParams: unknown, newRun = false) {
-    actionIndex++;
-    const computation = validateLq07Parameters(nextParams);
-    if (computation.kind !== "accepted") {
-      if (computation.kind === "refused") {
-        view = {
-          ...view,
-          status: "refused",
-          pending: false,
-          refusal: computation.refusal,
-          outcome: null,
-        };
-      }
-      notify();
-      return computation;
-    }
-
-    const validated = computation.data;
-    const isSetup =
-      validated.nu1 !== currentParams.nu1 ||
-      validated.nu2 !== currentParams.nu2 ||
-      validated.regime !== currentParams.regime ||
-      validated.multiQuantumK !== currentParams.multiQuantumK ||
-      validated.sourceTemperatureK !== currentParams.sourceTemperatureK ||
-      validated.bodyTemperatureK !== currentParams.bodyTemperatureK ||
-      validated.absorbedPowerMicrowatts !== currentParams.absorbedPowerMicrowatts ||
-      validated.quantumYield !== currentParams.quantumYield ||
-      validated.channels !== currentParams.channels;
-
-    if (newRun || isSetup) {
-      parentRunId = currentRunId;
-      inputRevision++;
-      currentRunId = `${instanceId}/run/${inputRevision}`;
-    }
-
-    currentParams = { ...validated };
-    acceptedSnapshot = buildLq07Snapshot(
-      instanceId,
-      currentRunId,
-      parentRunId,
-      currentParams,
-      inputRevision,
-      actionIndex,
-    );
-
-    view = {
-      status: "accepted",
-      pending: false,
-      requested: {
-        experimentId: "lq-07",
-        instanceId,
-        runId: currentRunId,
-        parentRunId,
-        actionIndex,
-        revisions: { input: inputRevision, observer: 0, measurement: 0, estimator: 0 },
-        parameters: currentParams,
-      },
-      accepted: acceptedSnapshot,
-      refusal: null,
-      outcome: null,
-    };
-    notify();
-    return computation;
-  }
-
-  return {
-    instanceId,
-    subscribe(callback: () => void) {
-      listeners.add(callback);
-      return () => listeners.delete(callback);
-    },
-    getSnapshot(): ExperimentView {
-      return view;
-    },
-    // The view the page was built with, frozen, as React's server snapshot must be. It returned
-    // the live view, so the lab's "is this still the build's example" identity test held for every
-    // accepted run and the label stayed "Static worked example" over the reader's own results
-    // (BM-03's session had the same fault, measured on live).
-    getServerSnapshot(): ExperimentView {
-      return serverView;
-    },
-    acceptedParameters(): Lq07Parameters {
-      return (view.accepted?.parameters ?? currentParams) as Lq07Parameters;
-    },
-    apply: (input: unknown) => apply(input),
-    startNewRun: (input: unknown) => apply(input, true),
-  };
+    initialParameters,
+    parameterClasses: LQ07_CLASSES,
+    outputs: LQ07_OUTPUTS,
+    validate: validateLq07Parameters,
+    evaluate: evaluateLq07,
+    results: (calculation) => calculation.outputs,
+  });
+  return Object.freeze({ ...session, instanceId });
 }

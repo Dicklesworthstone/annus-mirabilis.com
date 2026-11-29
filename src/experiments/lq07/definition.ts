@@ -79,7 +79,7 @@ const c = (
   Object.freeze({ unit, semanticKind, ownerId, statuses: Object.freeze([...statuses]) });
 
 export const LQ07_OUTPUTS: Readonly<Record<string, OutputContract>> = Object.freeze({
-  allowed: c("", "boolean-verdict", "photoelectric.fluorescenceBudget", [
+  allowed: c("1", "boolean-verdict", "photoelectric.fluorescenceBudget", [
     "value",
     "outside-domain",
     "not-applicable",

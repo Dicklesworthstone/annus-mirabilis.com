@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
 import { modelNoteFromView } from "../../../experiments/labels/modelNoteData.ts";
@@ -20,14 +20,18 @@ import { decodeLq07Settings } from "../../../experiments/lq07/permalink.ts";
 import {
   buildLq07Snapshot,
   createLq07Session,
-  evaluateLq07,
   type PreparedLq07Example,
 } from "../../../experiments/lq07/session.ts";
 import { LQ07_TAPE } from "../../../experiments/lq07/tape.ts";
 import { LabTapeLink, useLabTapeLink } from "../../../experiments/permalink/LabTapeLink.tsx";
 import { deriveHostExecution } from "../../../experiments/provenance/executionState.ts";
-import { refusalSentence } from "../../../experiments/results/refusalSentence.ts";
+import {
+  type ApplyFailure,
+  applyFailure,
+  failureCode,
+} from "../../../experiments/results/applyFailure.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
+import { createReaderCheckpointBinding } from "../../../experiments/store/readerCheckpoint.ts";
 import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { PREDICT_PROMPTS } from "../../../generated/predict-prompts.ts";
 import { ClosingQuantaLiveWeave } from "../../../reader/weave/ClosingQuantaLiveWeave.tsx";
@@ -69,6 +73,7 @@ export function FluorescenceLab({
       sourceDigest: example?.sourceDigest,
     },
     (retainedId) => createLq07Session(retainedId, example?.parameters ?? LQ07_DEFAULTS),
+    createReaderCheckpointBinding(LQ07_TAPE),
   );
 
   const view = useInstrumentView(session);
@@ -98,12 +103,12 @@ export function FluorescenceLab({
   );
   const [draft, setDraft] = useState(() => toLq07Draft(p));
   const [dirty, setDirty] = useState(false);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<ApplyFailure | null>(null);
   const [linkNote, setLinkNote] = useState("");
   // The drawing and the controls come first; the verdict, the rates and the ledger wait.
   const gate = usePredictGate("lq-07", LQ07_PROMPTS);
 
-  const evaluation = evaluateLq07(p);
+  const evaluation = session.getCalculation();
   // One sentence for the status line: the frequencies, the budget's own verdict, and the emission
   // rate when light of the second frequency is emitted.
   const emitted = evaluation.rates.status === "value" ? evaluation.rates.emittedRatePerSecond : 0;
@@ -123,12 +128,9 @@ export function FluorescenceLab({
   }, [restoreFromLocation]);
 
   function apply(next: Lq07Parameters) {
-    const outcome = session.apply(next);
-    if (outcome.kind === "refused") {
-      setError(refusalSentence(outcome.refusal));
-      return;
-    }
-    setError("");
+    const nextFailure = applyFailure(session.apply(next));
+    setFailure(nextFailure);
+    if (nextFailure) return;
     setDirty(false);
     setLinkNote("");
   }
@@ -193,6 +195,7 @@ export function FluorescenceLab({
         <ExecutionChrome
           state={executionKind}
           view={view}
+          validationRefusal={failure?.kind === "refused" ? failure.refusal : null}
           modelNote={modelNoteFromView(view, {
             notModeled: `${LQ07_MODEL.notModeled.join("; ")}.`,
           })}
@@ -509,9 +512,15 @@ export function FluorescenceLab({
           </div>
         </form>
 
-        {error && (
-          <div className="notice error" role="alert" style={{ marginTop: "1rem" }}>
-            {error} {KEPT_RESULT}
+        {failure && (
+          <div
+            className="notice error"
+            role="alert"
+            data-apply-failure={failure.kind}
+            data-refusal-code={failureCode(failure)}
+            style={{ marginTop: "1rem" }}
+          >
+            {failure.text} {KEPT_RESULT}
           </div>
         )}
         <AcceptedStatus
@@ -578,9 +587,11 @@ export function FluorescenceLab({
                 <th scope="row">Maximum allowed frequency</th>
                 <td style={{ fontFamily: "var(--font-mono)" }}>ν₂,max</td>
                 <td style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>
-                  {evaluation.budget.status === "outside-domain"
-                    ? "No frequency bound is determined in this regime"
-                    : <>{(evaluation.budget.nu2MaxHz / 1e12).toFixed(2)} THz</>}
+                  {evaluation.budget.status === "outside-domain" ? (
+                    "No frequency bound is determined in this regime"
+                  ) : (
+                    <>{(evaluation.budget.nu2MaxHz / 1e12).toFixed(2)} THz</>
+                  )}
                 </td>
                 <td className="fine">Upper frequency bound for emitted light</td>
               </tr>
@@ -624,9 +635,11 @@ export function FluorescenceLab({
                     color: "var(--accent)",
                   }}
                 >
-                  {evaluation.budget.status === "outside-domain"
-                    ? "Not determined in this regime"
-                    : <>{fixed(evaluation.budget.energyDeficitEv, 4)} eV</>}
+                  {evaluation.budget.status === "outside-domain" ? (
+                    "Not determined in this regime"
+                  ) : (
+                    <>{fixed(evaluation.budget.energyDeficitEv, 4)} eV</>
+                  )}
                 </td>
                 <td className="fine">
                   {evaluation.budget.status === "outside-domain"
@@ -645,7 +658,7 @@ export function FluorescenceLab({
         <ClosingQuantaLiveWeave
           instrumentId="lq-07"
           session={session}
-          suspended={error !== ""}
+          suspended={failure !== null}
           announcementsEnabled={gate.open}
           highlightPaper={highlightPaper}
         />

@@ -30,6 +30,7 @@ import {
 import { createSr04Session, type PreparedSr04Example } from "../../../experiments/sr04/session.ts";
 import { SR04_TAPE } from "../../../experiments/sr04/tape.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
+import { createReaderCheckpointBinding } from "../../../experiments/store/readerCheckpoint.ts";
 import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../../experiments/store/useExperimentSnapshot.ts";
 import { PREDICT_PROMPTS } from "../../../generated/predict-prompts.ts";
@@ -135,6 +136,7 @@ export function LorentzMapLab({
       sourceDigest: example?.sourceDigest,
     },
     (retainedId) => createSr04Session(retainedId, example?.parameters ?? SR04_DEFAULTS),
+    createReaderCheckpointBinding(SR04_TAPE),
   );
   const view = useInstrumentView(session);
   const gate = usePredictGate("sr-04", SR04_PROMPTS);
