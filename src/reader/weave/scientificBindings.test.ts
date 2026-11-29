@@ -145,7 +145,7 @@ test("Wien, classical and intermediate probes publish the radiation owner's fini
   }
 });
 
-test("a tolerance change updates the pointer on the same run and revision with the new accepted identity", () => {
+test("a tolerance change preserves the physical run and advances the accepted snapshot identity", () => {
   const session = createLq03Session("spectrum-tolerance");
   const source = createSessionWeave(session, LQ03_READER_WEAVE);
   const before = ready(source.getSnapshot());
@@ -155,7 +155,7 @@ test("a tolerance change updates the pointer on the same run and revision with t
   expect(after.accepted).toBe(session.getSnapshot().accepted);
   expect(after.accepted).not.toBe(before.accepted);
   expect(after.accepted.runId).toBe(before.accepted.runId);
-  expect(after.accepted.snapshotVersion).toBe(before.accepted.snapshotVersion);
+  expect(after.accepted.snapshotVersion).toBe(before.accepted.snapshotVersion + 1);
   expect(after.accepted.actionIndex).toBe(before.accepted.actionIndex + 1);
   expect(after.derived.flags[WIEN]?.lit).toBe(false);
   expect(after.derived.flags[OUTSIDE]?.lit).toBe(true);
