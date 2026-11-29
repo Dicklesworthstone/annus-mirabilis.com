@@ -268,7 +268,7 @@ describe("committed React retention lifecycle", () => {
     expect(lastReference?.instanceId).not.toBe(previous?.instanceId);
     expect(lastReference?.runId).not.toBe(previous?.runId);
     expect(container.querySelector("[data-lab-return-notice]")?.textContent).toContain(
-      "model has changed",
+      "source has changed since this checkpoint was recorded",
     );
     expect(cache.size()).toBe(1);
   });
