@@ -37,6 +37,7 @@ import type {
   PublishedResult,
   RequestToken,
 } from "../store/instanceStore.ts";
+import { synchronousCheckpoint } from "../store/synchronousCheckpoint.ts";
 import { LQ04_DEFAULTS, LQ04_ENTROPY_SLOPE_COMPARISON, type Lq04Parameters } from "./definition.ts";
 import { validateLq04Parameters } from "./parameters.ts";
 
@@ -451,7 +452,9 @@ export function createLq04Session(
   let currentRunId = `${instanceId}/run/1`;
   let parentRunId: string | null = null;
   let inputRevision = 1;
-  let actionIndex = 0;
+  let actionIndex = 1;
+  let snapshotVersion = 1;
+  let startedAtActionIndex = 1;
   let acceptedSnapshot = buildLq04Snapshot(
     instanceId,
     currentRunId,
@@ -484,6 +487,50 @@ export function createLq04Session(
   };
 
   const serverView = view;
+  const checkpoint = synchronousCheckpoint({
+    experimentId: "lq-04",
+    instanceId,
+    getSnapshot: () => view,
+    getRun: () => ({
+      runId: currentRunId,
+      parentRunId,
+      forkedAtSimulatedTime: parentRunId === null ? null : 0,
+      startedAtActionIndex,
+    }),
+    recompute(parameters) {
+      const validated = validateLq04Parameters(parameters);
+      return validated.kind === "accepted"
+        ? buildLq04Snapshot(instanceId, `${instanceId}/run/1`, validated.data, 1, 1)
+        : null;
+    },
+    commit(accepted, run) {
+      currentParams = { ...(accepted.parameters as Lq04Parameters) };
+      currentRunId = accepted.runId;
+      parentRunId = accepted.parentRunId;
+      inputRevision = accepted.revisions.input;
+      actionIndex = accepted.actionIndex;
+      snapshotVersion = accepted.snapshotVersion;
+      startedAtActionIndex = run.startedAtActionIndex;
+      acceptedSnapshot = accepted;
+      view = {
+        status: "accepted",
+        pending: false,
+        requested: {
+          experimentId: "lq-04",
+          instanceId,
+          runId: currentRunId,
+          parentRunId,
+          actionIndex,
+          revisions: accepted.revisions,
+          parameters: accepted.parameters,
+        },
+        accepted,
+        refusal: null,
+        outcome: null,
+      };
+      notify();
+    },
+  });
   function apply(parameters: unknown, newRun = false) {
     const validated = validateLq04Parameters(parameters);
     if (validated.kind !== "accepted") {
@@ -497,6 +544,7 @@ export function createLq04Session(
     const evaluation = evaluateLq04(validated.data);
 
     actionIndex++;
+    snapshotVersion++;
     const isSetupChange =
       (currentParams.constantSetId ?? "modern-si-2019") !==
         (validated.data.constantSetId ?? "modern-si-2019") ||
@@ -508,6 +556,7 @@ export function createLq04Session(
       parentRunId = currentRunId;
       inputRevision++;
       currentRunId = `${instanceId}/run/${inputRevision}`;
+      startedAtActionIndex = actionIndex;
     }
     currentParams = { ...validated.data };
 
@@ -521,6 +570,7 @@ export function createLq04Session(
         actionIndex,
         parentRunId,
       );
+      acceptedSnapshot = Object.freeze({ ...acceptedSnapshot, snapshotVersion });
       view = {
         status: "accepted",
         pending: false,
@@ -549,6 +599,7 @@ export function createLq04Session(
       actionIndex,
       parentRunId,
     );
+    acceptedSnapshot = Object.freeze({ ...acceptedSnapshot, snapshotVersion });
     view = {
       status: "accepted",
       pending: false,
@@ -570,6 +621,7 @@ export function createLq04Session(
   }
 
   return {
+    ...checkpoint,
     subscribe(callback: () => void) {
       listeners.add(callback);
       return () => listeners.delete(callback);

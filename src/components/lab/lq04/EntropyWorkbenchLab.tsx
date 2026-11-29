@@ -43,6 +43,7 @@ import type {
   AcceptedSnapshot,
   PublishedResult,
 } from "../../../experiments/store/instanceStore.ts";
+import { createReaderCheckpointBinding } from "../../../experiments/store/readerCheckpoint.ts";
 import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../../experiments/store/useExperimentSnapshot.ts";
 import { PREDICT_PROMPTS } from "../../../generated/predict-prompts.ts";
@@ -159,6 +160,7 @@ export function EntropyWorkbenchLab({
       sourceDigest: example?.sourceDigest,
     },
     (retainedId) => createLq04Session(retainedId, example?.parameters ?? LQ04_DEFAULTS),
+    createReaderCheckpointBinding(LQ04_TAPE),
   );
   const view = useInstrumentView(session);
   const gate = usePredictGate("lq-04", LQ04_PROMPTS);

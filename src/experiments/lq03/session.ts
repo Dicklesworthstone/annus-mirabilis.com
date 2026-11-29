@@ -28,6 +28,7 @@ import type {
   PublishedResult,
   RequestToken,
 } from "../store/instanceStore.ts";
+import { synchronousCheckpoint } from "../store/synchronousCheckpoint.ts";
 import { LQ03_DEFAULTS, type Lq03Parameters } from "./definition.ts";
 import { validateLq03Parameters } from "./parameters.ts";
 
@@ -259,7 +260,9 @@ export function createLq03Session(
   let currentRunId = `${instanceId}/run/1`;
   let parentRunId: string | null = null;
   let inputRevision = 1;
-  let actionIndex = 0;
+  let actionIndex = 1;
+  let snapshotVersion = 1;
+  let startedAtActionIndex = 1;
   let acceptedSnapshot = buildLq03Snapshot(
     instanceId,
     currentRunId,
@@ -292,6 +295,50 @@ export function createLq03Session(
   };
 
   const serverView = view;
+  const checkpoint = synchronousCheckpoint({
+    experimentId: "lq-03",
+    instanceId,
+    getSnapshot: () => view,
+    getRun: () => ({
+      runId: currentRunId,
+      parentRunId,
+      forkedAtSimulatedTime: parentRunId === null ? null : 0,
+      startedAtActionIndex,
+    }),
+    recompute(parameters) {
+      const validated = validateLq03Parameters(parameters);
+      return validated.kind === "accepted"
+        ? buildLq03Snapshot(instanceId, `${instanceId}/run/1`, validated.data, 1, 1)
+        : null;
+    },
+    commit(accepted, run) {
+      currentParams = { ...(accepted.parameters as Lq03Parameters) };
+      currentRunId = accepted.runId;
+      parentRunId = accepted.parentRunId;
+      inputRevision = accepted.revisions.input;
+      actionIndex = accepted.actionIndex;
+      snapshotVersion = accepted.snapshotVersion;
+      startedAtActionIndex = run.startedAtActionIndex;
+      acceptedSnapshot = accepted;
+      view = {
+        status: "accepted",
+        pending: false,
+        requested: {
+          experimentId: "lq-03",
+          instanceId,
+          runId: currentRunId,
+          parentRunId,
+          actionIndex,
+          revisions: accepted.revisions,
+          parameters: accepted.parameters,
+        },
+        accepted,
+        refusal: null,
+        outcome: null,
+      };
+      notify();
+    },
+  });
   function apply(parameters: unknown, newRun = false) {
     const validated = validateLq03Parameters(parameters);
     if (validated.kind !== "accepted") {
@@ -302,6 +349,7 @@ export function createLq03Session(
       return validated;
     }
     actionIndex++;
+    snapshotVersion++;
     const isSetupChange =
       currentParams.T !== validated.data.T ||
       (currentParams.constantSetId ?? "modern-si-2019") !==
@@ -310,6 +358,7 @@ export function createLq03Session(
       parentRunId = currentRunId;
       inputRevision++;
       currentRunId = `${instanceId}/run/${inputRevision}`;
+      startedAtActionIndex = actionIndex;
     }
     currentParams = { ...validated.data };
     acceptedSnapshot = buildLq03Snapshot(
@@ -320,6 +369,7 @@ export function createLq03Session(
       actionIndex,
       parentRunId,
     );
+    acceptedSnapshot = Object.freeze({ ...acceptedSnapshot, snapshotVersion });
     view = {
       status: "accepted",
       pending: false,
@@ -341,6 +391,7 @@ export function createLq03Session(
   }
 
   return {
+    ...checkpoint,
     subscribe(callback: () => void) {
       listeners.add(callback);
       return () => listeners.delete(callback);

@@ -58,13 +58,13 @@ parameters:
     quantityId: "meanSquareDisplacement1d"
     displayUnit: "um2"
     modelDomain:
-      min: 1.e-8
+      min: 1.0e-8
       max: 1000000
       minInclusive: true
       maxInclusive: true
       reason: "A positive finite one-coordinate mean square within the comparison's admitted bounds."
     visualRange:
-      min: 1.e-8
+      min: 1.0e-8
       max: 1000000
     default: 0.86
     mapping:

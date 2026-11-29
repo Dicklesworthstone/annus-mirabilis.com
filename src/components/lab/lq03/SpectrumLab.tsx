@@ -34,6 +34,7 @@ import {
 } from "../../../experiments/results/applyFailure.ts";
 import { statusMessage } from "../../../experiments/results/explanations.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
+import { createReaderCheckpointBinding } from "../../../experiments/store/readerCheckpoint.ts";
 import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../../experiments/store/useExperimentSnapshot.ts";
 import labDigests from "../../../generated/lab-source-digests.json";
@@ -168,6 +169,7 @@ export function SpectrumLab({
   const session = useRetainedSession(
     { experimentId: "lq-03", instanceId: labInstanceId, sourceDigest: example?.sourceDigest },
     (retainedId) => createLq03Session(retainedId, example?.parameters ?? LQ03_DEFAULTS),
+    createReaderCheckpointBinding(LQ03_TAPE),
   );
   const view = useInstrumentView(session);
   const gate = usePredictGate("lq-03", LQ03_PROMPTS);
