@@ -7,14 +7,9 @@ import {
   type RouteAEvaluation,
 } from "../../physics/reference/diffusion.ts";
 import type { ScientificResult } from "../results/types.ts";
-import { rejectCalculation } from "../store/calculationSession.ts";
-import type {
-  AcceptedSnapshot,
-  ExperimentView,
-  PublishedResult,
-  RequestToken,
-} from "../store/instanceStore.ts";
-import { BM03_DEFAULTS, BM03_OUTPUTS, type Bm03Parameters } from "./definition.ts";
+import { createCalculationSession, rejectCalculation } from "../store/calculationSession.ts";
+import type { AcceptedSnapshot, ExperimentView, PublishedResult } from "../store/instanceStore.ts";
+import { BM03_CLASSES, BM03_DEFAULTS, BM03_OUTPUTS, type Bm03Parameters } from "./definition.ts";
 import { validateBm03Parameters } from "./parameters.ts";
 
 export type Bm03Evaluation = Readonly<{
@@ -210,16 +205,14 @@ export function buildBm03Snapshot(
   );
 }
 
-function snapshotFromEvaluation(
-  instanceId: string,
-  runId: string,
-  parameters: Bm03Parameters,
-  inputRevision: number,
-  actionIndex: number,
-  parentRunId: string | null,
+/** The scalar publication and the reader's detailed calculation share one result projection. */
+function snapshotOutputs(
   evaluation: Bm03Evaluation,
-): AcceptedSnapshot {
-  function publish(id: keyof typeof BM03_OUTPUTS, result: ScientificResult): PublishedResult {
+): readonly (PublishedResult & ScientificResult)[] {
+  function publish(
+    id: keyof typeof BM03_OUTPUTS,
+    result: ScientificResult,
+  ): PublishedResult & ScientificResult {
     const contract = BM03_OUTPUTS[id];
     const output = {
       ...result,
@@ -260,7 +253,7 @@ function snapshotFromEvaluation(
           }
       : ratio.result;
 
-  const outputs: PublishedResult[] = [
+  return Object.freeze([
     publish("factorRatio", factorResult),
     publish("logFactorRatio", {
       ...factorIdentity,
@@ -278,7 +271,19 @@ function snapshotFromEvaluation(
     publish("volumeIndependentFactor", evaluation.volumeIndependentFactor),
     publish("momentumIntegrals", evaluation.momentumIntegrals),
     publish("freeEnergyOffset", evaluation.freeEnergyOffset),
-  ];
+  ]);
+}
+
+function snapshotFromEvaluation(
+  instanceId: string,
+  runId: string,
+  parameters: Bm03Parameters,
+  inputRevision: number,
+  actionIndex: number,
+  parentRunId: string | null,
+  evaluation: Bm03Evaluation,
+): AcceptedSnapshot {
+  const outputs = snapshotOutputs(evaluation);
 
   return Object.freeze({
     experimentId: "bm-03",
@@ -305,142 +310,94 @@ export function createBm03Session(
   instanceId = "bm03-default",
   initialParameters: Bm03Parameters = BM03_DEFAULTS,
 ) {
-  let currentParams = { ...initialParameters };
-  let currentRunId = `${instanceId}/run/1`;
-  let parentRunId: string | null = null;
-  let inputRevision = 1;
-  let actionIndex = 0;
-  let evaluation = evaluateBm03(currentParams);
-  let acceptedSnapshot = snapshotFromEvaluation(
+  // Step and notation only describe the accepted calculation. They must not rerun its physics,
+  // even though their complete parameter record still travels with a checkpoint and its tape.
+  let calculationParameters: Bm03Parameters | undefined;
+  let calculation: Bm03Evaluation | undefined;
+  const physicalKeys = Object.keys(BM03_CLASSES).filter(
+    (key) => BM03_CLASSES[key as keyof Bm03Parameters] === "input",
+  ) as (keyof Bm03Parameters)[];
+  const session = createCalculationSession({
+    experimentId: "bm-03",
     instanceId,
-    currentRunId,
-    currentParams,
-    inputRevision,
-    actionIndex,
-    parentRunId,
-    evaluation,
-  );
-
-  const listeners = new Set<() => void>();
-
-  function notify() {
-    for (const listener of listeners) listener();
-  }
-
-  let view: Bm03ExperimentView = {
-    status: "accepted",
-    pending: false,
-    requested: {
-      experimentId: "bm-03",
-      instanceId,
-      runId: currentRunId,
-      parentRunId,
-      actionIndex,
-      revisions: { input: inputRevision, observer: 0, measurement: 0, estimator: 0 },
-      parameters: currentParams,
+    initialParameters,
+    parameterClasses: BM03_CLASSES,
+    outputs: BM03_OUTPUTS,
+    validate: validateBm03Parameters,
+    evaluate(parameters) {
+      if (
+        calculation &&
+        calculationParameters &&
+        physicalKeys.every((key) => Object.is(calculationParameters?.[key], parameters[key]))
+      )
+        return calculation;
+      calculation = evaluateBm03(parameters);
+      calculationParameters = parameters;
+      return calculation;
     },
-    accepted: acceptedSnapshot,
-    evaluation,
-    refusal: null,
-    outcome: null,
-  };
-
-  const serverView = view;
+    results: snapshotOutputs,
+  });
+  const views = new WeakMap<ExperimentView, Bm03ExperimentView>();
+  let refusedView: Bm03ExperimentView | null = null;
+  const listeners = new Set<() => void>();
+  const subscriptions = new Set<() => void>();
+  function project(view = session.getSnapshot()): Bm03ExperimentView {
+    const cached = views.get(view);
+    if (cached) return cached;
+    if (!view.accepted) rejectCalculation("BM-03: no accepted configuration calculation.");
+    const projected = Object.freeze({
+      ...view,
+      accepted: view.accepted,
+      evaluation: session.getCalculation(),
+    });
+    views.set(view, projected);
+    return projected;
+  }
+  const serverView = project(session.getServerSnapshot());
 
   function apply(input: unknown, newRun = false) {
     const validated = validateBm03Parameters(input);
     if (validated.kind === "refused") {
-      view = {
-        ...view,
-        status: "refused",
-        refusal: validated.refusal,
-      };
-      notify();
+      refusedView = Object.freeze({ ...project(), status: "refused", refusal: validated.refusal });
+      for (const listener of listeners) listener();
       return validated;
     }
-
     if (validated.kind !== "accepted") return validated;
-    const parameters = validated.data;
-    actionIndex++;
-    const isSetupChange =
-      currentParams.Np !== parameters.Np ||
-      currentParams.volumeRatio !== parameters.volumeRatio ||
-      currentParams.V0 !== parameters.V0 ||
-      currentParams.T !== parameters.T ||
-      currentParams.model !== parameters.model;
-
-    if (newRun || isSetupChange) {
-      parentRunId = currentRunId;
-      inputRevision++;
-      currentRunId = `${instanceId}/run/${inputRevision}`;
-    }
-
-    // Presentation changes reuse the accepted calculation; editing a draft never evaluates it.
-    if (isSetupChange) evaluation = evaluateBm03(parameters);
-    currentParams = { ...parameters };
-    acceptedSnapshot = snapshotFromEvaluation(
-      instanceId,
-      currentRunId,
-      currentParams,
-      inputRevision,
-      actionIndex,
-      parentRunId,
-      evaluation,
-    );
-
-    const requestedToken: RequestToken = {
-      experimentId: "bm-03",
-      instanceId,
-      runId: currentRunId,
-      parentRunId,
-      actionIndex,
-      revisions: { input: inputRevision, observer: 0, measurement: 0, estimator: 0 },
-      parameters: currentParams,
-    };
-
-    view = {
-      status: "accepted",
-      pending: false,
-      requested: requestedToken,
-      accepted: acceptedSnapshot,
-      evaluation,
-      refusal: null,
-      outcome: null,
-    };
-
-    notify();
-    return { kind: "accepted" as const, data: currentParams };
+    refusedView = null;
+    return newRun ? session.startNewRun(validated.data) : session.apply(validated.data);
   }
 
-  return {
+  return Object.freeze({
+    ...session,
     subscribe(callback: () => void) {
       listeners.add(callback);
-      return () => listeners.delete(callback);
+      const unsubscribe = session.subscribe(callback);
+      subscriptions.add(unsubscribe);
+      return () => {
+        listeners.delete(callback);
+        subscriptions.delete(unsubscribe);
+        unsubscribe();
+      };
     },
-    getSnapshot(): Bm03ExperimentView {
-      return view;
-    },
-    // The view the page was built with, frozen, as React's server snapshot must be and as BM-08's
-    // is. It returned the live view, so ConfigurationLab's "is this still the build's example"
-    // identity test held for every accepted run, and the badge read "Static worked example" over
-    // results computed from the reader's own settings (measured on live after 0ed262bc).
-    getServerSnapshot(): Bm03ExperimentView {
-      return serverView;
-    },
-    acceptedParameters(): Bm03Parameters {
-      return currentParams;
-    },
-    evaluate(params: Bm03Parameters) {
-      return evaluateBm03(params);
-    },
+    getSnapshot: (): Bm03ExperimentView => refusedView ?? project(),
+    // Archive restoration replaces the live view; React's server example stays the build's point.
+    getServerSnapshot: (): Bm03ExperimentView => serverView,
+    evaluate: evaluateBm03,
     apply: (input: unknown) => apply(input),
     startNewRun: (input: unknown) => apply(input, true),
-    stop() {
-      // Synchronous calculation, no-op
+    restoreCheckpoint(input: unknown) {
+      const previousRefusal = refusedView;
+      refusedView = null;
+      const restored = session.restoreCheckpoint(input);
+      if (restored.kind !== "restored") refusedView = previousRefusal;
+      return restored;
     },
     disconnect() {
       listeners.clear();
+      for (const unsubscribe of subscriptions) unsubscribe();
+      subscriptions.clear();
+      session.disconnect();
     },
     defaults: BM03_DEFAULTS,
-  };
+  });
 }

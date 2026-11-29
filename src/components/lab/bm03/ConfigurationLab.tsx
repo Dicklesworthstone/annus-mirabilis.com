@@ -25,6 +25,7 @@ import {
   failureCode,
   failureFromThrown,
 } from "../../../experiments/results/applyFailure.ts";
+import { createReaderCheckpointBinding } from "../../../experiments/store/readerCheckpoint.ts";
 import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { AcceptedStatus } from "../AcceptedStatus.tsx";
 import { KEPT_RESULT } from "../keptResult.ts";
@@ -78,6 +79,7 @@ export function ConfigurationLab({
       sourceDigest: example?.sourceDigest,
     },
     (retainedId) => createBm03Session(retainedId, example?.parameters ?? BM03_DEFAULTS),
+    createReaderCheckpointBinding(BM03_TAPE),
   );
 
   const view = useInstrumentView(session);
