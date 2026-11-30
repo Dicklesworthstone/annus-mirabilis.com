@@ -91,6 +91,7 @@ import { MassEnergyDerivation } from "./MassEnergyDerivation.tsx";
 import { MassEnergyLowSpeed } from "./MassEnergyLowSpeed.tsx";
 import { loadPaperMargins } from "./marginRecords.ts";
 import { OutlineSectionTitle } from "./OutlineSectionTitle.tsx";
+import { PassageWrongTurns, wrongTurnsByPassage } from "./misconceptions/PassageWrongTurns.tsx";
 import { PaperMargins } from "./PaperMargins.tsx";
 import { notationReach, notationReachLine, paperEquations } from "./paperEquations.ts";
 import {
@@ -434,6 +435,8 @@ export async function PaperPage(request: PaperRouteRequest, options?: PaperPageO
   // Einstein's beta and paper 2's k, called out in red where the explanation first uses them.
   // The printed paragraphs each passage explains, with their overviews (content/bindings).
   const boundParagraphs = loadParagraphBindings(process.cwd(), paper.id) ?? [];
+  const margins = loadPaperMargins(paper.id);
+  const wrongTurns = wrongTurnsByPassage(margins.misconceptions, boundParagraphs);
   const firstUses = firstUseCallouts(
     loadConcordanceForPaper(paper.id).entries,
     args,
@@ -1020,6 +1023,7 @@ export async function PaperPage(request: PaperRouteRequest, options?: PaperPageO
                           scope={{ paper: paper.id, section: a.section, where: `${a.id} margin` }}
                         />
                       </details>
+                      <PassageWrongTurns entries={wrongTurns.get(a.id)} />
                       <PassagePractice
                         paperId={paper.id}
                         sectionId={a.section}
@@ -1119,7 +1123,7 @@ export async function PaperPage(request: PaperRouteRequest, options?: PaperPageO
       </div>
       {/* A paper's common wrong turns and historian's margin (dispatch 163), on the whole-paper
           page only, and only where the paper has records. */}
-      {sectionId ? null : <PaperMargins margins={loadPaperMargins(paper.id)} paperId={paper.id} />}
+      {sectionId ? null : <PaperMargins margins={margins} paperId={paper.id} />}
       {/* The paper's own discovery route, on the whole-paper page only: a section is not the paper,
           and a route reconstructs the whole argument. Renders nothing where there is no route. */}
       {sectionId ? null : <PaperDiscovery paperId={paper.id} />}

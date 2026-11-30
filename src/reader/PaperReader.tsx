@@ -39,6 +39,7 @@ import {
 } from "./lazyIslands.tsx";
 import { loadPaperMargins } from "./marginRecords.ts";
 import { PaperChapterInvestigation } from "./PaperChapterInvestigation.tsx";
+import { PassageWrongTurns, wrongTurnsByPassage } from "./misconceptions/PassageWrongTurns.tsx";
 import { PaperMargins } from "./PaperMargins.tsx";
 import type { SourceCompanionPassage } from "./sourceCompanion.ts";
 import "./actions/kindRegistration.ts";
@@ -106,6 +107,8 @@ export async function PaperReader({
   const equationsById = paperEquations(paper.id);
   // Each passage lists the printed paragraphs it explains (content/bindings), with links back.
   const boundParagraphs = loadParagraphBindings(process.cwd(), paper.id) ?? [];
+  const margins = loadPaperMargins(paper.id);
+  const wrongTurns = wrongTurnsByPassage(margins.misconceptions, boundParagraphs);
   const sections = section ? paper.sections.filter((s) => s.id === section) : paper.sections;
   if (!sections.length) throw new Error("Section is not in the compiled outline.");
   const args = payload.arguments.filter((a) => sections.some((s) => s.id === a.section));
@@ -586,6 +589,7 @@ export async function PaperReader({
                         </summary>
                         <ReadingBlocks blocks={a.readings.margin} foundations={foundations} />
                       </details>
+                      <PassageWrongTurns entries={wrongTurns.get(a.id)} />
                       <PassagePractice
                         paperId={paper.id}
                         sectionId={a.section}
@@ -707,7 +711,7 @@ export async function PaperReader({
           omission was deliberate, and no decision record names it.
           Gated on `section` exactly as PaperPage line 796 is, so the ledger sits on the
           whole-paper page and a section page does not republish the same ids. */}
-      {section ? null : <PaperMargins margins={loadPaperMargins(paper.id)} paperId={paper.id} />}
+      {section ? null : <PaperMargins margins={margins} paperId={paper.id} />}
       {/* The paper's own discovery route (measured 2026-09-28: every paper page linked /discover/
           once, and it was the index from the global nav). Renders nothing for a paper with no
           route. */}
