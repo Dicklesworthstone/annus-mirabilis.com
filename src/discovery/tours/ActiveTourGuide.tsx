@@ -12,9 +12,10 @@ import {
   tourPosition,
 } from "./navigation.ts";
 import { getAnyGuidedTour } from "./studyGuideCatalogue.ts";
+import { MarkTourStop } from "./TourPlace.tsx";
 import "./tours.css";
 
-/** Navigation only: no simulation state, answer collection, storage, timer or network service. */
+/** Route positions use stable stop identities and exclude simulation state and answers. */
 export default function ActiveTourGuide({
   pathname,
   search,
@@ -162,10 +163,10 @@ export default function ActiveTourGuide({
       <details>
         <summary>Pause, bookmark or leave this route</summary>
         <p>
-          This is a reading position, not a score. There is no timer or automatic progress record.
-          Bookmark the link to resume this stop on another visit. It opens the stop's authored
-          starting location, not a saved simulation or private notebook.
+          Save this stop to find it again under Guided reading paths on this device, or bookmark the
+          link for another visit. Both open the starting point of the stop.
         </p>
+        <MarkTourStop tourId={tour.id} revision={String(tour.revision)} id={stop.id} />
         <div className="guided-tour-actions">
           <a href={destination}>Bookmark or resume this stop</a>
           <button type="button" onClick={copyPosition}>

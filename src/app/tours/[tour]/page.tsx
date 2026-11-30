@@ -6,6 +6,7 @@ import { tourDestination, tourPosition } from "../../../discovery/tours/navigati
 import { StudyTourPage } from "../../../discovery/tours/StudyTourPage.tsx";
 import { loadStudyTour, studyTourIds } from "../../../discovery/tours/studyTours.ts";
 import { TimedTour } from "../../../discovery/tours/TimedTour.tsx";
+import { ResumeTour } from "../../../discovery/tours/TourPlace.tsx";
 import "../../../discovery/tours/tours.css";
 
 /**
@@ -106,6 +107,15 @@ export default async function GuidedTourPage({ params }: Props) {
           return to this outline using your browser's Back command; the full route remains readable
           here.
         </p>
+        <ResumeTour
+          tourId={tour.id}
+          revision={String(tour.revision)}
+          stops={tour.stops.map((stop) => ({
+            id: stop.id,
+            title: stop.title,
+            href: tourDestination(tourPosition(tour, stop)),
+          }))}
+        />
       </header>
       <ol className="guided-tour-stops">
         {tour.stops.map((stop, index) => (

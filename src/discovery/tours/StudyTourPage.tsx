@@ -1,6 +1,7 @@
 import type { TourStop } from "./catalogue.ts";
 import { tourDestination, tourPosition } from "./navigation.ts";
 import { type StudyTour, studyGuide } from "./studyTypes.ts";
+import { ResumeTour } from "./TourPlace.tsx";
 import "./studyTours.css";
 
 export function StudyTourPage({ tour }: { tour: StudyTour }) {
@@ -49,6 +50,11 @@ export function StudyTourPage({ tour }: { tour: StudyTour }) {
           reading position. Without it, every destination below remains a working link. Keep the
           outline beside the paper or return using your browser's Back command.
         </p>
+        <ResumeTour
+          tourId={tour.id}
+          revision={String(tour.revision)}
+          stops={guide.stops.map((stop) => ({ id: stop.id, title: stop.title, href: href(stop) }))}
+        />
       </header>
 
       <nav className="study-session-index" aria-label="Sessions in this route">

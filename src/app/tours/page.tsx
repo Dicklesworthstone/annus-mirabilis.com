@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireTour, tourIds } from "../../content/tours/tours.ts";
 import { GUIDED_TOURS } from "../../discovery/tours/catalogue.ts";
 import { loadStudyTours } from "../../discovery/tours/studyTours.ts";
+import { SavedTourList } from "../../discovery/tours/TourPlace.tsx";
 import { tourFacts } from "./tourFacts.ts";
 import "../../discovery/tours/tours.css";
 
@@ -14,7 +15,11 @@ export const metadata: Metadata = {
 
 export default async function GuidedToursIndex() {
   const studyTours = await loadStudyTours(process.cwd());
-  const TOUR_COUNT = tourIds(process.cwd()).length + GUIDED_TOURS.length + studyTours.length;
+  const timedTours = tourIds(process.cwd()).flatMap((id) => {
+    const tour = requireTour(process.cwd(), id, process.env.AM_RELEASE_PROFILE ?? "scaffold");
+    return tour ? [tour] : [];
+  });
+  const TOUR_COUNT = timedTours.length + GUIDED_TOURS.length + studyTours.length;
   return (
     <article className="guided-tour-page guided-tour-index">
       <header className="page-intro">
@@ -31,6 +36,12 @@ export default async function GuidedToursIndex() {
         </p>
         <p className="notice">Each page a path reaches says what it shows and where it stops.</p>
       </header>
+      <SavedTourList
+        tours={[...studyTours, ...timedTours, ...GUIDED_TOURS].map(({ id, title }) => ({
+          id,
+          title,
+        }))}
+      />
       <div className="guided-tour-catalogue">
         {studyTours.map((tour) => (
           <section key={tour.id} aria-labelledby={`study-${tour.id}`}>
@@ -66,28 +77,23 @@ export default async function GuidedToursIndex() {
             </div>
           </section>
         ))}
-        {tourIds(process.cwd()).flatMap((id) => {
-          const tour = requireTour(process.cwd(), id, process.env.AM_RELEASE_PROFILE ?? "scaffold");
-          return tour
-            ? [
-                <section key={tour.id} aria-labelledby={`timed-${tour.id}`}>
-                  <h2 id={`timed-${tour.id}`}>
-                    <a href={`/tours/${tour.id}/`}>{tour.title}</a>
-                  </h2>
-                  <p>{tour.introduction}</p>
-                  <p>
-                    {tour.steps.length} steps · About {tour.totalMinutes} minutes · No equations
-                  </p>
-                  {/* What a reader can say at the end, from the record's own targetClaim. */}
-                  <p className="tour-target">You finish able to say: {tour.targetClaim}</p>
-                  <div className="guided-tour-actions">
-                    <a href={`/tours/${tour.id}/`}>Take this path</a>
-                    <a href={`/papers/${tour.paper}/`}>Read the paper without a guide</a>
-                  </div>
-                </section>,
-              ]
-            : [];
-        })}
+        {timedTours.map((tour) => (
+          <section key={tour.id} aria-labelledby={`timed-${tour.id}`}>
+            <h2 id={`timed-${tour.id}`}>
+              <a href={`/tours/${tour.id}/`}>{tour.title}</a>
+            </h2>
+            <p>{tour.introduction}</p>
+            <p>
+              {tour.steps.length} steps · About {tour.totalMinutes} minutes · No equations
+            </p>
+            {/* What a reader can say at the end, from the record's own targetClaim. */}
+            <p className="tour-target">You finish able to say: {tour.targetClaim}</p>
+            <div className="guided-tour-actions">
+              <a href={`/tours/${tour.id}/`}>Take this path</a>
+              <a href={`/papers/${tour.paper}/`}>Read the paper without a guide</a>
+            </div>
+          </section>
+        ))}
         {GUIDED_TOURS.map((tour) => (
           <section key={tour.id} aria-labelledby={`guided-${tour.id}`}>
             <h2 id={`guided-${tour.id}`}>
@@ -135,8 +141,8 @@ export default async function GuidedToursIndex() {
         <h2>Take a detour without losing the question</h2>
         <p>
           On a guided page, the navigation above the content offers the previous stop, next stop and
-          full outline. A bookmark link saves only the public reading position. It does not save
-          your laboratory settings, notebook or predictions.
+          full outline. Use “Save my place here” to return to a stop from this page. The public
+          bookmark link works independently of saved places on this device.
         </p>
         <p>
           Without JavaScript, every outline, task, explanation and destination link remains

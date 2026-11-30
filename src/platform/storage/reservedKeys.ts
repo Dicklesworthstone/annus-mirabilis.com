@@ -41,15 +41,6 @@ export const RESERVED_KEY_NOTES: readonly ReservedKeyNote[] = Object.freeze([
     engineeringReason:
       "D-2026-10-02-withdraw-clarity-signal: the owner withdrew the clarity control, so nothing will ever write this.",
   }),
-  Object.freeze({
-    keys: Object.freeze(["am:tours:v1"]),
-    kind: "not-built" as const,
-    readerLabel: "Progress on guided reading paths",
-    readerReason:
-      "A guided route keeps your place in its own link rather than on your device, and keeps no record of how far along you are. Bookmark a stop and it opens again; nothing is written here.",
-    engineeringReason:
-      "am-oj0e: ActiveTourGuide is navigation only and tells the reader there is no automatic progress record; the position lives in ?tour=&tourStop=&tourRevision=. Whether this entry goes or stays with a note is am-tours-infra-g518's call.",
-  }),
 ]);
 
 /** Every reserved key, flattened, for the gate that permits exactly these to have no writer. */

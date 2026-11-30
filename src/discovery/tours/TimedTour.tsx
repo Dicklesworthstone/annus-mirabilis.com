@@ -12,6 +12,7 @@
  *   shape comparison also provides histograms and their accessible data tables;
  * - journey stage: the journey's own move summary, by reference, labelled a draft while it is one.
  */
+import { createHash } from "node:crypto";
 import brownianEntrance from "../../../content/arguments/brownian-motion/entrance-brownian-motion.json";
 import lightQuantaEntrance from "../../../content/arguments/light-quanta/entrance-light-quanta.json";
 import relativityEntrance from "../../../content/arguments/special-relativity/entrance-special-relativity.json";
@@ -33,6 +34,7 @@ import { MassEnergyTourInstrument } from "./MassEnergyTourInstrument.tsx";
 import { massEnergyTourSpec } from "./massEnergyTourSpec.ts";
 import { RelativityTourInstrument } from "./RelativityTourInstrument.tsx";
 import { relativityTourSpec } from "./relativityTourSpec.ts";
+import { MarkTourStop, ResumeTour } from "./TourPlace.tsx";
 
 /** "ME-01" for me-01: the name the laboratory page carries. */
 const labName = (id: string) => id.toUpperCase();
@@ -167,6 +169,15 @@ function JourneyStage({ step }: { step: Extract<TourStep, { kind: "journey-stage
 }
 
 export function TimedTour({ tour }: { tour: Tour }) {
+  const stops = tour.steps.map((step) => ({
+    id: step.id,
+    title: step.title,
+    href: `#tour-step-${step.id}`,
+  }));
+  // Timed routes have no numeric guide revision. Bind the place to their ordered stop identities.
+  const revision = createHash("sha256")
+    .update(JSON.stringify(stops.map((stop) => stop.id)))
+    .digest("hex");
   return (
     <article className="guided-tour-page" data-timed-tour={tour.id}>
       <header className="page-intro">
@@ -179,6 +190,7 @@ export function TimedTour({ tour }: { tour: Tour }) {
           The times are estimates for reading at a steady pace, and you can take as long as you
           like.
         </p>
+        <ResumeTour tourId={tour.id} revision={revision} stops={stops} />
       </header>
       <ol className="guided-tour-stops">
         {tour.steps.map((step, i) => (
@@ -195,6 +207,8 @@ export function TimedTour({ tour }: { tour: Tour }) {
               {step.kind === "reading" ? <Reading paper={tour.paper} step={step} /> : null}
               {step.kind === "instrument" ? <Instrument step={step} /> : null}
               {step.kind === "journey-stage" ? <JourneyStage step={step} /> : null}
+              <a href={`#tour-step-${step.id}`}>Link to this step</a>
+              <MarkTourStop tourId={tour.id} revision={revision} id={step.id} />
             </section>
           </li>
         ))}
