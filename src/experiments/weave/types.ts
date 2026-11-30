@@ -39,6 +39,8 @@ export type SnapshotOutput = Readonly<{
   /** A classification output (for a `regime` condition) carries a string; a numeric output
    * (for `threshold` or `agreement`) carries a number. */
   value?: number | string | undefined;
+  /** Owner-supplied cause of an outside-domain result. */
+  outsideDomainCondition?: string;
 }>;
 
 /** The slice of an accepted snapshot the weave is allowed to read. */
@@ -72,6 +74,7 @@ export type StatusCondition = Readonly<{
   kind: "status";
   quantityId: string;
   equals: SnapshotOutput["status"];
+  outsideDomainCondition?: string;
 }>;
 
 export type AgreementCondition = Readonly<{

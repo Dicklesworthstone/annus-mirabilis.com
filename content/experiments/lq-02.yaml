@@ -335,7 +335,10 @@ probes:
   - lq-02-cube-growth-probe
   - lq-02-share-above-probe
   - lq-02-divergence-refusal-probe
-weavePredicates: []
+weavePredicates:
+  - lq02-s1-equal-mean-energy
+  - lq02-s1-finite-range
+  - lq02-s1-unbounded-total
 historicalOverlays: []
 realRate:
   natural: false

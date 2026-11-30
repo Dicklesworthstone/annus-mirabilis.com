@@ -56,7 +56,10 @@ function checkStatus(
 ): ConditionCheckResult {
   const output = snapshot.outputs[condition.quantityId];
   if (!output) return "not-evaluable";
-  return output.status === condition.equals ? "hold" : "fail";
+  if (output.status !== condition.equals) return "fail";
+  if (condition.outsideDomainCondition === undefined) return "hold";
+  if (!output.outsideDomainCondition) return "not-evaluable";
+  return output.outsideDomainCondition === condition.outsideDomainCondition ? "hold" : "fail";
 }
 
 function checkAgreement(

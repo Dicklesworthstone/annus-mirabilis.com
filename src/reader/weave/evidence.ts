@@ -49,7 +49,15 @@ export function weaveEvidence(predicate: WeavePredicate, accepted: AcceptedSnaps
       value: !output
         ? "Unavailable"
         : output.status !== "value"
-          ? output.status
+          ? output.status === "outside-domain" &&
+            predicate.conditions.some(
+              (condition) =>
+                condition.kind === "status" &&
+                condition.quantityId === id &&
+                condition.outsideDomainCondition !== undefined,
+            )
+            ? output.reason
+            : output.status
           : scalar
             ? ""
             : "No scalar value",

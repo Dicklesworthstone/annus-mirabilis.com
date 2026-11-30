@@ -9,6 +9,7 @@ export default function Lq02ClarificationView({ instanceId }: ExperimentViewProp
       example={DEFAULT_LQ02_INPUTS}
       instanceId={instanceId}
       restoreFromLocation={false}
+      highlightPaper
     />
   );
 }

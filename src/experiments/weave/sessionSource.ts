@@ -38,6 +38,7 @@ export function weaveOutputs(snapshot: AcceptedSnapshot): Readonly<Record<string
     outputs[output.quantityId] = Object.freeze({
       quantityId: output.quantityId,
       status: output.status,
+      ...(output.status === "outside-domain" ? { outsideDomainCondition: output.condition } : {}),
       ...(output.status === "value" &&
       typeof output.value === "number" &&
       Number.isFinite(output.value)

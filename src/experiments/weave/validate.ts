@@ -127,7 +127,25 @@ function validateCondition(
           predicateId,
           instrumentId,
         );
-      return { kind: "status", quantityId, equals: o.equals };
+      if (o.outsideDomainCondition === undefined)
+        return { kind: "status", quantityId, equals: o.equals };
+      if (
+        o.equals !== "outside-domain" ||
+        typeof o.outsideDomainCondition !== "string" ||
+        !o.outsideDomainCondition.trim()
+      )
+        fail(
+          "weave-condition-invalid",
+          "A named domain condition requires an outside-domain status and a nonempty cause.",
+          predicateId,
+          instrumentId,
+        );
+      return {
+        kind: "status",
+        quantityId,
+        equals: o.equals,
+        outsideDomainCondition: o.outsideDomainCondition,
+      };
     }
     case "agreement": {
       const statisticQuantityId = requireOutput(o.statisticQuantityId, "statisticQuantityId");

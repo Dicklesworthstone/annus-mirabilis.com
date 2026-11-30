@@ -29,6 +29,8 @@ import { useRetainedSession } from "../../experiments/store/retainedSession.tsx"
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
 import sourceDigests from "../../generated/lab-source-digests.json";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
+import { LQ02_READER_WEAVE } from "../../reader/weave/modeAllocationPassages.ts";
+import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { AcceptedStatus } from "./AcceptedStatus.tsx";
 import { ExperimentSettings } from "./ExperimentSettings.tsx";
 import { KEPT_RESULT } from "./keptResult.ts";
@@ -88,11 +90,13 @@ export function ModeAllocationLab({
   restoreFromLocation = true,
   example = DEFAULT_LQ02_INPUTS,
   title = "Classical mode-energy allocation",
+  highlightPaper = false,
 }: {
   example?: Lq02Inputs;
   instanceId?: string | undefined;
   restoreFromLocation?: boolean | undefined;
   title?: string;
+  highlightPaper?: boolean;
 }) {
   const id = useId();
   const sourceDigest = sourceDigests["lq-02"];
@@ -454,6 +458,16 @@ export function ModeAllocationLab({
             </p>
           </details>
         </div>
+      </div>
+
+      <div {...gate.response}>
+        <SessionResultWeave
+          session={session}
+          binding={LQ02_READER_WEAVE}
+          suspended={error !== ""}
+          announcementsEnabled={gate.open}
+          highlightPaper={highlightPaper}
+        />
       </div>
 
       {/* The four readings follow the reader's detail setting, as on every other laboratory: direct
