@@ -130,6 +130,20 @@ describe("the static source HTML adapter", () => {
     expect(html).not.toContain("https:");
   });
 
+  test("printed operations and prerequisites are local only when the chapter contains them", () => {
+    const html = '<section id="explain-eq-2-operations"></section>' +
+      '<a href="/equations/brownian-motion/eq-2/#operations">Read operations</a>' +
+      '<a href="/equations/light-quanta/eq-2/#operations">Other paper</a>' +
+      '<a href="/foundations/counting/">Counting</a>' +
+      '<a href="/foundations/logarithms/">Logarithms</a>';
+    const source = prepareOfflineSourceMarkup(html, "brownian-motion");
+    const chapter = prepareOfflineSourceMarkup(source, "brownian-motion", new Set(["foundation-counting"]));
+    expect(chapter).toContain('href="#explain-eq-2-operations"');
+    expect(chapter).toContain('href="https://annus-mirabilis.com/equations/light-quanta/eq-2/#operations"');
+    expect(chapter).toContain('href="#foundation-counting"');
+    expect(chapter).toContain('href="https://annus-mirabilis.com/foundations/logarithms/"');
+  });
+
   test("an absent section or facsimile remains an explicit online navigation", () => {
     const html = prepareOfflineSourceMarkup(
       '<a href="/papers/mass-energy/view/german/#s2-p1">Later</a>' +

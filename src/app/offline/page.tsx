@@ -50,7 +50,7 @@ export default async function OfflinePage() {
         )}
         <p>
           Each file carries the explanation at every level of detail and the numbers worked out when the site was built.
-          Chapters with printed equations include their explanations and worked steps. Sections with result cards also include their conclusions, qualifications and links to the cited German passages.
+          Chapters with printed equations include their explanations and worked steps. Where the edition explains individual operations, you can inspect their assumptions and units in the file. Sections with result cards also include their conclusions, qualifications and links to the cited German passages.
         </p>
       </header>
       {papers.length > 0 ? (

@@ -32,13 +32,17 @@ export function PrintedOperationNote({ operation }: { operation: PrintedOperatio
 export function PrintedOperationReference({
   reading,
   spoken,
+  idPrefix = "",
+  headingAs: Heading = "h2",
 }: {
   reading: PrintedOperationReading;
   spoken: string;
+  idPrefix?: string;
+  headingAs?: "h2" | "h4";
 }) {
   return (
-    <section id="operations" className="printed-operation-reference">
-      <h2>What each operation does</h2>
+    <section id={idPrefix + "operations"} className="printed-operation-reference">
+      <Heading>What each operation does</Heading>
       <p>{reading.context}</p>
       <p>{reading.premise}</p>
       <details>
@@ -53,7 +57,7 @@ export function PrintedOperationReference({
       {[...reading.operations]
         .sort((a, b) => Number(b.primary) - Number(a.primary))
         .map((operation) => (
-          <details key={operation.id} id={`operation-${operation.id}`} open={operation.primary}>
+          <details key={operation.id} id={`${idPrefix}operation-${operation.id}`} open={operation.primary}>
             <summary>
               {operation.title}
               {operation.primary ? " · a step in the argument" : " · nested arithmetic"}

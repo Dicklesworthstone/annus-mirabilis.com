@@ -229,9 +229,15 @@ export function prepareOfflineSourceMarkup(
   result = result.replace(/\shref="([^"]*)"/gu, (_whole, encoded: string) => {
     let href = encoded.replaceAll("&amp;", "&");
     const source = /^\/papers\/([^/]+)\/(?:s\d+\/)?view\/(german|english)\/#([^?]+)$/u.exec(href);
-    const equation = /^\/equations\/([^/]+)\/(eq-[a-zA-Z0-9-]+)\/$/u.exec(href);
-    if (equation && equation[1] === paper && ids.has("explain-" + equation[2]))
-      href = "#explain-" + equation[2];
+    const equation = /^\/equations\/([^/]+)\/(eq-[a-zA-Z0-9-]+)\/(?:#(operations|operation-[a-zA-Z0-9-]+))?$/u.exec(href);
+    if (equation && equation[1] === paper) {
+      const target = "explain-" + equation[2] + (equation[3] ? "-" + equation[3] : "");
+      if (ids.has(target)) href = "#" + target;
+    }
+    const path = href.startsWith(root + "/") ? href.slice(root.length) : href;
+    const foundation = /^\/foundations\/([a-z0-9-]+)\/$/u.exec(path);
+    if (foundation && externalLocalIds.has("foundation-" + foundation[1]))
+      href = "#foundation-" + foundation[1];
     if (source && source[1] === paper) {
       const target = (source[2] === "english" ? OFFLINE_ENGLISH_PREFIX : "") + decodeURIComponent(source[3]!);
       if (ids.has(target)) href = "#" + target;

@@ -207,9 +207,6 @@ export function packageOfflineChapter(
       "offline-source-coverage",
       "Offline source coverage and translation revision must match the packaged text.",
     );
-  const sourceHtml = sources
-    ? prepareOfflineSourceMarkup(sources.html, paper.id, new Set([explanationAnchor]))
-    : "";
   const sourceNavigation = sources
     ? '<nav aria-label="Chapter and source text"><a href="#' +
       explanationAnchor +
@@ -240,6 +237,11 @@ export function packageOfflineChapter(
   });
   const foundations = collectChapterFoundations(args, input.foundations);
   const foundationIds = new Set(foundations.map((f) => f.id));
+  const sourceHtml = sources
+    ? prepareOfflineSourceMarkup(sources.html, paper.id, new Set([
+        explanationAnchor, ...foundations.map((foundation) => "foundation-" + foundation.id),
+      ]))
+    : "";
   const e = escapeOfflineText;
   let mathBytes = 0;
   let mathIndex = 0;
@@ -472,6 +474,9 @@ pre,.revision { white-space: pre-wrap; overflow-wrap: anywhere; word-break: brea
 .offline-equations .eq-explain-words, .offline-equations .eq-level, .offline-equations .eq-step { margin-block: .65rem; }
 .offline-equations .eq-level-name { font-weight: bold; }
 .offline-equations .eq-step-formula { display: block; max-width: 100%; overflow-x: auto; }
+.offline-equations .printed-operation-reference { margin-inline-start: 1rem; }
+.offline-equations .printed-operation-note > span, .offline-equations .printed-operation-note > a { display: block; }
+.offline-equations .printed-operation-reference a[href^="https://"]::after { content: " (online)"; }
 .offline-source :target { background: #f7ebbf; outline: 2px solid #a98545; outline-offset: .15rem; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; } td,th { border: 1px solid #aaa; padding: .35rem; text-align: left; }
 dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .3rem 1rem; } dd { margin: 0; }

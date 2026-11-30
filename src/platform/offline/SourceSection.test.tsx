@@ -9,6 +9,7 @@ import {
   spanTextDigest,
   type TranslationUnit,
 } from "../../content/schemas/source.ts";
+import { printedDisplayById } from "../../equations/printed/printedDisplays.ts";
 import { loadSourceAliases } from "../../reader/anchors/sourceAliases.ts";
 import { type BilingualEdition, sortBlocksByManifest } from "../../reader/faces/bilingualLoader.ts";
 import { chapterFixture, fixtureMath } from "./chapter.test.mjs";
@@ -78,6 +79,12 @@ test("every source section keeps its canonical addresses, equations and footnote
       for (const block of selection.blocks.filter((block) => block.kind === "equation")) {
         const destination = "explain-" + block.id;
         expect(ids.has(destination), paper + "/" + block.id).toBe(true);
+        const reading = printedDisplayById(paper, block.id)?.semantics;
+        if (reading) {
+          expect(ids.has(destination + "-operations")).toBe(true);
+          expect(sources.html.includes('href="#' + destination + '-operations"')).toBe(true);
+          for (const op of reading.operations) expect(ids.has(destination + "-operation-" + op.id)).toBe(true);
+        }
         expect(sources.html.includes('href="#' + destination + '"'), paper + "/" + block.id).toBe(true);
       }
       for (const unit of selection.units) expect(ids.has("en-" + unit.id)).toBe(true);
