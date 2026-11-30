@@ -35,6 +35,7 @@ import {
   NATIVE_EVENT_NAMES,
   SITE_ORIGIN,
 } from "./schemas.ts";
+import { APP_READING_PREFERENCES, type AppReadingPreference } from "./readingPreferences.ts";
 import { SITE_TYPE_SCALE_KEY, SITE_TYPE_SIZES } from "./settingsSnapshot.ts";
 
 /**
@@ -89,6 +90,7 @@ export function installBridge(
   snapshotRecord: { readonly namespace: string; readonly key: string },
   typeScaleKey: string,
   typeSizes: readonly number[],
+  preferenceRows: readonly AppReadingPreference[],
 ): void {
   const w = window as unknown as {
     __AM_APP__?: unknown;
@@ -119,6 +121,10 @@ export function installBridge(
     if (eventNames.indexOf(name) === -1) {
       return false;
     }
+    if (name === "settings.changed" && payload && typeof payload === "object" && "key" in payload) {
+      if (!("value" in payload)) return false;
+      return changePreference(payload.key, payload.value);
+    }
     if (name === "storage.clear") {
       const key = payload !== null && typeof payload === "object" && "key" in payload ? payload.key : null;
       return typeof key === "string" && key.startsWith(storagePrefix) && key.length <= 256
@@ -144,6 +150,24 @@ export function installBridge(
       bridgeVersion: version,
       capabilities: Object.freeze(capabilities.slice()),
       settings: w.__AM_APP_SETTINGS__ ?? Object.freeze({}),
+      // Native reads only this fixed list. Notes and other stored records cannot enter the sheet.
+      async readingPreferences() {
+        if (needsRestore) await restore();
+        if (needsRestore || !document.documentElement) return null;
+        try {
+          return JSON.stringify(preferenceRows.map((row) => {
+            const value = localStorage.getItem(row.key);
+            const custom = row.options.some((option) => option.value === value);
+            const systemSize = row.key === typeScaleKey;
+            return {
+              key: row.key, title: row.title, help: row.help, options: row.options, systemSize,
+              selected: custom ? value : systemSize ? null : row.defaultValue,
+            };
+          }));
+        } catch {
+          return null;
+        }
+      },
       get visibility() {
         return nativeVisibility;
       },
@@ -271,6 +295,33 @@ export function installBridge(
       post("settings.changed", { typeSize: shown });
     }
   };
+  // A native choice goes through Web Storage just like a choice made in the edition. The
+  // existing mirror backs it up; the next document's pre-paint sees it synchronously.
+  function displayPreference(row: AppReadingPreference): void {
+    const root = document.documentElement;
+    if (!root) return;
+    const saved = localStorage.getItem(row.key);
+    const value = row.options.some((option) => option.value === saved) ? saved : null;
+    const fallback = row.key === typeScaleKey && appTypeSize !== null ? String(appTypeSize) : row.defaultValue;
+    root.setAttribute(row.attribute, value ?? fallback);
+    if (row.key === typeScaleKey) applyTypeSize();
+  }
+  function changePreference(key: unknown, value: unknown): boolean {
+    const row = preferenceRows.find((candidate) => candidate.key === key);
+    if (!row || !document.documentElement || needsRestore) return false;
+    try {
+      if (value === null && key === typeScaleKey) localStorage.removeItem(row.key);
+      else if (typeof value === "string" && row.options.some((option) => option.value === value)) {
+        localStorage.setItem(row.key, value);
+      } else return false;
+      if (localStorage.getItem(row.key) !== value) return false;
+      displayPreference(row);
+      mirror();
+      return true;
+    } catch {
+      return false;
+    }
+  }
   // The reader's own data (notes, predictions, journeys, settings: every key under
   // the site's prefix) is mirrored into the app's store, so it survives if WebKit
   // ever clears the page's storage. When WebKit comes up empty and the app's
@@ -310,7 +361,7 @@ export function installBridge(
   } catch {
     /* An unreadable store is never authoritative. */
   }
-  let restoring = false;
+  let restoration: Promise<void> | undefined;
   let mirrored: string | null = null;
   let writing = false;
   let flushAfterWrite = false;
@@ -472,6 +523,9 @@ export function installBridge(
     try {
       if (event.storageArea !== localStorage || (event.key !== null && !event.key.startsWith(storagePrefix))) return;
       storageChanged(event.key, event.newValue === null);
+      for (const row of preferenceRows) {
+        if (event.key === null || event.key === row.key) displayPreference(row);
+      }
     } catch {
       /* A blocked store will retry recovery on the next readable page. */
     }
@@ -488,6 +542,8 @@ export function installBridge(
       if (localStorage.getItem(key) !== null) return false;
       const cleared = await request("storage.clear", { namespace: key }) as SnapshotReply | undefined;
       if (cleared?.status !== "ok" || localStorage.getItem(key) !== null) return false;
+      const row = preferenceRows.find((candidate) => candidate.key === key);
+      if (row) displayPreference(row);
       if (oldValue !== null && typeof StorageEvent === "function") {
         window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage, url: location.href }));
       }
@@ -502,9 +558,12 @@ export function installBridge(
       mirror();
     }
   });
-  const restore = async () => {
-    if (restoring || setItem === undefined || removeItem === undefined) return;
-    restoring = true;
+  const restore = (): Promise<void> => {
+    restoration ??= restoreFromNative().finally(() => { restoration = undefined; });
+    return restoration;
+  };
+  const restoreFromNative = async () => {
+    if (setItem === undefined || removeItem === undefined) return;
     try {
       const snapshot = await readSnapshot();
       if (!needsRestore) return;
@@ -540,8 +599,6 @@ export function installBridge(
       }
     } catch {
       /* Failures while reading or restoring leave the native copy intact. A later flush retries. */
-    } finally {
-      restoring = false;
     }
   };
   const ready = () => {
@@ -595,6 +652,7 @@ export const BRIDGE_USER_SCRIPT_SOURCE = `(${installBridge.toString()})(${[
   SNAPSHOT_RECORD,
   SITE_TYPE_SCALE_KEY,
   SITE_TYPE_SIZES,
+  APP_READING_PREFERENCES,
 ]
   .map((argument) => JSON.stringify(argument))
   .join(",")});`;

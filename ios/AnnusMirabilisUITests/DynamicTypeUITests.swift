@@ -60,4 +60,29 @@ final class DynamicTypeUITests: XCTestCase {
         waitForPageTypeSize(app, "100")
         XCTAssertEqual(app.buttons["page-actions"].frame.width, 44, accuracy: 0.5)
     }
+
+    @MainActor
+    func testFixedReadingSizeSurvivesRelaunchAndCanFollowTheSystemAgain() {
+        let app = launch(category: "UICTContentSizeCategoryL")
+        func pick(_ label: String) {
+            app.buttons["page-actions"].tap()
+            app.buttons["native-reading-preferences"].tap()
+            let picker = app.buttons["preference-am:settings:v1:typeScale"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 10))
+            picker.tap()
+            app.buttons[label].tap()
+            app.buttons["Done"].tap()
+        }
+        pick("150%")
+        waitForPageTypeSize(app, "150")
+        let backedUp = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@", "am:settings:v1:typeScale"),
+            object: app.staticTexts["debug-mirror"])
+        XCTAssertEqual(XCTWaiter().wait(for: [backedUp], timeout: 15), .completed)
+        app.terminate()
+        app.launch(for: self)
+        waitForPageTypeSize(app, "150")
+        pick("Follow system text size")
+        waitForPageTypeSize(app, "100")
+    }
 }

@@ -22,6 +22,8 @@ import {
   uninstallDom,
 } from "../../testing/reactDom.ts";
 
+import { ReadingSettingsPanel } from "./ReadingSettingsPanel.tsx";
+
 const logger = getLogger("a11y-reading-only");
 const preparedCases = JSON.parse(
   readFileSync(new URL("../../generated/instrument-worked-cases.json", import.meta.url), "utf8"),
@@ -336,4 +338,16 @@ describe("reading-only owns the entire live loading lifecycle", () => {
     );
     staticCaseRemains();
   });
+});
+
+test("an already open preferences panel follows changes made in native chrome", async () => {
+  root = createRoot(container);
+  await act(async () => root?.render(<ReadingSettingsPanel />));
+  await act(async () => {
+    document.documentElement.dataset.readingOnly = "on";
+    document.documentElement.dataset.typeScale = "150";
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container.querySelector<HTMLInputElement>('[data-setting="readingOnly"]')?.checked).toBe(true);
+  expect(container.querySelector<HTMLInputElement>('[data-setting="typeScale"][value="150"]')?.checked).toBe(true);
 });

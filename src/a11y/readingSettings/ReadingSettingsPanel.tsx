@@ -93,32 +93,47 @@ export function ReadingSettingsPanel() {
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement.dataset;
-    try {
-      setReadingOnly(parseReadingOnly(root.readingOnly));
-    } catch {
-      setReadingOnly(false);
-    }
-    try {
-      setMeasure(parseMeasure(root.measure));
-    } catch {
-      /* keep default */
-    }
-    try {
-      setTypeScale(parseTypeScale(root.typeScale));
-    } catch {
-      /* keep default */
-    }
-    try {
-      setContrast(parseContrast(root.contrast));
-    } catch {
-      /* keep default */
-    }
-    try {
-      setSpacing(parseParagraphSpacing(root.paragraphSpacing));
-    } catch {
-      /* keep default */
-    }
+    const sync = () => {
+      const root = document.documentElement.dataset;
+      try {
+        setReadingOnly(parseReadingOnly(root.readingOnly));
+      } catch {
+        setReadingOnly(false);
+      }
+      try {
+        setMeasure(parseMeasure(root.measure));
+      } catch {
+        /* keep default */
+      }
+      try {
+        setTypeScale(parseTypeScale(root.typeScale));
+      } catch {
+        /* keep default */
+      }
+      try {
+        setContrast(parseContrast(root.contrast));
+      } catch {
+        /* keep default */
+      }
+      try {
+        setSpacing(parseParagraphSpacing(root.paragraphSpacing));
+      } catch {
+        /* keep default */
+      }
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [
+        "data-reading-only",
+        "data-measure",
+        "data-type-scale",
+        "data-contrast",
+        "data-paragraph-spacing",
+      ],
+    });
+    return () => observer.disconnect();
   }, []);
 
   function persist(key: string, value: string): void {

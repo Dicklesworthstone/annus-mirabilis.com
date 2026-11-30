@@ -51,6 +51,8 @@ final class EditionSession {
     /// DEBUG UI tests only: the site keys in the last snapshot the page mirrored to the app, never
     /// their values. Tests wait on it instead of on the mirror's 300 ms debounce.
     private(set) var mirroredKeys: [String] = []
+    /// Native sheets reread saved choices when this window mirrors a local or other-window change.
+    private(set) var savedDataRevision = 0
 
     @ObservationIgnored private let store: ReaderLocationStore
     @ObservationIgnored private let navigator: EditionNavigator
@@ -187,10 +189,11 @@ final class EditionSession {
         }
         router.onTypeSize = { [weak self] in self?.pageTypeSize = $0 }
         router.onStorageWrite = { [weak self] namespace, key, value in
-            guard let self, exposesRouteForTests, let record = catalog.readerData?.snapshot,
+            guard let self, let record = catalog.readerData?.snapshot,
                 namespace == record.namespace, key == record.key
             else { return }
-            mirroredKeys = ReaderData.snapshotValues(value)?.keys.sorted() ?? []
+            savedDataRevision &+= 1
+            if exposesRouteForTests { mirroredKeys = ReaderData.snapshotValues(value)?.keys.sorted() ?? [] }
         }
         router.onRoute = { [weak self] route, anchor, title in
             self?.didReceiveRoute(route: route, anchor: anchor, title: title)

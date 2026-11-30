@@ -158,6 +158,7 @@ private struct EditionShellFrame: PreferenceKey {
 private struct EditionMoreView: View {
     let session: EditionSession
     @State private var showingData = false
+    @State private var showingPreferences = false
     @State private var showingFacsimiles = false
 
     private struct Link: Identifiable {
@@ -198,6 +199,8 @@ private struct EditionMoreView: View {
                 }
                 .editionPaperRow()
                 Section("On this device") {
+                    Button("Reading preferences", systemImage: "textformat.size") { showingPreferences = true }
+                        .accessibilityIdentifier("native-reading-preferences")
                     Button("Facsimile downloads", systemImage: "arrow.down.document") { showingFacsimiles = true }
                     Button("Your data on this device", systemImage: "tray.full") { showingData = true }
                 }
@@ -208,6 +211,9 @@ private struct EditionMoreView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { EditionReturnToReader(session: session) }
             }
+        }
+        .sheet(isPresented: $showingPreferences) {
+            EditionReadingPreferences(session: session)
         }
         .sheet(isPresented: $showingData) {
             ReaderDataView(session: session)

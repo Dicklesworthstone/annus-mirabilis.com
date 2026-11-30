@@ -237,6 +237,7 @@ function sandbox(options: {
     setTheme,
     setTypeScale,
     typeScale,
+    attribute: (name: string) => attributes.get(name),
     tick,
     settle,
     of,
@@ -850,5 +851,87 @@ describe("the type size the app maps from the reader's system text size", () => 
     page.setTypeScale("125");
     assert.equal(page.typeScale(), "125");
     assert.deepEqual(sizes(page), [125]);
+  });
+});
+
+
+describe("native reading preferences in the installed edition", () => {
+  type Row = { key: string; selected: string | null; options: { value: string; label: string }[] };
+  const readingOnly = "am:settings:v1:readingOnly";
+  const measure = "am:settings:v1:measure";
+  function controls(page: ReturnType<typeof sandbox>) {
+    const app = page.window.__AM_APP__ as {
+      dispatch: (name: string, payload: unknown) => boolean;
+      readingPreferences: () => Promise<string | null>;
+    };
+    return {
+      rows: async () => JSON.parse((await app.readingPreferences())!) as Row[],
+      change: (key: string, value: unknown) => app.dispatch("settings.changed", { key, value }),
+    };
+  }
+
+  it("edits the website's five registered preferences, including a stored choice made on the page", async () => {
+    const page = sandbox({ inApp: true, typeScale: null, stored: { [measure]: "wide", "am:notebook:v1": "private" } });
+    page.run();
+    const { rows, change } = controls(page);
+    assert.equal((await rows()).length, 5);
+    assert.equal((await rows()).some((row) => row.key.includes("notebook")), false);
+    assert.equal((await rows()).find((row) => row.key === measure)?.selected, "wide");
+    for (const [key, attr, choice] of [
+      [readingOnly, "data-reading-only", "on"], [measure, "data-measure", "narrow"],
+      [SITE_TYPE_SCALE_KEY, "data-type-scale", "150"], ["am:settings:v1:contrast", "data-contrast", "high"],
+      ["am:settings:v1:paragraphSpacing", "data-paragraph-spacing", "relaxed"],
+    ] as const) {
+      assert.equal(change(key, choice), true);
+      assert.equal(page.attribute(attr), choice);
+      assert.equal(page.localStorage.getItem(key), choice);
+    }
+    page.tick();
+    await page.settle();
+    const mirrored = JSON.parse(String(page.of("storage.write").at(-1)?.body.value));
+    assert.deepEqual(mirrored, Object.fromEntries(page.localStorage.data));
+    const nextDocument = sandbox({ inApp: true, typeScale: null, stored: mirrored });
+    nextDocument.run();
+    assert.deepEqual(await controls(nextDocument).rows(), await rows());
+    assert.equal(change("am:notebook:v1", "replacement"), false);
+    assert.equal(change(readingOnly, "true"), false);
+    assert.equal(change(readingOnly, null), false);
+    assert.equal(page.localStorage.getItem("am:notebook:v1"), "private");
+    assert.equal(page.reloads(), 0);
+  });
+
+  it("switches between a fixed step and current Dynamic Type, including changes from another window", async () => {
+    const page = sandbox({ inApp: true, typeScale: null, appSettings: '{"typeSize":125}', stored: { [readingOnly]: "off" } });
+    page.run();
+    const { rows, change } = controls(page);
+    const typeRow = async () => (await rows()).find((row) => row.key === SITE_TYPE_SCALE_KEY);
+    assert.equal((await typeRow())?.selected, null);
+    assert.equal(change(SITE_TYPE_SCALE_KEY, "112"), true);
+    (page.window.__AM_APP__ as { dispatch: (name: string, value: unknown) => boolean }).dispatch("settings.changed", { typeSize: 150 });
+    assert.equal(page.typeScale(), "112");
+    assert.equal(change(SITE_TYPE_SCALE_KEY, null), true);
+    assert.equal(page.typeScale(), "150");
+    assert.equal(page.localStorage.getItem(SITE_TYPE_SCALE_KEY), null);
+    assert.equal((await typeRow())?.selected, null);
+    page.localStorage.data.set(readingOnly, "on");
+    page.fire("window", "storage", { key: readingOnly, newValue: "on", storageArea: page.localStorage });
+    assert.equal(page.attribute("data-reading-only"), "on");
+    assert.equal((await rows()).find((row) => row.key === readingOnly)?.selected, "on");
+    page.localStorage.data.delete(readingOnly);
+    page.fire("window", "storage", { key: readingOnly, newValue: null, storageArea: page.localStorage });
+    assert.equal(page.attribute("data-reading-only"), "off");
+  });
+
+  it("keeps saved choices intact while a lost WebKit store is being recovered", async () => {
+    const page = sandbox({
+      inApp: true, typeScale: null,
+      replies: { "storage.read": { status: "ok", value: JSON.stringify({ [readingOnly]: "on" }) } },
+    });
+    page.run();
+    const { rows, change } = controls(page);
+    assert.equal(change(readingOnly, "off"), false);
+    assert.equal((await rows()).find((row) => row.key === readingOnly)?.selected, "on");
+    assert.equal(page.of("storage.read").length, 1);
+    assert.equal(page.reloads(), 1);
   });
 });

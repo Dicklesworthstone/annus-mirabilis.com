@@ -41,6 +41,7 @@ struct PageActionsButton: View {
     @Bindable var session: EditionSession
     var embeddedInShell = false
     @State private var showingReaderData = false
+    @State private var showingPreferences = false
     @State private var showingContents = false
     @State private var showingFacsimiles = false
     /// 44 points at the default text size, growing with the reader's up to 64. It floats over
@@ -120,6 +121,8 @@ struct PageActionsButton: View {
                 Label("Find on this page", systemImage: "text.magnifyingglass")
             }
             Divider()
+            Button("Reading preferences", systemImage: "textformat.size") { showingPreferences = true }
+                .accessibilityIdentifier("native-reading-preferences")
             Button("Facsimile downloads", systemImage: "arrow.down.document") { showingFacsimiles = true }
             Button {
                 showingReaderData = true
@@ -142,6 +145,9 @@ struct PageActionsButton: View {
         .accessibilityHint("Back, contents, share, print, find, facsimile downloads, or your data on this device")
         .accessibilityIdentifier("page-actions")
         // A sheet is its own presentation: without this it follows the device, not the reader's theme.
+        .sheet(isPresented: $showingPreferences) {
+            EditionReadingPreferences(session: session)
+        }
         .sheet(isPresented: $showingReaderData) {
             ReaderDataView(session: session)
                 .pausesEditionReader(session)
