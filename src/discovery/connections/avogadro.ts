@@ -412,6 +412,12 @@ export function buildAvogadroExercise(
         ],
         parts: DISSERTATION_NUMERIC_PARTS.map((part) => ({ kind: "numeric" as const, part })),
         links: [
+          ...(availability.avogadroLabPresent
+            ? [{
+                href: "/lab/avogadro-lab/#dissertation-reconstruction",
+                label: "Change the observations and the viscosity coefficient separately",
+              }]
+            : []),
           {
             href: DISSERTATION_SOURCES.dissertation.mainHref,
             label: "Read the original calculation, printed p. 305",

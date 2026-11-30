@@ -45,6 +45,17 @@ at the relevant pages.
    Applying this to the supplement gives `N ≈ 6.5617 × 10^23`. The corresponding
    `P ≈ 4.9332 × 10^-8 cm` is calculated here; the correction does not print a radius.
 
+### Additional check for the historical laboratory
+
+The source-linked laboratory also compares the hydrodynamic volume of one gram of dissolved sugar.
+On printed p. 301 the one-percent solution has a viscosity ratio of 1.0245 at 20 °C.
+Einstein gives 2.45 cm³ for the effective volume of one gram of dissolved sugar and 0.61 cm³
+for the volume of one gram of solid sugar. The correction on p. 592 gives 0.98 cm³ for the
+revised effective volume. These are printed values. The historical comparison labels the main
+text with the corrected coefficient as a counterfactual and keeps the supplement’s printed pair
+separate from the radius derived for 1911. The laboratory values and links were checked visually
+against the pinned images of pp. 301, 304–306 and 592 by GPT-6 Astra Pro on 2026-11-30.
+
 ## A corrected receipt reading
 
 The existing `ap-19-289` watch list had described the supplement's radius as

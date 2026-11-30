@@ -117,13 +117,9 @@ test("all tabular scroll regions are named and keyboard focusable", () => {
     assert.ok(tag.includes('tabindex="0"'));
   }
 });
-test("the deferred historical case leads to the usable illustrative second-observation workflow", () => {
+test("the historical reconstruction and the illustrative second-observation workflow are separate destinations", () => {
   const companion = html.split("data-infer-companion>")[1].split("</section>")[0];
-  assert.ok(
-    companion.includes(
-      "The historical dissertation datasets and their reconstruction remain in preparation.",
-    ),
-  );
+  assert.ok(companion.includes('href="/lab/avogadro-lab/#dissertation-reconstruction"'));
   assert.ok(companion.includes('href="/lab/avogadro-lab/#identify-two-observations"'));
   assert.ok(companion.includes("Pin illustrative observations and admit the second relation"));
   assert.ok(companion.includes("without changing either observation"));

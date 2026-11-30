@@ -21,7 +21,8 @@ test("the served laboratory already contains the owner-computed diffusion family
   expect(html).toContain(
     'data-identification-quantity="molecularNumber" data-result-status="underdetermined"',
   );
-  expect(html).toContain("historical dissertation datasets remain in preparation");
+  expect(html).toContain("This inference uses illustrative observations");
+  expect(html).toContain('href="/lab/avogadro-lab/#dissertation-reconstruction"');
   expect(html).not.toContain('data-satisfies-both="true"');
   expect(html).toMatch(/disabled=""[^>]*>Pin accepted solute observations/);
 });

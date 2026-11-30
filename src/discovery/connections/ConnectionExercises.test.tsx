@@ -77,6 +77,8 @@ describe("cross-paper exercises before JavaScript runs", () => {
     expect(unavailable).toContain('href="/papers/pdfs/ap-19-289.pdf#page=18"');
     expect(unavailable).toContain('href="/papers/pdfs/ap-34-591.pdf#page=2"');
     expect(unavailable).not.toContain('href="/lab/avogadro-lab/"');
+    expect(unavailable).not.toContain('href="/lab/avogadro-lab/#dissertation-reconstruction"');
+    expect(html).toContain('href="/lab/avogadro-lab/#dissertation-reconstruction"');
     expect(unavailable).not.toContain('href="/papers/molecular-dimensions/"');
     expect(html).toContain('href="/lab/avogadro-lab/"');
     expect(html).toContain('data-historical-status="later-development"');

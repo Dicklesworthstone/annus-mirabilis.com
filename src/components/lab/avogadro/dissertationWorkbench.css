@@ -1,0 +1,40 @@
+.dissertation-choices,
+.dissertation-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+
+.dissertation-choices fieldset {
+  min-width: 0;
+}
+
+.dissertation-choices label {
+  display: block;
+  padding-block: 0.25rem;
+}
+
+.dissertation-results dt {
+  color: var(--muted);
+}
+
+.dissertation-results dd {
+  margin-inline-start: 0;
+  font-weight: 600;
+}
+
+/* Older CSS engines and paper present every titled case and its evidence. */
+@media screen {
+  .dissertation-workbench:has(input[value="main"]:checked) [data-observations="supplement"],
+  .dissertation-workbench:has(input[value="supplement"]:checked) [data-observations="main"],
+  .dissertation-workbench:has(input[value="1"]:checked) [data-coefficient="2.5"],
+  .dissertation-workbench:has(input[value="2.5"]:checked) [data-coefficient="1"] {
+    display: none;
+  }
+}
+
+@media print {
+  .dissertation-choices {
+    display: none;
+  }
+}

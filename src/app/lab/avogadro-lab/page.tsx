@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AvogadroLab } from "../../../components/lab/avogadro/AvogadroLab.tsx";
+import { DissertationWorkbench } from "../../../components/lab/avogadro/DissertationWorkbench.tsx";
 import labDigests from "../../../generated/lab-source-digests.json";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function AvogadroPage() {
         </p>
       </header>
       <AvogadroLab sourceDigest={labDigests["avogadro-lab"]} />
+      <DissertationWorkbench />
       {/* After the instrument, not in the hero (dispatch 268): in the hero they put it 653px down
           at 1440. Every sentence is kept. */}
       <div className="reading">

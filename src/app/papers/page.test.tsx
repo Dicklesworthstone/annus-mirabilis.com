@@ -99,6 +99,8 @@ describe("Papers index: the companion is presented as a companion, outside the f
       /<section class="reading(?: [^"]*)?">([\s\S]*?)<\/section>/.exec(html)?.[1] ?? "";
     expect(companion.toLowerCase()).toContain("molecular-dimensions");
     expect(companion.toLowerCase()).toContain("companion");
+    expect(companion).toContain('href="/lab/avogadro-lab/#dissertation-reconstruction"');
+    expect(companion).toContain('href="/sources/molecular-dimensions/"');
   });
 });
 

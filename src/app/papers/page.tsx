@@ -269,8 +269,17 @@ export default function Papers() {
         <p>
           Einstein&rsquo;s doctoral dissertation,{" "}
           <span lang="de">Eine neue Bestimmung der Moleküldimensionen</span>, belongs beside the
-          Brownian paper: it gets at the same molecular quantities by a different route. It is a
-          planned companion record and there is nothing to read here yet.
+          Brownian paper: it gets at the same molecular quantities by a different route. You can
+          follow its calculation from the published products and compare the revision in the
+          supplement with the later correction to the viscosity law.
+        </p>
+        <p>
+          <a href="/lab/avogadro-lab/#dissertation-reconstruction">
+            Compare the historical calculations
+          </a>
+          {" · "}
+          <a href="/sources/molecular-dimensions/">Find the dissertation and correction scans</a>.
+          The scoped bilingual edition is in preparation.
         </p>
       </section>
     </>

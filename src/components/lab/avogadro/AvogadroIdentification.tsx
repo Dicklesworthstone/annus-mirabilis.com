@@ -294,8 +294,9 @@ export function AvogadroIdentification({
       )}
       <p>
         To compare a different coefficient at fixed observations, use the one-input study on this
-        page. The historical dissertation datasets remain in preparation; this preview teaches the
-        inverse question using explicitly illustrative observations.{" "}
+        page. This inference uses illustrative observations. In the{" "}
+        <a href="/lab/avogadro-lab/#dissertation-reconstruction">historical comparison</a>, the
+        inputs come from Einstein’s printed products and the supplement’s reported result.{" "}
         <a href="/lab/what-can-you-infer/">Return to the other inference cases</a>.
       </p>
     </section>

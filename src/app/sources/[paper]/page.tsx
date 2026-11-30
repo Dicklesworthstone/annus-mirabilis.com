@@ -143,6 +143,13 @@ export default async function ReceiptPage({ params }: { params: Promise<{ paper:
             </>
           ) : null}
         </p>
+        {fm.slug === "molecular-dimensions" && (
+          <p>
+            <a href="/lab/avogadro-lab/#dissertation-reconstruction">
+              Follow the printed calculations through the supplement and the correction
+            </a>
+          </p>
+        )}
       </header>
 
       {companions ? (

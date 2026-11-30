@@ -13,6 +13,8 @@ export const DISSERTATION_SOURCES = Object.freeze({
   dissertation: Object.freeze({
     path: "public/papers/pdfs/ap-19-289.pdf",
     sha256: "41cc49db4c4e232dba7a3f3d2339f866c46652f34ace3f354e712b5e338a1cf3",
+    viscosityHref: "/papers/pdfs/ap-19-289.pdf#page=13",
+    inversionHref: "/papers/pdfs/ap-19-289.pdf#page=16",
     mainHref: "/papers/pdfs/ap-19-289.pdf#page=17",
     supplementHref: "/papers/pdfs/ap-19-289.pdf#page=18",
     mainPage: 305,
@@ -81,6 +83,10 @@ export const DISSERTATION_RECONSTRUCTION = Object.freeze({
     ),
   }),
   correctedMain: Object.freeze({
+    radius: referenceFromEvaluation(
+      correctedMain.radius,
+      context("cross-journey-avogadro-dissertation-original-data", "inferMolecularProducts"),
+    ),
     molecularNumber: referenceFromEvaluation(
       correctedMain.molecularNumber,
       context("cross-journey-avogadro-dissertation-original-data", "inferMolecularProducts"),

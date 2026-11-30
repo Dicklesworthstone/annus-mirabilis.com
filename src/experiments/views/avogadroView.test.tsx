@@ -156,7 +156,8 @@ describe("Avogadro comparison in the reader", () => {
     expect(html).toContain("Companion preview");
     expect(html).toContain("One accepted revision");
     expect(html).toContain("Defined exactly in the 2019 SI, not measured");
-    expect(html).toContain("historical dissertation datasets remain in preparation");
+    expect(html).toContain("This inference uses illustrative observations");
+    expect(html).toContain('href="/lab/avogadro-lab/#dissertation-reconstruction"');
     expect(html).not.toContain("in-preparation-notice");
   });
 
