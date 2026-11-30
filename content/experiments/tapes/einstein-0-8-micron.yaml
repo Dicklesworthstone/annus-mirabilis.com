@@ -14,7 +14,7 @@ mode: "bm-01:default"
 modelIdentity:
   modelId: brownian-motion-reference
   modelVersion: "1"
-  artifactDigest: "host:sha256:d3730ba00059d352ab3a8bb51b14509e1df557edb5ca8c00fc9788a2884dfa92"
+  artifactDigest: "host:sha256:560f7a48d990674c66c889770c4bacfeb5addae6bd16b5315920598fbbe5fbea"
 constantSetId: einstein-1905-brownian-printed
 seed: "1905"
 streamVersion: 1
@@ -54,7 +54,7 @@ checkpoints:
   - actionIndex: 1
     stepIndex: 3000
     simulatedTime: 60
-    digest: "host:sha256:3e35c7b34d974ded59b836b98a5a8ffe4d1d144ff00709986ba5f9f8f2d28160"
+    digest: "host:sha256:d0bed3106e402be58cee1c798fe3818d40815a922f407485e39d4c55c2ce8094"
     digestKind: host
     checkpointVersion: 1
     streamSemanticsVersion: 1
@@ -1276,7 +1276,7 @@ checkpoints:
   - actionIndex: 2
     stepIndex: 3000
     simulatedTime: 60
-    digest: "host:sha256:fe7329b17b11f635146adfa85396562b99040453b08a72c39059a73a9c9ba9d0"
+    digest: "host:sha256:3221f9bbb0df24268ecfd5851c7918536544d23da6d1e4dc5e77c20a841729c9"
     digestKind: host
     checkpointVersion: 1
     streamSemanticsVersion: 1
