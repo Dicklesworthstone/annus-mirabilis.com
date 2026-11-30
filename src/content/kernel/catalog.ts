@@ -1302,7 +1302,7 @@ export const SLICE_KERNEL_CATALOG: readonly KernelCatalogEntry[] = [
     words: {
       r0: "How much energy the classical rule puts below a chosen frequency: it grows as the cube of that frequency, so the answer is as large as the cutoff you allow.",
       r1: "U = (8 pi k_B T / 3 c^3) times the cube of the cutoff frequency, which is the Rayleigh-Jeans density integrated from zero up to that cutoff. At a cutoff of 10^15 Hz and 5800 K it returns 24.898 J/m^3. Doubling the cutoff multiplies it by eight, and that is the whole of the difficulty: there is no frequency at which the classical allocation stops adding energy.",
-      r2: "Three refusals, and the third one is a different KIND of refusal from the other two. A cutoff at infinity and a cutoff at or below zero are physical refusals, as is a nonpositive temperature. The third fires after the arithmetic: the cube carries the product past the largest number a double can hold, so the result is checked for finiteness and refused with domainKind numerical rather than physical, saying that the value is larger than this calculation can represent and naming the cube as the reason. Measured: a cutoff of 5.6 times 10^102 Hz still returns 4.37 times 10^264, and 10^103 Hz refuses. Returning the infinity instead printed 'Infinity J/m3' on this page with a NaN share beside it, which is a statement about binary64 dressed as a statement about radiation.",
+      r2: "At a fixed positive temperature the energy in a finite band is proportional to the cube of the cutoff. The calculation multiplies by frequency divided by the speed of light three times, with a logarithmic evaluation when an intermediate is too small or too large. At 1500 K and 10^103 Hz the finite result is about 6.44 times 10^264 J/m³. At 10^120 Hz the finite energy exceeds this calculation's number range. Extending the band to infinity is a separate question about the model.",
     },
     equationId: "eq-model-lq-cutoff-total",
     liveTerms: [
@@ -1336,11 +1336,38 @@ export const SLICE_KERNEL_CATALOG: readonly KernelCatalogEntry[] = [
     kernel: tsRef("src/physics/reference/radiation/classical.ts", "classicalTotalEnergy"),
     words: {
       r0: "The classical total over all frequencies, which is not a number: the function refuses, and says why.",
-      r1: "Integrating the classical density from zero to infinity gives no finite answer, because the density rises as the square of the frequency and never turns over. So this function computes nothing. It returns an outside-domain result whose reason is that the classical allocation assigns unbounded total energy, and it does that for every temperature.",
-      r2: "It takes a temperature and a constant set and uses neither, which is why both parameters are written with a leading underscore. That is the honest shape for this one: the answer does not depend on the temperature, so accepting the temperature and ignoring it is the statement. Compare the refusal beside it. Its sibling refuses a large cutoff with domainKind numerical, because a bigger floating-point type would push that boundary out; this one refuses with domainKind physical, because no arithmetic would help. A reader who sees one word of difference between the two is seeing the whole distinction between a limit of the machine and a limit of the model.",
+      r1: "At positive temperature the spectral density is proportional to the square of the frequency. Its integral grows as the cube of the cutoff, so the classical model supplies no finite total when the range extends to infinity.",
+      r2: "The owner first checks that the temperature is positive and finite. Under this assumption, every positive coefficient of the frequency-squared law gives the same divergent integral. Its magnitude and the choice of constant set have no bearing on that conclusion. A finite band with an energy too large or too small for the arithmetic has a different, numerical domain condition.",
     },
     liveTerms: ["temperature"],
-    identifierBindings: [bind("classicalTotalEnergy", "_T", "temperature")],
+    identifierBindings: [bind("classicalTotalEnergy", "T", "temperature")],
+    independentReferences: [],
+  },
+  {
+    instrumentId: "lq-02",
+    kernel: tsRef("src/physics/reference/radiation/classicalRelative.ts", "classicalShareAboveProbe"),
+    words: {
+      r0: "How much of the finite band's energy lies above the probe frequency?",
+      r1: "The cumulative energy grows as the cutoff cubed. Dividing the energy below the probe by the energy below the cutoff gives the cube of the frequency ratio. Subtracting this fraction from one leaves the share above the probe. A probe at half the cutoff leaves seven eighths above it.",
+      r2: "Temperature and the normalization cancel before either energy is evaluated. The fraction can therefore be calculated when the absolute energies are beyond the number range. Near the upper edge the code uses the difference of the frequencies and the functions log1p and expm1 to preserve the small remaining share. A probe at the edge leaves zero. A probe beyond it is refused.",
+    },
+    liveTerms: ["frequency"],
+    identifierBindings: [
+      bind("classicalShareAboveProbe", "cutoff", "frequency"),
+      bind("classicalShareAboveProbe", "probe", "frequency"),
+    ],
+    independentReferences: [],
+  },
+  {
+    instrumentId: "lq-02",
+    kernel: tsRef("src/physics/reference/radiation/classicalRelative.ts", "classicalCutoffGrowth"),
+    words: {
+      r0: "How does the energy change when the upper frequency changes by a chosen factor?",
+      r1: "Hold the temperature fixed and change only the width of the frequency range. A tenfold widening multiplies the energy by a thousand. A twofold widening multiplies it by eight.",
+      r2: "The relative-energy calculation uses equal reference and comparison temperatures, setting their ratio to one. The frequency multiplier is all that remains and its cube gives the energy ratio. No absolute energy density or numerical value of the historical coefficient is required.",
+    },
+    liveTerms: [],
+    identifierBindings: [],
     independentReferences: [],
   },
   {
