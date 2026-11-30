@@ -227,8 +227,12 @@ export function PredictGatePanels({
   );
 }
 
-/** A shared link's tape with the reader's stated predictions added, for ShareControl to offer. */
-export function withPredictions(link: LabTapeLinkState, gate: PredictGateState): LabTapeLinkState {
-  if (!link.shareTape || gate.predictions.length === 0) return link;
+/** Add current choices to a fresh state share; verified records retain their original answers. */
+export function withPredictions(
+  link: LabTapeLinkState,
+  gate: Pick<PredictGateState, "predictions">,
+): LabTapeLinkState {
+  if (!link.shareTape || gate.predictions.length === 0 || link.shareTapeIsRecorded === true)
+    return link;
   return { ...link, shareTape: { ...link.shareTape, predictions: gate.predictions } };
 }

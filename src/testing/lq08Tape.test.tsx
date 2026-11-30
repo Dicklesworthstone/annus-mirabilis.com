@@ -62,7 +62,7 @@ describe("an LQ-08 tape restores the settings it was recorded with", () => {
     expect(tape.initialConditions.transferModel).toBe("partial");
     expect(tape.initialConditions.distributionModel).toBe("uniform");
     const session = createLq08Session("lq08-partial-tape");
-    expect(await restoreLq08FromUrl(session, url(tape))).toEqual({ kind: "restored" });
+    expect(await restoreLq08FromUrl(session, url(tape))).toMatchObject({ kind: "restored", tape });
     expect(session.acceptedParameters()).toEqual(parameters);
     const view = session.getSnapshot();
     expect(view.energyBudget?.transferModel).toBe("partial");
@@ -86,7 +86,7 @@ describe("an LQ-08 tape restores the settings it was recorded with", () => {
     if (!tape) throw new Error("Expected admitted six-field distribution settings.");
     expect(tape.initialConditions).toEqual({ ...sixFields, transferModel: "complete" });
     const session = createLq08Session("lq08-complete-six-field-tape");
-    expect(await restoreLq08FromUrl(session, url(tape))).toEqual({ kind: "restored" });
+    expect(await restoreLq08FromUrl(session, url(tape))).toMatchObject({ kind: "restored", tape });
     expect(session.acceptedParameters()).toEqual({ ...sixFields, transferModel: "complete" });
     expect(session.getSnapshot().energyBudget?.maxKineticEnergy.status).toBe("value");
   });
@@ -98,7 +98,7 @@ describe("an LQ-08 tape restores the settings it was recorded with", () => {
       expect(tape.initialConditions.distributionModel).toBe(distributionModel);
       const session = createLq08Session("lq08-distribution-tape");
       const initialCurve = session.getSnapshot().collectorSweep;
-      expect(await restoreLq08FromUrl(session, url(tape))).toEqual({ kind: "restored" });
+      expect(await restoreLq08FromUrl(session, url(tape))).toMatchObject({ kind: "restored", tape });
       expect(session.acceptedParameters()).toEqual(parameters);
       const restored = session.getSnapshot();
       expect(restored.collectorSweep).not.toBe(initialCurve);
@@ -148,7 +148,7 @@ describe("an LQ-08 tape restores the settings it was recorded with", () => {
     const session = createLq08Session("lq08-tape-restore");
     expect(session.acceptedParameters()).toEqual(LQ08_DEFAULTS);
     const restored = await restoreLq08FromUrl(session, url(tape));
-    expect(restored).toEqual({ kind: "restored" });
+    expect(restored).toMatchObject({ kind: "restored", tape });
     expect(session.acceptedParameters()).toEqual(SHARED);
     // A fresh laboratory replaying the tape reaches the checkpoint the tape carries.
     const fresh = createLq08Session("lq08-tape-replay");

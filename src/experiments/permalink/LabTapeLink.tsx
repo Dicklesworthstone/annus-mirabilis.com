@@ -23,6 +23,7 @@ import {
   type TapeNewRunRequest,
   type TapeSession,
   tapeForSettings,
+  tapeSessionState,
 } from "./sessionTape.ts";
 import type { TapePredictionEvent, TapeV2 } from "./types.ts";
 import { useWorkerTapeCapture } from "./useWorkerTapeCapture.ts";
@@ -65,6 +66,8 @@ const noWorkerSubscription = () => () => {};
 export type LabTapeLinkState = Readonly<{
   notice: string;
   shareTape: TapeV2 | null;
+  /** True only for an original record whose checkpoint this owner has verified. */
+  shareTapeIsRecorded?: boolean | undefined;
   /** A fresh accepted-settings snapshot, separate from an authored checkpoint retained for sharing. */
   recordingTape?: TapeV2 | null | undefined;
   recordingTarget?: WalkthroughPlayerTarget | undefined;
@@ -87,6 +90,35 @@ export type LabTapeLinkState = Readonly<{
       }>
     | undefined;
 }>;
+
+type RetainedLabTape = RetainedWalkthroughTape &
+  Readonly<{ state: ReturnType<typeof tapeSessionState> }>;
+
+function sameTapeSessionState(
+  left: ReturnType<typeof tapeSessionState>,
+  right: ReturnType<typeof tapeSessionState>,
+): boolean {
+  return (
+    sameWalkthroughSettings(left.identity, right.identity) &&
+    sameWalkthroughSettings(left.revisions, right.revisions) &&
+    sameWalkthroughSettings(left.parameters, right.parameters)
+  );
+}
+
+/** A refused draft can change execution status while the verified accepted state remains. */
+function sameAcceptedTapeState(
+  left: ReturnType<typeof tapeSessionState>,
+  right: ReturnType<typeof tapeSessionState>,
+): boolean {
+  return (
+    left.identity.hasAccepted === right.identity.hasAccepted &&
+    left.identity.runId === right.identity.runId &&
+    left.identity.snapshotVersion === right.identity.snapshotVersion &&
+    left.identity.actionIndex === right.identity.actionIndex &&
+    sameWalkthroughSettings(left.revisions, right.revisions) &&
+    sameWalkthroughSettings(left.parameters, right.parameters)
+  );
+}
 
 /**
  * A laboratory's ?tape= link (am-inst-permalink-tape-s677): restores a shared link into the
@@ -117,7 +149,7 @@ export function useLabTapeLink<P extends object>(
     session: TapeSession;
     request: TapeNewRunRequest;
   }> | null>(null);
-  const [checkpointShare, setCheckpointShare] = useState<RetainedWalkthroughTape | null>(null);
+  const [checkpointShare, setCheckpointShare] = useState<RetainedLabTape | null>(null);
   // The latest callback, so a new closure on each render neither re-runs the restore nor goes stale.
   const restoredRef = useRef(onRestored);
   restoredRef.current = onRestored;
@@ -134,8 +166,23 @@ export function useLabTapeLink<P extends object>(
         if (restored.kind === "not-restored") {
           setNotice(restored.notice);
           if (restored.newRun) setPendingNewRun({ binding, session, request: restored.newRun });
-        } else if (restored.kind === "restored")
-          restoredRef.current?.(session.acceptedParameters(), restored.predictions);
+        } else if (restored.kind === "restored") {
+          if (!sameTapeSessionState(restored.state, tapeSessionState(session))) {
+            setNote(
+              "The laboratory changed after the shared state was restored. Your current experiment has been kept.",
+            );
+            return;
+          }
+          const parameters = session.acceptedParameters();
+          setCheckpointShare({
+            binding,
+            session,
+            parameters: { ...parameters },
+            tape: restored.tape,
+            state: restored.state,
+          });
+          restoredRef.current?.(parameters, restored.predictions);
+        }
       },
     );
     return () => {
@@ -143,7 +190,10 @@ export function useLabTapeLink<P extends object>(
     };
   }, [binding, session, restoreFromLocation]);
   const sharedCheckpoint =
-    enabled && acceptedParameters
+    enabled &&
+    acceptedParameters &&
+    checkpointShare &&
+    sameAcceptedTapeState(checkpointShare.state, tapeSessionState(session))
       ? retainedWalkthroughTape(checkpointShare, binding, session, acceptedParameters)
       : null;
   useEffect(() => {
@@ -192,7 +242,13 @@ export function useLabTapeLink<P extends object>(
                 setNote("");
                 setNotice("");
                 const parameters = session.acceptedParameters();
-                setCheckpointShare({ binding, session, parameters: { ...parameters }, tape });
+                setCheckpointShare({
+                  binding,
+                  session,
+                  parameters: { ...parameters },
+                  tape,
+                  state: tapeSessionState(session),
+                });
                 restoredRef.current?.(parameters, restored.predictions);
                 return { kind: "restored" };
               }
@@ -223,7 +279,13 @@ export function useLabTapeLink<P extends object>(
     [binding, session, enabled],
   );
   return {
-    notice, shareTape, recordingTape, note, recovery, walkthrough,
+    notice,
+    shareTape,
+    shareTapeIsRecorded: sharedCheckpoint !== null,
+    recordingTape,
+    note,
+    recovery,
+    walkthrough,
     readoutOwner: { binding, session },
   };
 }
@@ -554,6 +616,7 @@ export function useDraftTapeLink(
     notice,
     readoutOwner: worker && { binding, session: worker.session },
     shareTape: retained ?? recordingTape,
+    shareTapeIsRecorded: retained !== null,
     recordingTape,
     note,
     recovery,

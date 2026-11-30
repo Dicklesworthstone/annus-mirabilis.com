@@ -139,12 +139,18 @@ describe("URL restoration cancellation preserves the accepted owner", () => {
     }
   });
 
-  test("an active signal preserves the existing successful result shape", async () => {
+  test("an active signal returns the verified tape and accepted state", async () => {
     const owner = createMe01Session("tape-active-signal");
     const controller = new AbortController();
-    expect(await restoreTapeFromUrl(ME01_TAPE, owner, sharedUrl(), controller.signal)).toEqual({
-      kind: "restored",
-    });
+    const result = await restoreTapeFromUrl(ME01_TAPE, owner, sharedUrl(), controller.signal);
+    expect(result.kind).toBe("restored");
+    if (result.kind !== "restored") throw new Error("Expected a verified shared record.");
+    expect(result.tape.initialConditions.frameSpeed).toBe(0.25);
+    expect(result.state.parameters).toEqual(owner.acceptedParameters());
+    expect(result.state.identity.runId).toBe(owner.getSnapshot().accepted?.runId);
+    expect(result.state.identity.snapshotVersion).toBe(
+      owner.getSnapshot().accepted?.snapshotVersion,
+    );
     expect(owner.acceptedParameters().frameSpeed).toBe(0.25);
   });
 
@@ -221,7 +227,11 @@ describe("URL restoration cancellation preserves the accepted owner", () => {
       await held.entered();
       expect(session.getSnapshot()).not.toBe(session.getSnapshot());
       held.release();
-      expect(await pending).toEqual({ kind: "restored" });
+      const result = await pending;
+      expect(result.kind).toBe("restored");
+      if (result.kind !== "restored") throw new Error("Expected a verified shared record.");
+      expect(result.tape.initialConditions.frameSpeed).toBe(0.25);
+      expect(result.state.parameters).toEqual(owner.acceptedParameters());
       expect(owner.acceptedParameters().frameSpeed).toBe(0.25);
     } finally {
       held.restore();

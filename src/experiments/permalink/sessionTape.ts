@@ -509,8 +509,33 @@ export function restoreTape(
   };
 }
 
+/** Copy semantic identities, including observer changes and an unchanged-settings new run. */
+export function tapeSessionState(session: TapeSession) {
+  const view = session.getSnapshot();
+  return {
+    identity: {
+      hasAccepted: view.accepted !== null,
+      runId: view.accepted?.runId,
+      snapshotVersion: view.accepted?.snapshotVersion,
+      actionIndex: view.accepted?.actionIndex,
+      requestedRunId: view.requested?.runId,
+      requestedActionIndex: view.requested?.actionIndex,
+      status: view.status,
+      pending: view.pending === true,
+    },
+    revisions: { ...view.accepted?.revisions },
+    parameters: { ...session.acceptedParameters() },
+  };
+}
+
+export type LabTapeUrlRestore =
+  | Exclude<LabTapeRestore, { kind: "restored" }>
+  | (Extract<LabTapeRestore, { kind: "restored" }> &
+      Readonly<{ tape: TapeV2; state: ReturnType<typeof tapeSessionState> }>);
+
 /**
  * Reads ?tape= from the page's address and restores it; "absent" when there is none.
+ * A successful restore retains the validated record and the owner state it actually reached.
  * Cancellation and newer laboratory actions both retire an unfinished asynchronous restore.
  */
 export async function restoreTapeFromUrl(
@@ -518,7 +543,7 @@ export async function restoreTapeFromUrl(
   session: TapeSession,
   href: string,
   signal?: AbortSignal,
-): Promise<LabTapeRestore> {
+): Promise<LabTapeUrlRestore> {
   // A URL, not the string: a bare string with no "?" is read as a tape itself (extractTapeParam),
   // so every ordinary page load would report a link it could not restore.
   let address: URL;
@@ -528,34 +553,16 @@ export async function restoreTapeFromUrl(
     return { kind: "absent" };
   }
   if (!address.searchParams.has("tape")) return { kind: "absent" };
-  const canceled: LabTapeRestore = {
+  const canceled: LabTapeUrlRestore = {
     kind: "not-restored",
     notice: "The shared state restore was canceled. Your experiment is unchanged.",
   };
   if (signal?.aborted) return canceled;
-  // Copy semantic identities before yielding. Observer and presentation changes can preserve
-  // the run and input revision, and adapters may return fresh snapshot/parameter objects.
-  const ownerState = () => {
-    const view = session.getSnapshot();
-    return {
-      identity: {
-        hasAccepted: view.accepted !== null,
-        runId: view.accepted?.runId,
-        snapshotVersion: view.accepted?.snapshotVersion,
-        actionIndex: view.accepted?.actionIndex,
-        requestedRunId: view.requested?.runId,
-        requestedActionIndex: view.requested?.actionIndex,
-        status: view.status,
-        pending: view.pending === true,
-      },
-      revisions: { ...view.accepted?.revisions },
-      parameters: { ...session.acceptedParameters() },
-    };
-  };
-  const initial = ownerState();
-  const interrupted = (): LabTapeRestore | null => {
+  // Adapters may return fresh snapshot objects; compare their copied semantic identities.
+  const initial = tapeSessionState(session);
+  const interrupted = (): LabTapeUrlRestore | null => {
     if (signal?.aborted) return canceled;
-    const current = ownerState();
+    const current = tapeSessionState(session);
     if (
       current.identity.pending ||
       !sameWalkthroughSettings(initial.identity, current.identity) ||
@@ -591,7 +598,10 @@ export async function restoreTapeFromUrl(
     }
     // Publications made by this synchronous replay are its own, not a superseding reader action.
     restoring = true;
-    return restoreTape(binding, session, decoded.tape, resolve);
+    const restored = restoreTape(binding, session, decoded.tape, resolve);
+    return restored.kind === "restored"
+      ? { ...restored, tape: decoded.tape, state: tapeSessionState(session) }
+      : restored;
   } catch (err: unknown) {
     if (signal?.aborted) return canceled;
     stopped = restoring ? null : interrupted();
