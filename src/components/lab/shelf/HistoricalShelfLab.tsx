@@ -20,9 +20,12 @@ import {
 } from "../../../experiments/shelf/historicalExample.ts";
 import { createShelfSession, type ShelfReading } from "../../../experiments/shelf/session.ts";
 import { decodeShelfSettings, encodeShelfSettings } from "../../../experiments/shelf/settings.ts";
+import { HISTORICAL_SHELF_CHECKPOINTS } from "../../../experiments/shelf/tape.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
 import type { Parameters, PublishedResult } from "../../../experiments/store/instanceStore.ts";
+import { useRetainedSession } from "../../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../../experiments/store/useExperimentSnapshot.ts";
+import labDigests from "../../../generated/lab-source-digests.json";
 import { ExperimentSettings } from "../ExperimentSettings.tsx";
 import { KEPT_RESULT } from "../keptResult.ts";
 import { Sci } from "../Sci.tsx";
@@ -186,29 +189,45 @@ function MichelsonOrientation({ orientation }: { orientation: string }) {
 export function HistoricalShelfLab({
   instrumentId,
   title,
+  instanceId,
 }: {
   instrumentId: ShelfId;
   title?: string | undefined;
+  instanceId?: string | undefined;
 }) {
-  return <HistoricalShelfInstance key={instrumentId} instrumentId={instrumentId} title={title} />;
+  return (
+    <HistoricalShelfInstance
+      key={instrumentId}
+      instrumentId={instrumentId}
+      title={title}
+      instanceId={instanceId}
+    />
+  );
 }
 
 function HistoricalShelfInstance({
   instrumentId,
   title,
+  instanceId: suppliedInstanceId,
 }: {
   instrumentId: ShelfId;
   title?: string | undefined;
+  instanceId?: string | undefined;
 }) {
-  const instanceId = useId();
+  const generatedId = useId();
+  const instanceId = suppliedInstanceId ?? generatedId;
   const definition = SHELF_DEFINITIONS[instrumentId];
   const binding = HISTORICAL_SHELF_BINDINGS[instrumentId];
   const [fields] = useState(() => shelfFields(instrumentId, "1904"));
-  const [session] = useState(() => createShelfSession(instrumentId, "1904", instanceId));
-  const [initial] = useState(() => session.getSnapshot().accepted);
+  const session = useRetainedSession(
+    { experimentId: instrumentId, instanceId, sourceDigest: labDigests[binding.modeId] },
+    (retainedId) => createShelfSession(instrumentId, "1904", retainedId),
+    HISTORICAL_SHELF_CHECKPOINTS[instrumentId],
+  );
+  const initial = session.getServerSnapshot().accepted;
   const view = useInstrumentView(session);
   const accepted = view.accepted;
-  const [draft, setDraft] = useState<Draft>(() => draftFor(shelfDefaults(instrumentId, "1904")));
+  const [draft, setDraft] = useState<Draft>(() => draftFor(session.acceptedParameters()));
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [refusal, setRefusal] = useState<Readonly<{ code: string; message: string }> | null>(null);

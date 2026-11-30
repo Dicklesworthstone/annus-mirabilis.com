@@ -1,7 +1,10 @@
 "use client";
 
-import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { Component, lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { parseReadingOnly } from "../../a11y/readingSettings/schema.ts";
+import { RetainedSessionProvider } from "../../experiments/store/retainedSession.tsx";
+import { createSessionRetention } from "../../experiments/store/sessionRetention.ts";
+import type { LabReference } from "../../reader/stack/stackStore.ts";
 import type { DeskExperimentId } from "./model.ts";
 
 const Allocation = lazy(() =>
@@ -42,7 +45,7 @@ class ExperimentBoundary extends Component<{ children: ReactNode }, { failed: bo
   }
 }
 
-function LiveExperiment({ id }: { id: DeskExperimentId }) {
+function LiveExperiment({ id, instanceId }: { id: DeskExperimentId; instanceId: string }) {
   switch (id) {
     case "lq-02":
       return <Allocation restoreSettings={false} />;
@@ -51,7 +54,7 @@ function LiveExperiment({ id }: { id: DeskExperimentId }) {
     case "sr-04":
       return <Galilean restoreSettingsFromUrl={false} />;
     default:
-      return <Optics instrumentId={id} />;
+      return <Optics instrumentId={id} instanceId={instanceId} />;
   }
 }
 
@@ -70,6 +73,11 @@ export function HistoricalExperiment({
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [readingOnly, setReadingOnly] = useState(false);
+  const instanceId = useId();
+  // Closing releases the mounted owner. Only its bounded, verified accepted record remains.
+  const [retention] = useState(() => createSessionRetention({ maxIdleSessions: 0 }));
+  const [previous, setPrevious] = useState<LabReference | null>(null);
+  const savesComparison = id.startsWith("shelf-");
   useEffect(() => {
     setReady(true);
     const root = document.documentElement;
@@ -104,6 +112,12 @@ export function HistoricalExperiment({
           {open ? "Close experiment" : "Open experiment"}
         </button>
         {standalonePath ? <a href={standalonePath}>Open on its own page</a> : null}
+        {savesComparison ? (
+          <p className="fine">
+            Closing keeps the accepted comparison for this visit. Unapplied settings and predictions
+            are discarded.
+          </p>
+        ) : null}
       </div>
       <div className="desk-live" id={`desk-live-${id}`}>
         {open ? (
@@ -113,7 +127,19 @@ export function HistoricalExperiment({
                 <p role="status">Loading the experiment. The worked example remains readable.</p>
               }
             >
-              <LiveExperiment id={id} />
+              {savesComparison ? (
+                <RetainedSessionProvider
+                  cache={retention}
+                  placementKey={`1904-desk:${id}:${instanceId}`}
+                  instanceId={instanceId}
+                  previous={previous}
+                  onReference={setPrevious}
+                >
+                  <LiveExperiment id={id} instanceId={instanceId} />
+                </RetainedSessionProvider>
+              ) : (
+                <LiveExperiment id={id} instanceId={instanceId} />
+              )}
             </Suspense>
           </ExperimentBoundary>
         ) : null}

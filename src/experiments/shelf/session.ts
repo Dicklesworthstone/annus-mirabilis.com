@@ -10,6 +10,12 @@ import {
 import { ExperimentRuntimeError } from "../refusal.ts";
 import type { ScientificResult } from "../results/types.ts";
 import {
+  checkpointJson,
+  decodeInstanceCheckpoint,
+  type InstanceCheckpoint,
+  type InstanceCheckpointRestore,
+} from "../store/instanceCheckpoint.ts";
+import {
   createInstanceStore,
   type OutputContract,
   type ParameterClass,
@@ -18,6 +24,7 @@ import {
 } from "../store/instanceStore.ts";
 import {
   type ShelfId,
+  type ShelfInput,
   type ShelfMode,
   shelfDefaults,
   shelfFields,
@@ -336,7 +343,7 @@ export function createShelfSession(
   };
   publish(store.issue("setup-change"), initial.outputs);
   const serverSnapshot = store.getSnapshot();
-  function apply(input: unknown, newRun = false) {
+  function applySettings(input: unknown, newRun = false) {
     const validation = validateShelfInput(id, mode, input);
     if (validation.kind !== "accepted") return validation;
     const next = validation.parameters;
@@ -372,13 +379,78 @@ export function createShelfSession(
     return validation;
   }
 
+  let applying = false;
+  function apply(input: unknown, newRun = false): ShelfInput {
+    if (applying)
+      return {
+        kind: "refused",
+        code: "invalid-parameter",
+        message: "The current comparison is still being accepted. Try again when it finishes.",
+      };
+    applying = true;
+    try {
+      return applySettings(input, newRun);
+    } finally {
+      applying = false;
+    }
+  }
+
+  /** A saved number earns acceptance only when this mode's guarded owner reproduces it. */
+  function restoreCheckpoint(input: unknown): InstanceCheckpointRestore {
+    if (applying)
+      return { kind: "not-restored", notice: "A shelf comparison is already being accepted." };
+    let checkpoint: InstanceCheckpoint;
+    try {
+      const decoded = decodeInstanceCheckpoint(input);
+      const saved = decoded.publication;
+      const validation = validateShelfInput(id, mode, saved.parameters);
+      if (
+        validation.kind !== "accepted" ||
+        checkpointJson(validation.parameters) !== checkpointJson(saved.parameters)
+      )
+        return { kind: "not-restored", notice: "The recorded shelf settings are incompatible." };
+      if (
+        saved.stepIndex !== 0 ||
+        saved.simulationTime !== 0 ||
+        saved.revisions.input !== decoded.runNumber ||
+        saved.revisions.measurement !== 0 ||
+        saved.revisions.estimator !== 0 ||
+        decoded.checkpoint.run.forkedAtSimulatedTime !== null
+      )
+        return {
+          kind: "not-restored",
+          notice: "The recorded run does not describe a synchronous shelf comparison.",
+        };
+      const computed = evaluateShelf(id, mode, validation.parameters);
+      if (checkpointJson(computed.outputs) !== checkpointJson(saved.outputs))
+        return {
+          kind: "not-restored",
+          notice: "The current optical owner does not reproduce every recorded reading.",
+        };
+      checkpoint = decoded.checkpoint;
+    } catch {
+      return {
+        kind: "not-restored",
+        notice: "The recorded shelf comparison is malformed or incompatible with this mode.",
+      };
+    }
+    // Validation completes before the store publishes the restored identity and all readings.
+    applying = true;
+    try {
+      return store.restoreCheckpoint(checkpoint);
+    } finally {
+      applying = false;
+    }
+  }
+
   return Object.freeze({
     readings: initial.readings,
     getSnapshot: store.getSnapshot,
     getServerSnapshot: () => serverSnapshot,
     subscribe: store.subscribe,
     exportCheckpoint: store.exportCheckpoint,
-    restoreCheckpoint: store.restoreCheckpoint,
+    restoreCheckpoint,
+    acceptedParameters: () => store.getSnapshot().accepted?.parameters ?? acceptedInitialParameters,
     apply: (input: unknown) => apply(input),
     startNewRun: (input: unknown) => apply(input, true),
   });

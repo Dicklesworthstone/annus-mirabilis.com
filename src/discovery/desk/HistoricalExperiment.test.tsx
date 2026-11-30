@@ -171,4 +171,70 @@ describe("explicit experiment loading on the reading-only desk", () => {
       expect(live(id)?.childElementCount).toBe(0);
     }
   });
+
+  for (const [id, field, setting, output] of [
+    ["shelf-michelson-morley", "beta", "0.002", "etherShift"],
+    ["shelf-fizeau", "waterSpeedFractionOfC", "0.9", "full-drag-shift"],
+    ["shelf-maxwell-galilean", "beta", "-0.2", "galilean-forward"],
+  ] as const) {
+    test(`${id} survives closing with its verified accepted run, while drafts and predictions are discarded`, async () => {
+      await toggle(id);
+      await until(() => !!live(id)?.querySelector(`[data-instrument-id="${id}"]`));
+      const control = live(id)?.querySelector<HTMLInputElement>(`[name="${field}"]`);
+      const form = live(id)?.querySelector<HTMLFormElement>("form");
+      const prediction = live(id)?.querySelector<HTMLTextAreaElement>("textarea");
+      if (!control || !form || !prediction) throw new Error("Missing historical controls.");
+      type Props = {
+        onChange?(event: { currentTarget: HTMLInputElement | HTMLTextAreaElement }): void;
+        onSubmit?(event: { preventDefault(): void }): void;
+      };
+      const props = (element: Element): Props => {
+        const key = Object.getOwnPropertyNames(control).find((name) =>
+          name.startsWith("__reactProps$"),
+        );
+        if (!key) throw new Error("Missing mounted React controls.");
+        return (element as unknown as Record<string, Props>)[key] as Props;
+      };
+      await act(async () => {
+        control.value = setting;
+        props(control).onChange?.({ currentTarget: control });
+        prediction.value = "A private historical prediction";
+        props(prediction).onChange?.({ currentTarget: prediction });
+      });
+      await act(async () => props(form).onSubmit?.({ preventDefault() {} }));
+      const lab = live(id)?.querySelector(`[data-instrument-id="${id}"]`);
+      const identityAttributes = [
+        "data-instance-id",
+        "data-run-id",
+        "data-snapshot-version",
+        "data-accepted-action-index",
+        "data-observer-revision",
+      ];
+      const acceptedIdentity = identityAttributes.map((name) => lab?.getAttribute(name));
+      const acceptedOutput = live(id)?.querySelector(`[data-output="${output}"]`)?.outerHTML;
+      expect(lab?.getAttribute("data-execution-label")).toBe("host");
+      expect(acceptedOutput).toBeDefined();
+      await act(async () => {
+        control.value = "unapplied invalid draft";
+        props(control).onChange?.({ currentTarget: control });
+        prediction.value = "Another private prediction";
+        props(prediction).onChange?.({ currentTarget: prediction });
+      });
+      await toggle(id);
+      expect(live(id)?.childElementCount).toBe(0);
+      await toggle(id);
+      await until(() => !!live(id)?.querySelector(`[data-instrument-id="${id}"]`));
+      const reopened = live(id)?.querySelector(`[data-instrument-id="${id}"]`);
+      expect(identityAttributes.map((name) => reopened?.getAttribute(name))).toEqual(
+        acceptedIdentity,
+      );
+      expect(live(id)?.querySelector(`[data-output="${output}"]`)?.outerHTML).toBe(acceptedOutput);
+      expect(live(id)?.querySelector<HTMLInputElement>(`[name="${field}"]`)?.value).toBe(setting);
+      expect(reopened?.getAttribute("data-execution-label")).toBe("host");
+      expect(live(id)?.textContent).toContain("Restored the recorded accepted experiment");
+      expect(live(id)?.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe("");
+      expect(live(id)?.textContent).not.toContain("private prediction");
+      expect(live(id)?.innerHTML).not.toMatch(/modern-si-2019|laterSpeed|laterIncrement/);
+    });
+  }
 });
