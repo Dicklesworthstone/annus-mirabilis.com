@@ -145,11 +145,12 @@ export function LorentzMapLab({
     SR04_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored, predictions) => {
       setDraft(toDraft(restored));
       gate.restore(predictions ?? []);
     },
+    { restoreFromLocation },
   );
 
   const fallback = session.getServerSnapshot().accepted;
@@ -564,7 +565,7 @@ export function LorentzMapLab({
       </div>
       {/* The permalink to these settings, after the instrument it links to (dispatch 263). In
           the status row it made that line 267px tall at 1440. */}
-      <LabTapeLink link={withPredictions(tapeLink, gate)} />
+      <LabTapeLink sharePath="/lab/sr-04/" link={withPredictions(tapeLink, gate)} />
 
       <div {...gate.response}>
         <SessionResultWeave

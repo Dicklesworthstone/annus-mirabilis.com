@@ -109,8 +109,9 @@ export function BoundaryLedgerLab({
     ME03_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation && !sharedSession,
+    true,
     (restored) => setDraft(toMe03Draft(restored)),
+    { restoreFromLocation: restoreFromLocation && !sharedSession },
   );
 
   const fallbackParams = example?.parameters ?? ME03_DEFAULTS;
@@ -747,7 +748,7 @@ export function BoundaryLedgerLab({
             summary={statusSummary}
             response={gate.response}
           />
-          <LabTapeLink link={withPredictions(tapeLink, gate)} />
+          <LabTapeLink sharePath="/lab/me-03/" link={withPredictions(tapeLink, gate)} />
           {linkNote && (
             <div className="notice">
               <p>{linkNote}</p>

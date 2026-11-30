@@ -178,11 +178,12 @@ export function SpectrumLab({
     LQ03_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored, predictions) => {
       setDraft(toDraft(restored));
       gate.restore(predictions ?? []);
     },
+    { restoreFromLocation },
   );
 
   const fallback =
@@ -698,7 +699,7 @@ export function SpectrumLab({
       </div>
       {/* The permalink to these settings, after the instrument it links to (dispatch 263). In
           the status row it made that line 267px tall at 1440. */}
-      <LabTapeLink link={withPredictions(tapeLink, gate)} />
+      <LabTapeLink sharePath="/lab/lq-03/" link={withPredictions(tapeLink, gate)} />
 
       <div {...gate.response}>
         <SessionResultWeave

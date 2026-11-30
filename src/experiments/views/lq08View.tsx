@@ -22,7 +22,7 @@ export default function Lq08ClarificationView({ instanceId }: ExperimentViewProp
       example={example}
       millikan={millikan as MillikanOverlayResult}
       session={session}
-      linked={false}
+      restoreFromLocation={false}
       highlightPaper
     />
   );

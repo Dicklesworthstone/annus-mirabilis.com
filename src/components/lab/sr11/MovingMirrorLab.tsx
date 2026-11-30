@@ -122,7 +122,9 @@ export function MovingMirrorLab({
     SR11_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
+    undefined,
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-11", SR11_PROMPTS);
@@ -389,7 +391,7 @@ export function MovingMirrorLab({
             summary={statusSummary}
             response={gate.response}
           />
-          <LabTapeLink link={withPredictions(tapeLink, gate)} />
+          <LabTapeLink sharePath="/lab/sr-11/" link={withPredictions(tapeLink, gate)} />
         </div>
 
         <div className="lab-results" {...gate.response}>

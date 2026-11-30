@@ -227,11 +227,12 @@ export function CoefficientLab({
     ME02_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => {
       setDraft({ ...restored });
       setTyped(typedFrom(restored));
     },
+    { restoreFromLocation },
   );
   const accepted = view.accepted ?? session.getServerSnapshot().accepted;
   if (!accepted) {
@@ -609,7 +610,7 @@ export function CoefficientLab({
       </div>
       {/* The permalink to these settings, after the instrument it links to (dispatch 263): in the
           status row it made that line 267px tall at 1440. */}
-      <LabTapeLink link={withPredictions(tapeLink, gate)} />
+      <LabTapeLink sharePath="/lab/me-02/" link={withPredictions(tapeLink, gate)} />
       {/* The caption's readings follow the instrument (dispatch 263). Above the predict gate they
           pushed the instrument more than 1000px down at 1440; every sentence is still here. */}
       <p data-detail="0">

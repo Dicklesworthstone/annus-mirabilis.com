@@ -125,11 +125,12 @@ export function LightComplexLab({
     SR10_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => {
       setDraft({ ...restored });
       setTyped(typedFrom(restored));
     },
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-10", SR10_PROMPTS);
@@ -427,7 +428,7 @@ export function LightComplexLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/sr-10/" link={withPredictions(tapeLink, gate)} />
         <div className="lab-results" {...gate.response}>
           {beta !== null &&
           phiK !== null &&

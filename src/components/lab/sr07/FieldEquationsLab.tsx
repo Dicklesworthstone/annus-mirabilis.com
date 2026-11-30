@@ -131,7 +131,9 @@ export function FieldEquationsLab({
     SR07_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
+    undefined,
+    { restoreFromLocation },
   );
   const snapshot = view.accepted;
   const p = (snapshot?.parameters ?? example.parameters) as Sr07Parameters;
@@ -412,7 +414,7 @@ export function FieldEquationsLab({
             worked={snapshot === undefined || snapshot === session.getServerSnapshot().accepted}
             summary={statusSummary}
           />
-          <LabTapeLink link={tapeLink} />
+          <LabTapeLink sharePath="/lab/sr-07/" link={tapeLink} />
         </div>
 
         <div className="lab-results">

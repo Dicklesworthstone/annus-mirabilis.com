@@ -119,11 +119,12 @@ export function DopplerAberrationLab({
     SR09_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => {
       setDraft({ ...restored });
       setTyped(typedFrom(restored));
     },
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-09", SR09_PROMPTS);
@@ -440,7 +441,7 @@ export function DopplerAberrationLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/sr-09/" link={withPredictions(tapeLink, gate)} />
         <div className="lab-results" {...gate.response}>
           {doppler !== null &&
           thetaK !== null &&

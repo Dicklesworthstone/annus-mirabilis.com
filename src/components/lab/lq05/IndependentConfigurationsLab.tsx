@@ -73,8 +73,9 @@ export function IndependentConfigurationsLab({
     LQ05_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => setDraft(toLq05Draft(restored)),
+    { restoreFromLocation },
   );
 
   const snapshot = view.accepted;
@@ -442,7 +443,7 @@ export function IndependentConfigurationsLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/lq-05/" link={withPredictions(tapeLink, gate)} />
         {linkNote && (
           <div className="notice" style={{ marginTop: "0.75rem", padding: "0.75rem" }}>
             {linkNote}

@@ -82,8 +82,9 @@ export function FluorescenceLab({
     LQ07_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => setDraft(toLq07Draft(restored)),
+    { restoreFromLocation },
   );
 
   const fallback =
@@ -528,7 +529,7 @@ export function FluorescenceLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/lq-07/" link={withPredictions(tapeLink, gate)} />
         {linkNote && (
           <div className="notice" style={{ marginTop: "0.75rem" }}>
             {linkNote}

@@ -60,10 +60,12 @@ export type PhotoelectricLabProps = Readonly<{
   /** False for the optional second laboratory, so the page carries the caption readings once. */
   readings?: boolean;
   /**
-   * Whether this laboratory restores a shared ?tape= link and offers one. The optional second
-   * laboratory is independent of the link, so it does neither.
+   * Whether this laboratory offers sharing, recordings and walkthroughs. The optional second
+   * laboratory keeps these controls off.
    */
   linked?: boolean;
+  /** Reader placements keep sharing and recordings without restoring the paper's URL. */
+  restoreFromLocation?: boolean;
   /**
    * Whether this laboratory asks its prompts before showing what they ask about. The optional
    * second laboratory is opened for a comparison, after the first has asked, so it does not.
@@ -182,6 +184,7 @@ export function PhotoelectricLab({
   millikan,
   readings = true,
   linked = true,
+  restoreFromLocation = true,
   predict = true,
   highlightPaper = false,
   session: sharedSession,
@@ -222,7 +225,14 @@ export function PhotoelectricLab({
   const params = (accepted?.parameters ?? example?.parameters ?? LQ08_DEFAULTS) as Lq08Parameters;
 
   // A shared ?tape= link restores through this laboratory's own session (am-inst-permalink-tape-s677).
-  const tapeLink = useLabTapeLink(LQ08_TAPE, session, accepted?.parameters ?? null, linked);
+  const tapeLink = useLabTapeLink(
+    LQ08_TAPE,
+    session,
+    accepted?.parameters ?? null,
+    linked,
+    undefined,
+    { restoreFromLocation },
+  );
 
   const outputs = accepted?.outputs ?? [];
   const find = (id: string) => outputs.find((o) => o.quantityId === id);
@@ -525,7 +535,7 @@ export function PhotoelectricLab({
             summary={statusSummary}
             response={gate.response}
           />
-          {linked && <LabTapeLink link={withPredictions(tapeLink, gate)} />}
+          {linked && <LabTapeLink sharePath="/lab/lq-08/" link={withPredictions(tapeLink, gate)} />}
         </div>
 
         <div className="lab-results">

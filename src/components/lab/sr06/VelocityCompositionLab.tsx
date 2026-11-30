@@ -107,8 +107,9 @@ export function VelocityCompositionLab({
     SR06_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => setDraft(toSr06Draft(restored)),
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-06", SR06_PROMPTS);
@@ -375,7 +376,7 @@ export function VelocityCompositionLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/sr-06/" link={withPredictions(tapeLink, gate)} />
         <div {...gate.response}>
           {weaveBinding ? (
             <SessionResultWeave

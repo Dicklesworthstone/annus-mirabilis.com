@@ -117,7 +117,7 @@ export function ChargeCurrentLab({
     SR12_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     /*
      * BOTH halves of the form, as this laboratory's own apply handler does. `typed` holds the TEXT
      * in the number inputs, so updating `draft` alone left a reader who opened a shared link
@@ -128,6 +128,7 @@ export function ChargeCurrentLab({
       setDraft({ ...restored });
       setTyped(typedFrom(restored));
     },
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-12", SR12_PROMPTS);
@@ -586,7 +587,7 @@ export function ChargeCurrentLab({
         summary={statusSummary}
         response={gate.response}
       />
-      <LabTapeLink link={withPredictions(tapeLink, gate)} />
+      <LabTapeLink sharePath="/lab/sr-12/" link={withPredictions(tapeLink, gate)} />
 
       {/* Telemetry Output Table */}
       {/* tabIndex IS THE KEYBOARD'S ONLY ROUTE INTO THIS TABLE WITHOUT A SCRIPT. It measures

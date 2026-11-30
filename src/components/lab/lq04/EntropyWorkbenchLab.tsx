@@ -169,11 +169,12 @@ export function EntropyWorkbenchLab({
     LQ04_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored, predictions) => {
       setDraft(toDraft(restored));
       gate.restore(predictions ?? []);
     },
+    { restoreFromLocation },
   );
 
   const fallback =
@@ -578,7 +579,7 @@ export function EntropyWorkbenchLab({
       </div>
       {/* The permalink to these settings, after the instrument it links to (dispatch 263). In
           the status row it made that line 267px tall at 1440. */}
-      <LabTapeLink link={withPredictions(tapeLink, gate)} />
+      <LabTapeLink sharePath="/lab/lq-04/" link={withPredictions(tapeLink, gate)} />
       {/* The four readings follow the reader's detail setting, as on every other laboratory: direct
           children of the lab root, which labShell.css's detail rules select. */}
       <p data-detail="0" {...gate.response}>

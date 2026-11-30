@@ -134,11 +134,12 @@ export function MagnetConductorLab({
     SR02_TAPE,
     session,
     session.acceptedParameters(),
-    restoreFromLocation,
+    true,
     (restored) => {
       setDraft({ ...restored });
       setTyped(typedFrom(restored));
     },
+    { restoreFromLocation },
   );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("sr-02", SR02_PROMPTS);
@@ -456,7 +457,7 @@ export function MagnetConductorLab({
             second ?mode= link beside it, which is the two-controls defect that test exists to stop.
             The DECODER stays, so a ?mode=apparatus link still opens here and an undeclared mode is
             still refused in words; this laboratory simply no longer writes one. */}
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink sharePath="/lab/sr-02/" link={withPredictions(tapeLink, gate)} />
         {linkNote ? (
           <p className="notice" role="alert" data-refusal-code="undeclared-mode-link">
             {linkNote}
