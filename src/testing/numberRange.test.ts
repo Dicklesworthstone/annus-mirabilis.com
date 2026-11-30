@@ -143,12 +143,16 @@ describe("labs that square a large input publish a typed refusal instead of refu
 describe("lq-02's classical energy up to the cutoff", () => {
   const set = getConstantSet("modern-si-2019");
 
-  test("computes below the range and refuses in words above it", () => {
+  test("refuses only when the physical energy, after scaling, exceeds the range", () => {
     // The cube of the cutoff leaves the floating-point range near 5.6 × 10^102 Hz.
     const below = classicalCutoffEnergyDensity(5e102, 1500, set);
     expect(below.status).toBe("value");
     if (below.status === "value") expect(Number.isFinite(below.value)).toBe(true);
-    const above = classicalCutoffEnergyDensity(1e103, 1500, set);
+    const scaled = classicalCutoffEnergyDensity(1e103, 1500, set);
+    expect(scaled.status).toBe("value");
+    if (scaled.status === "value" && below.status === "value")
+      expect(scaled.value / below.value).toBeCloseTo(8, 12);
+    const above = classicalCutoffEnergyDensity(1e120, 1500, set);
     expect(above.status).toBe("outside-domain");
     if (above.status === "outside-domain") {
       expect(above.condition).toBe("energy-beyond-number-range");
@@ -160,7 +164,7 @@ describe("lq-02's classical energy up to the cutoff", () => {
     const snap = computeLq02Snapshot({ ...DEFAULT_LQ02_INPUTS, nuCutoff: 1e300 });
     // Printed "Infinity J/m³" and a NaN share (∞ − p)/∞ before the fix.
     expect(snap.energyUpToCutoff.status).toBe("outside-domain");
-    expect(snap.shareAboveProbe.status).toBe("outside-domain");
+    expect(snap.shareAboveProbe).toMatchObject({ status: "value", value: 1 });
     expect(snap.tenfoldWidenedEnergy.status).toBe("outside-domain");
   });
 });

@@ -61,20 +61,19 @@ describe("LQ-02 owns its accepted calculation and measurement identity", () => {
     ).toBe("value");
   });
 
-  test("underflow gives a typed numerical result rather than a NaN share", () => {
+  test("unrepresentable absolute energies retain their dimensionless share", () => {
     const session = createLq02Session("allocation-underflow");
     expect(session.apply({ T: 1e-300, nuCutoff: 1e-100, probeFrequency: 1e-101 }).kind).toBe(
       "accepted",
     );
-    expect(
-      session
-        .getSnapshot()
-        .accepted?.outputs.find((result) => result.quantityId === "shareAboveProbe"),
-    ).toMatchObject({
-      status: "outside-domain",
-      condition: "cutoff-energy-underflow",
-      domainKind: "numerical",
+    const outputs = session.getSnapshot().accepted?.outputs;
+    expect(outputs?.find((result) => result.quantityId === "energyUpToCutoff")).toMatchObject({
+      status: "outside-domain", condition: "cutoff-energy-underflow", domainKind: "numerical",
     });
+    expect(outputs?.find((result) => result.quantityId === "shareAboveProbe")).toMatchObject({
+      status: "value", value: 0.999,
+    });
+    expect(session.getCalculation().growthRatio).toBe(1000);
   });
 
   test("starting another run with only a new probe still forks once and accepts the complete settings", () => {

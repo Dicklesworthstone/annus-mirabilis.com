@@ -81,6 +81,8 @@ export function classicalShareAboveProbe(cutoff: number, probe: number): Classic
   if (probe === cutoff) return value(quantityId, 0);
   // expm1 preserves the small positive share when the probe lies just below the cutoff.
   // A ratio rounded to zero at extremely separated frequencies correctly rounds the share to one.
-  const share = -Math.expm1(3 * Math.log(probe / cutoff));
+  const logRatio =
+    probe > cutoff / 2 ? Math.log1p((probe - cutoff) / cutoff) : Math.log(probe / cutoff);
+  const share = -Math.expm1(3 * logRatio);
   return value(quantityId, share);
 }

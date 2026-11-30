@@ -138,3 +138,33 @@ describe("radiation.classical (am-ref-radiation-15c)", () => {
     });
   });
 });
+
+it("preserves compensated thermal and frequency scales and identifies genuine underflow", () => {
+  const set = getConstantSet("modern-si-2019");
+  // T falls by 10^300 as the cutoff rises by 10^100. The physical density is unchanged.
+  const expected = classicalCutoffEnergyDensity(1, 1, set);
+  const compensated = classicalCutoffEnergyDensity(1e100, 1e-300, set);
+  expect(compensated.status).toBe("value");
+  if (compensated.status === "value" && expected.status === "value")
+    expect(compensated.value / expected.value).toBeCloseTo(1, 11);
+  expect(classicalCutoffEnergyDensity(1e-100, 1500, set)).toMatchObject({
+    status: "outside-domain", domainKind: "numerical", condition: "cutoff-energy-underflow",
+  });
+  for (const nu of [Number.NaN, Number.NEGATIVE_INFINITY])
+    expect(classicalCutoffEnergyDensity(nu, 1500, set)).toMatchObject({
+      condition: "nonpositive-cutoff-frequency",
+    });
+  expect(classicalTotalEnergy(0, set)).toMatchObject({ condition: "nonpositive-temperature" });
+});
+
+it("returns SI energy for the light paper's CGS inputs", () => {
+  const printed = getConstantSet("einstein-1905-light-quanta-printed");
+  const thermalJoules = (8.31 / 6.17e23) * 1500;
+  const mean = meanResonatorEnergy(1500, printed);
+  expect(mean.status).toBe("value");
+  if (mean.status === "value") expect(mean.value / thermalJoules).toBeCloseTo(1, 12);
+  const cutoff = classicalCutoffEnergyDensity(1e14, 1500, printed);
+  const expected = (8 * Math.PI / 3) * thermalJoules * (1e14 / 3e8) ** 3;
+  expect(cutoff.status).toBe("value");
+  if (cutoff.status === "value") expect(cutoff.value / expected).toBeCloseTo(1, 12);
+});

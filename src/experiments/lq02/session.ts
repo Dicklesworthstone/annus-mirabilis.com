@@ -10,7 +10,6 @@
  * reconstruction lives in historical.ts; the Avogadro readout retains its own printed inputs.
  */
 
-import type { ConstantSet } from "../../physics/reference/constants";
 import { getConstantSet } from "../../physics/reference/constants";
 import {
   avogadroFromPlanckConstants,
@@ -21,6 +20,7 @@ import {
   planckTotalEnergyDensity,
   regimeRelativeErrors,
 } from "../../physics/reference/radiation";
+import { classicalCutoffGrowth, classicalShareAboveProbe } from "../../physics/reference/radiation/classicalRelative.ts";
 import type {
   AvogadroReadout,
   RadiationOutsideDomain,
@@ -48,7 +48,7 @@ export const DEFAULT_LQ02_INPUTS: Lq02Inputs = Object.freeze({
 
 export type Lq02Snapshot = Readonly<{
   inputs: Lq02Inputs;
-  meanResonatorEnergy: ReturnType<typeof meanResonatorEnergy> | RadiationOutsideDomain;
+  meanResonatorEnergy: ReturnType<typeof meanResonatorEnergy>;
   energyUpToCutoff: RadiationResult<number>;
   energyUpToProbe: RadiationResult<number>;
   shareAboveProbe: RadiationResult<number>;
@@ -62,87 +62,23 @@ export type Lq02Snapshot = Readonly<{
   avogadro: AvogadroReadout;
 }>;
 
-function deriveShareAboveProbe(
-  cutoff: RadiationResult<number>,
-  probe: RadiationResult<number>,
+function widenedEnergy(
+  calculate: typeof classicalCutoffEnergyDensity,
+  quantityId: string,
+  inputs: Lq02Inputs,
+  set: ReturnType<typeof getConstantSet>,
 ): RadiationResult<number> {
-  const quantityId = "energyShareAboveProbe";
-  const unit = "1";
-  if (cutoff.status !== "value" || probe.status !== "value") {
-    return Object.freeze({
+  const wider = 10 * inputs.nuCutoff;
+  if (Number.isFinite(inputs.nuCutoff) && wider === Number.POSITIVE_INFINITY)
+    return {
       status: "outside-domain",
       quantityId,
-      unit,
-      condition: "cutoff-or-probe-not-value",
-      domainKind: "input",
-      reason:
-        "The share above the probe frequency needs both the cutoff and probe energies to be finite values.",
-    });
-  }
-  if (probe.value > cutoff.value) {
-    return Object.freeze({
-      status: "outside-domain",
-      quantityId,
-      unit,
-      condition: "probe-above-cutoff",
-      domainKind: "input",
-      reason: "The probe frequency must be at or below the cutoff frequency.",
-    });
-  }
-  if (cutoff.value === 0) {
-    return Object.freeze({
-      status: "outside-domain",
-      quantityId,
-      unit,
-      condition: "cutoff-energy-underflow",
+      unit: "J/m^3",
+      condition: "widened-cutoff-beyond-number-range",
       domainKind: "numerical",
-      reason:
-        "The cutoff energy is below the representable range, so its energy share cannot be divided by that value.",
-    });
-  }
-  return Object.freeze({
-    status: "value",
-    quantityId,
-    unit,
-    value: (cutoff.value - probe.value) / cutoff.value,
-    linearRepresentable: true,
-  });
-}
-
-/**
- * `meanResonatorEnergy` (the owner function) always returns `status:
- * "value"`, trusting its caller for T's domain -- unlike
- * `classicalCutoffEnergyDensity`, which validates T itself. Composing
- * both into one snapshot without this guard would let a nonpositive T
- * silently produce a negative "value" energy here while the cutoff energy
- * correctly refuses, an inconsistency of exactly the kind a reader has no
- * way to detect.
- */
-function meanResonatorEnergyResult(
-  T: number,
-  set: ConstantSet,
-): ReturnType<typeof meanResonatorEnergy> | RadiationOutsideDomain {
-  if (!Number.isFinite(T) || T <= 0) {
-    return Object.freeze({
-      status: "outside-domain",
-      quantityId: "meanResonatorEnergy",
-      unit: "J",
-      condition: "nonpositive-temperature",
-      domainKind: "physical",
-      reason: `Temperature must be positive and finite (got ${T}).`,
-    });
-  }
-  return meanResonatorEnergy(T, set);
-}
-
-function deriveGrowthRatio(
-  tenfold: RadiationResult<number>,
-  base: RadiationResult<number>,
-): number | null {
-  if (tenfold.status === "value" && base.status === "value" && base.value !== 0) {
-    return tenfold.value / base.value;
-  }
-  return null;
+      reason: "The tenfold cutoff is finite, but its frequency exceeds the numerical range.",
+    };
+  return calculate(wider, inputs.T, set);
 }
 
 /**
@@ -154,16 +90,27 @@ function deriveGrowthRatio(
 export function computeLq02Snapshot(inputs: Lq02Inputs): Lq02Snapshot {
   const set = getConstantSet(inputs.constantSetId);
 
-  const mean = meanResonatorEnergyResult(inputs.T, set);
+  const mean = meanResonatorEnergy(inputs.T, set);
   const energyUpToCutoff = classicalCutoffEnergyDensity(inputs.nuCutoff, inputs.T, set);
   const energyUpToProbe = classicalCutoffEnergyDensity(inputs.probeFrequency, inputs.T, set);
-  const tenfoldWidenedEnergy = classicalCutoffEnergyDensity(inputs.nuCutoff * 10, inputs.T, set);
+  const tenfoldWidenedEnergy = widenedEnergy(classicalCutoffEnergyDensity, "radiationEnergy", inputs, set);
   const classicalTotal = classicalTotalEnergy(inputs.T, set);
   const planckEnergyUpToCutoff = planckCutoffEnergyDensity(inputs.nuCutoff, inputs.T, set);
-  const planckTenfoldWidenedEnergy = planckCutoffEnergyDensity(inputs.nuCutoff * 10, inputs.T, set);
+  const planckTenfoldWidenedEnergy = widenedEnergy(planckCutoffEnergyDensity, "energyDensityBelowCutoff", inputs, set);
   const planckTotal = planckTotalEnergyDensity(inputs.T, set);
-  const shareAboveProbe = deriveShareAboveProbe(energyUpToCutoff, energyUpToProbe);
-  const growthRatio = deriveGrowthRatio(tenfoldWidenedEnergy, energyUpToCutoff);
+  // Absolute SI energies can exceed the numerical range while their ratio remains well defined.
+  const validTemperature = Number.isFinite(inputs.T) && inputs.T > 0;
+  const shareAboveProbe: RadiationResult<number> = validTemperature
+    ? classicalShareAboveProbe(inputs.nuCutoff, inputs.probeFrequency)
+    : {
+        status: "outside-domain", quantityId: "energyShareAboveProbe", unit: "1",
+        condition: "nonpositive-temperature", domainKind: "physical",
+        reason: "A classical radiation energy share requires positive finite temperature.",
+      };
+  const growth = classicalCutoffGrowth(10);
+  const growthRatio =
+    validTemperature && Number.isFinite(inputs.nuCutoff) && inputs.nuCutoff > 0 && growth.status === "value"
+      ? growth.value : null;
 
   const regime = regimeRelativeErrors(inputs.nuCutoff, inputs.T, set);
   const avogadro = avogadroFromPlanckConstants();

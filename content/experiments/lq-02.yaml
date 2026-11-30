@@ -193,6 +193,14 @@ owner:
       exportName: "classicalTotalEnergy"
     - displayRole: reference-implementation
       language: ts
+      module: "src/physics/reference/radiation/classicalRelative.ts"
+      exportName: "classicalShareAboveProbe"
+    - displayRole: reference-implementation
+      language: ts
+      module: "src/physics/reference/radiation/classicalRelative.ts"
+      exportName: "classicalCutoffGrowth"
+    - displayRole: reference-implementation
+      language: ts
       module: "src/physics/reference/radiation/avogadro.ts"
       exportName: "avogadroFromPlanckConstants"
     - displayRole: reference-implementation

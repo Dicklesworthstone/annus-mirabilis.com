@@ -4,9 +4,22 @@
  */
 
 import { type ConstantSet, constantValue, thermalConstant } from "../constants.ts";
-import type { CyclicFrequency, RadiationResult } from "./types.ts";
+import { thermalConstantSI } from "./quantumConstants.ts";
+import { spectralSpeedOfLightSI } from "./spectralConstants.ts";
+import type { CyclicFrequency, RadiationOutsideDomain, RadiationResult } from "./types.ts";
 
 const JOULES_PER_EV = 1.602176634e-19;
+
+function invalidTemperature(quantityId: string, unit: string): RadiationOutsideDomain {
+  return {
+    status: "outside-domain",
+    quantityId,
+    unit,
+    condition: "nonpositive-temperature",
+    domainKind: "physical",
+    reason: "Temperature must be positive and finite.",
+  };
+}
 
 /** Classical cutoff energy density U(nu_c) = (8 * pi * k_B * T / (3 * c^3)) * nu_c^3 in J m^-3. */
 export function classicalCutoffEnergyDensity(
@@ -16,18 +29,9 @@ export function classicalCutoffEnergyDensity(
 ): RadiationResult<number> {
   const quantityId = "radiationEnergy";
   const unit = "J/m^3";
-  if (!Number.isFinite(nuCutoff) || nuCutoff === Number.POSITIVE_INFINITY) {
-    return {
-      status: "outside-domain",
-      quantityId,
-      unit,
-      condition: "classical-total-diverges",
-      domainKind: "physical",
-      reason:
-        "The classical allocation assigns unbounded total energy; an infinite cutoff diverges.",
-    };
-  }
-  if (nuCutoff <= 0) {
+  if (!Number.isFinite(T) || T <= 0) return invalidTemperature(quantityId, unit);
+  if (nuCutoff === Number.POSITIVE_INFINITY) return classicalTotalEnergy(T, set);
+  if (!Number.isFinite(nuCutoff) || nuCutoff <= 0) {
     return {
       status: "outside-domain",
       quantityId,
@@ -37,36 +41,36 @@ export function classicalCutoffEnergyDensity(
       reason: `Cutoff frequency must be positive and finite (got ${nuCutoff}).`,
     };
   }
-  if (!Number.isFinite(T) || T <= 0) {
+  const c = spectralSpeedOfLightSI(set);
+  const kB = thermalConstantSI(set, { read: constantValue, thermal: thermalConstant });
+  // Cubing the frequency first can overflow while the physical energy is still finite.
+  const spatialFrequency = nuCutoff / c;
+  const thermalScale = ((8 * Math.PI) / 3) * kB * T;
+  const direct = thermalScale * spatialFrequency * spatialFrequency * spatialFrequency;
+  // A subnormal intermediate may lose significant digits before a later large factor rescales it.
+  const minNormal = 2 ** -1022;
+  const uCutoff =
+    thermalScale >= minNormal &&
+    Number.isFinite(thermalScale) &&
+    spatialFrequency >= minNormal &&
+    direct >= minNormal &&
+    Number.isFinite(direct)
+      ? direct
+      : Math.exp(
+          Math.log((8 * Math.PI) / 3) + Math.log(kB) + Math.log(T) +
+            3 * (Math.log(nuCutoff) - Math.log(c)),
+        );
+  if (!Number.isFinite(uCutoff) || uCutoff === 0) {
     return {
       status: "outside-domain",
       quantityId,
       unit,
-      condition: "nonpositive-temperature",
-      domainKind: "physical",
-      reason: `Temperature must be positive and finite (got ${T}).`,
-    };
-  }
-
-  const c = constantValue(set, "speedOfLight").value;
-  const kB = thermalConstant(set).value;
-
-  // U(nu_c) = (8 * pi * k_B * T / (3 * c^3)) * nu_c^3
-  const uCutoff = ((8 * Math.PI * kB * T) / (3 * c ** 3)) * nuCutoff ** 3;
-
-  // The allocation grows as the cube of the cutoff without bound, so a large enough cutoff or
-  // temperature carries the product past the floating-point range (the cube alone leaves it above
-  // a cutoff of about 5.6 x 10^102 Hz). That is a limit of the arithmetic, not a value: returned as
-  // one, it printed "Infinity J/m³" on lq-02 with a NaN share beside it.
-  if (!Number.isFinite(uCutoff)) {
-    return {
-      status: "outside-domain",
-      quantityId,
-      unit,
-      condition: "energy-beyond-number-range",
+      condition: uCutoff === 0 ? "cutoff-energy-underflow" : "energy-beyond-number-range",
       domainKind: "numerical",
       reason:
-        "At this cutoff the classical energy is larger than this calculation can represent. It grows as the cube of the cutoff without bound.",
+        uCutoff === 0
+          ? "The finite band has positive energy below the numerical range of this calculation."
+          : "The finite band has more energy than this calculation can represent.",
     };
   }
 
@@ -80,7 +84,8 @@ export function classicalCutoffEnergyDensity(
 }
 
 /** Classical total energy integral over [0, infinity] diverges. */
-export function classicalTotalEnergy(_T: number, _set: ConstantSet): RadiationResult<number> {
+export function classicalTotalEnergy(T: number, _set: ConstantSet): RadiationResult<number> {
+  if (!Number.isFinite(T) || T <= 0) return invalidTemperature("radiationEnergy", "J/m^3");
   return {
     status: "outside-domain",
     quantityId: "radiationEnergy",
@@ -103,10 +108,18 @@ export function meanResonatorEnergy(
   valueEv: number;
   linearRepresentable: true;
   ratioToFreeMoleculeKineticEnergy: number;
-}> {
-  const kB = thermalConstant(set).value;
+}> | RadiationOutsideDomain {
+  if (!Number.isFinite(T) || T <= 0) return invalidTemperature("meanResonatorEnergy", "J");
+  const kB = thermalConstantSI(set, { read: constantValue, thermal: thermalConstant });
   const energyJoules = kB * T;
-  const energyEv = energyJoules / JOULES_PER_EV;
+  if (energyJoules === 0) {
+    return {
+      status: "outside-domain", quantityId: "meanResonatorEnergy", unit: "J",
+      condition: "resonator-energy-underflow", domainKind: "numerical",
+      reason: "The mean energy is positive but too small to represent in joules.",
+    };
+  }
+  const energyEv = (kB / JOULES_PER_EV) * T;
 
   return {
     status: "value",

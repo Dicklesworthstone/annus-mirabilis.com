@@ -125,3 +125,13 @@ describe("computeLq02Snapshot: invalid and boundary inputs are refused, never cl
     }
   });
 });
+
+test("widening a finite cutoff past the frequency range does not invoke an infinite integral", () => {
+  const snapshot = computeLq02Snapshot({ ...BASE, nuCutoff: Number.MAX_VALUE });
+  for (const result of [snapshot.tenfoldWidenedEnergy, snapshot.planckTenfoldWidenedEnergy])
+    expect(result).toMatchObject({
+      status: "outside-domain", domainKind: "numerical", condition: "widened-cutoff-beyond-number-range",
+    });
+  expect(snapshot.classicalTotal).toMatchObject({ condition: "classical-total-diverges" });
+  expect(snapshot.shareAboveProbe).toMatchObject({ status: "value", value: 1 });
+});

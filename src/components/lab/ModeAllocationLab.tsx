@@ -450,6 +450,8 @@ export function ModeAllocationLab({
             <p>
               src/physics/reference/radiation/classical.ts (classicalCutoffEnergyDensity,
               classicalTotalEnergy, meanResonatorEnergy),
+              src/physics/reference/radiation/classicalRelative.ts (classicalShareAboveProbe and
+              classicalCutoffGrowth),
               src/physics/reference/radiation/avogadro.ts (avogadroFromPlanckConstants),
               src/physics/reference/radiation/spectra.ts (regimeRelativeErrors),
               src/physics/reference/radiation/bandIntegration.ts (planckCutoffEnergyDensity and

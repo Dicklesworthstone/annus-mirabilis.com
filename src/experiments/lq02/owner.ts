@@ -41,7 +41,7 @@ export const LQ02_OUTPUTS = Object.freeze({
     statuses: ["value", "outside-domain"],
     unit: "1",
     semanticKind: "energy-share-above-probe",
-    ownerId: "lq02.session",
+    ownerId: "radiation.classicalShareAboveProbe",
   },
   tenfoldWidenedEnergy: {
     statuses: ["value", "outside-domain"],
