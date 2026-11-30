@@ -45,6 +45,11 @@ import {
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import bm06Equations from "../../generated/bm06-equations.json";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
@@ -105,13 +110,23 @@ export function BrownianLab({
   workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createBm06TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "bm-06",
+    instanceId: instanceId ?? `bm06-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "bm-06",
-      instanceId: instanceId ?? `bm06-${id}`,
-      sourceDigest: example?.sourceDigest,
-    },
+    retainedIdentity,
     (retainedId) => createBm06Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const laboratoryRegion = useLaboratoryVisibility(session);
   const serverAccepted = session.getServerSnapshot().accepted;
@@ -151,10 +166,6 @@ export function BrownianLab({
   const predictionRecords = useRef(gate.records);
   predictionRecords.current = gate.records;
   const walkthroughPredictions = useRef(gate.records);
-  const workerTape = useMemo(
-    () => createBm06TapeBinding(example, workerFactory),
-    [example, workerFactory],
-  );
   const workerWalkthrough = useMemo(
     () =>
       createBm06WalkthroughTarget(
@@ -182,6 +193,12 @@ export function BrownianLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // Settings links remain drafts. A scientific checkpoint waits for explicit owner-backed replay.
   const tapeLink = useWorkerTapeLink(
@@ -365,6 +382,7 @@ export function BrownianLab({
         Changing a field only edits a request. The plot and table change together after you apply
         valid settings.
       </p>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <PredictGatePanels
         gate={gate}
         reasoningHref="/papers/brownian-motion/s4/#arg-bm-diffusion-equation"

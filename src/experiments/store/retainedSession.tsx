@@ -11,13 +11,16 @@ import {
   useState,
 } from "react";
 import type { LabReference } from "../../reader/stack/stackStore.ts";
-import type { ReaderCheckpointBinding } from "./readerCheckpoint.ts";
+import type { ArchivedReaderReference, ReaderCheckpointBinding } from "./readerCheckpoint.ts";
 import type {
   PreparedRetainedSession,
   RetainedSession,
   SessionRetention,
   SessionRetentionIdentity,
 } from "./sessionRetention.ts";
+import type { WorkerReaderCheckpointBinding } from "./workerReaderCheckpoint.ts";
+
+export type RetainedCheckpointBinding = ReaderCheckpointBinding | WorkerReaderCheckpointBinding;
 
 type RetentionContextValue = Readonly<{
   cache: SessionRetention;
@@ -27,11 +30,24 @@ type RetentionContextValue = Readonly<{
   report(
     prepared: PreparedRetainedSession,
     identity: SessionRetentionIdentity,
-    checkpoint?: ReaderCheckpointBinding | undefined,
+    checkpoint?: RetainedCheckpointBinding | undefined,
+    workerArchive?: ArchivedReaderReference | undefined,
   ): void;
 }>;
 
 const RetentionContext = createContext<RetentionContextValue | null>(null);
+
+/** Read the incoming frame only; worker recovery remains an explicit action in the laboratory. */
+export function useReaderRecoveryContext() {
+  const context = useContext(RetentionContext);
+  return (
+    context && {
+      previous: context.previous,
+      placementKey: context.placementKey,
+      primaryInstanceId: context.primaryInstanceId,
+    }
+  );
+}
 
 /** Only reader clarifications provide retention. Standalone and externally owned labs keep it off. */
 export function RetainedSessionProvider({
@@ -58,14 +74,19 @@ export function RetainedSessionProvider({
       placementKey,
       primaryInstanceId: instanceId,
       previous,
-      report(prepared, identity, checkpoint) {
+      report(prepared, identity, checkpoint, workerArchive) {
         if (identity.instanceId !== instanceId) return;
         if (prepared.sourceChanged) {
           // The replacement owner was adopted before reporting; its presentation may now remount
           // from accepted state without constructing another owner or retaining an old form.
           setChildKey(identity.sourceDigest ?? "unknown-source");
         }
-        if (!prepared.reused && prepared.restoredFromArchive) {
+        if (checkpoint?.kind === "worker") {
+          // The recovery control explains verified recalculation. A static example must not replace an
+          // unresolved incoming record, including one whose source is no longer compatible.
+          setNotice("");
+          if (!workerArchive && previous?.compactTape) return;
+        } else if (!prepared.reused && prepared.restoredFromArchive) {
           setNotice(
             "Restored the recorded accepted experiment. Its run, settings and results have been verified.",
           );
@@ -86,7 +107,10 @@ export function RetainedSessionProvider({
         }
         const accepted = prepared.session.getSnapshot().accepted;
         if (!accepted) return;
-        const archive = checkpoint?.capture(prepared.session, identity, placementKey);
+        const archive =
+          checkpoint?.kind === "worker"
+            ? workerArchive
+            : checkpoint?.capture(prepared.session, identity, placementKey);
         const reference: LabReference = {
           instanceId: accepted.instanceId,
           experimentId: identity.experimentId,
@@ -97,7 +121,14 @@ export function RetainedSessionProvider({
           compactTape: archive?.compactTape ?? "",
         };
         const serialized = JSON.stringify(reference);
-        if (serialized !== latestReference.current) {
+        // A newly supplied history record can differ from the last one we emitted. A real
+        // warm owner still wins after capture; deduplication must not leave that older record.
+        const replacedWorkerReference =
+          checkpoint?.kind === "worker" &&
+          workerArchive &&
+          previous?.compactTape &&
+          JSON.stringify(previous) !== serialized;
+        if (serialized !== latestReference.current || replacedWorkerReference) {
           latestReference.current = serialized;
           onReference(reference);
         }
@@ -125,7 +156,7 @@ export function RetainedSessionProvider({
 export function useRetainedSession<T extends RetainedSession>(
   identity: SessionRetentionIdentity,
   create: (instanceId: string) => T,
-  checkpoint?: ReaderCheckpointBinding,
+  checkpoint?: RetainedCheckpointBinding,
 ): T {
   const context = useContext(RetentionContext);
   const { experimentId, instanceId, sourceDigest } = identity;
@@ -155,6 +186,7 @@ export function useRetainedSession<T extends RetainedSession>(
               ? context.previous?.instanceId
               : undefined,
             checkpoint &&
+              checkpoint.kind !== "worker" &&
               identity.instanceId === context.primaryInstanceId &&
               context.previous?.compactTape
               ? () =>
@@ -181,11 +213,38 @@ export function useRetainedSession<T extends RetainedSession>(
   useEffect(() => {
     if (!context) return;
     const release = context.cache.retain(prepared);
-    const report = () =>
-      context.report(prepared, { experimentId, instanceId, sourceDigest }, checkpoint);
+    let live = true;
+    let generation = 0;
+    const report = () => {
+      const currentGeneration = ++generation;
+      const identity = { experimentId, instanceId, sourceDigest };
+      context.report(prepared, identity, checkpoint);
+      if (checkpoint?.kind !== "worker" || instanceId !== context.primaryInstanceId) return;
+      const accepted = prepared.session.getSnapshot().accepted;
+      if (!accepted) return;
+      void checkpoint.capture(prepared.session, identity, context.placementKey).then(
+        (archive) => {
+          const current = prepared.session.getSnapshot();
+          if (
+            archive &&
+            live &&
+            currentGeneration === generation &&
+            current.accepted === accepted &&
+            current.status === "accepted" &&
+            !current.pending
+          )
+            context.report(prepared, identity, checkpoint, archive);
+        },
+        () => {
+          // A failed capture cannot replace the earlier recoverable record with a static example.
+        },
+      );
+    };
     report();
     const unsubscribe = prepared.session.subscribe?.(report);
     return () => {
+      live = false;
+      generation++;
       unsubscribe?.();
       release();
     };
