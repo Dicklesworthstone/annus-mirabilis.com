@@ -55,6 +55,15 @@ describe("BM-06 reads its density curve as numbers", () => {
     }
   });
 
+  test("both radial curves and all their samples reach the default lab", () => {
+    const radial = html.split("<caption>Radial density at each sampled distance</caption>")[1]?.split("</table>")[0];
+    expect(radial).toBeDefined();
+    const rows = radial?.match(/<tr><th scope="row">/g) ?? [];
+    expect(rows).toHaveLength(41);
+    expect(radial).toContain('<th scope="row">0</th><td>0</td><td>0</td>');
+    expect(html).toContain('data-view-id="radial-rings"');
+  });
+
   test("at t = 0 the point distribution has no curve, so there is no curve table", async () => {
     // Evaluated by the real owner at t = 0, as scripts/generate-lab.mjs prepares the default.
     const evaluated = await evaluateBm06(
@@ -74,6 +83,8 @@ describe("BM-06 reads its density curve as numbers", () => {
       />,
     );
     expect(pointHtml).toContain('data-result-status="analytic-limit"');
+    expect(pointHtml).toContain("both radii are exactly zero with probability one");
+    expect(pointHtml).not.toContain("<caption>Radial density at each sampled distance");
     expect(pointHtml).not.toContain("<caption>The accepted density at the plotted points");
   });
 });

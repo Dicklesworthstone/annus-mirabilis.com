@@ -241,6 +241,37 @@
   frame: not-applicable
   colorRole: statistical
 
+- id: radialCoordinate
+  name: Distance from the starting point
+  description: The nonnegative distance at which a radial probability density is sampled.
+  dimensionStatus: declared
+  dimension: [1, 0, 0, 0, 0, 0]
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: space-geometry
+
+- id: radialDensity2d
+  name: Radial probability density in 2D
+  description: Probability per unit radius. Its integral between two radii gives the probability in the corresponding annulus.
+  dimensionStatus: declared
+  dimension: [-1, 0, 0, 0, 0, 0]
+  densityKind: density
+  densityPer: [displacement]
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: statistical
+
+- id: radialDensity3d
+  name: Radial probability density in 3D
+  description: Probability per unit radius. Its integral between two radii gives the probability in the corresponding spherical shell.
+  dimensionStatus: declared
+  dimension: [-1, 0, 0, 0, 0, 0]
+  densityKind: density
+  densityPer: [displacement]
+  mathematicalKind: scalar
+  frame: not-applicable
+  colorRole: statistical
+
 - id: radialDistance2d
   name: Radial distance (two dimensions)
   description: The planar radial distance from the origin, used by the two-dimensional propagator.

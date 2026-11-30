@@ -333,6 +333,15 @@ outputs:
   - id: comparisonRms
     quantityId: displacement1d
     allowedStatuses: ["value"]
+  - id: radialCoordinate
+    quantityId: radialCoordinate
+    allowedStatuses: ["value"]
+  - id: radialDensity2d
+    quantityId: radialDensity2d
+    allowedStatuses: ["value", "analytic-limit"]
+  - id: radialDensity3d
+    quantityId: radialDensity3d
+    allowedStatuses: ["value", "analytic-limit"]
   - id: meanRadius2d
     quantityId: meanRadius2d
     allowedStatuses: ["value"]
@@ -475,6 +484,9 @@ views:
   - id: radial-rings
     kind: svg
     consumes:
+      - radialCoordinate
+      - radialDensity2d
+      - radialDensity3d
       - meanRadius2d
       - rmsRadius2d
       - mostLikelyRadius2d
@@ -535,8 +547,8 @@ actions:
         - rmsRadius3d
       allowedStatuses:
         - value
-    visualAffordance: "Radial rings and a table of the five radial statistics"
-    equivalentAffordance: "Read the five radial statistics in a table with their explanations"
+    visualAffordance: "Two radial density curves on shared axes and a table of radial statistics"
+    equivalentAffordance: "Read both radial densities at each plotted radius in the sample table and compare the five radial statistics"
     announcement: "Radial statistics available"
   - actionId: bm-06-select-grid-profile
     family: probability-diffusion

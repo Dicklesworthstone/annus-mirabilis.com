@@ -58,6 +58,7 @@ import { KEPT_RESULT } from "./keptResult.ts";
 import { LabMargin } from "./LabMargin.tsx";
 import { PredictGatePanels, usePredictGate, withPredictions } from "./PredictGate.tsx";
 import { PredictOverlay } from "./PredictOverlay.tsx";
+import { RadialDensityComparison } from "./RadialDensityComparison.tsx";
 import { array, display, identity, scalar } from "./presentation.ts";
 import { ShowTheCode } from "./ShowTheCode.tsx";
 import { withScripts } from "./subscripts.tsx";
@@ -935,6 +936,7 @@ export function BrownianLab({
               </tbody>
             </table>
           </div>
+          <RadialDensityComparison snapshot={snapshot} />
           <p>{BM06_RADIAL_EXPLANATIONS.meanRadius2d}</p>
           <p>{BM06_RADIAL_EXPLANATIONS.rmsRadius2d}</p>
           <p>{BM06_RADIAL_EXPLANATIONS.mostLikelyRadius2d}</p>

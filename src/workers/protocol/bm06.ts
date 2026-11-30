@@ -1,4 +1,4 @@
-import { BM06_BUDGET, BM06_MODEL, BM06_OUTPUTS } from "../../experiments/bm06/definition.ts";
+import { BM06_BUDGET, BM06_MODEL, BM06_OUTPUTS, BM06_RADIAL_SAMPLES } from "../../experiments/bm06/definition.ts";
 import { validateBm06Parameters } from "../../experiments/bm06/parameters.ts";
 import {
   decodeOutcome,
@@ -246,6 +246,8 @@ export function decodeLabResponse(
             ? 81
             : ["comparisonTimes", "comparisonRms"].includes(output.quantityId)
               ? 3
+              : ["radialCoordinate", "radialDensity2d", "radialDensity3d"].includes(output.quantityId)
+                ? (token.parameters.t === 0 ? 1 : BM06_RADIAL_SAMPLES)
               : ["gridDensity", "cellMasses", "cellProbabilities"].includes(output.quantityId)
                 ? token.parameters.n
                 : null;
@@ -257,7 +259,7 @@ export function decodeLabResponse(
             fail("Output buffer does not match its declared layout.");
         }
         if (
-          output.quantityId === "probabilityDensity" &&
+          ["probabilityDensity", "radialDensity2d", "radialDensity3d"].includes(output.quantityId) &&
           (output.status === "analytic-limit") !== (token.parameters.t === 0)
         )
           fail("Density representation does not match elapsed time.");

@@ -2,6 +2,7 @@ import {
   BM06_BUDGET,
   BM06_HOST_GRID_OWNER,
   BM06_OUTPUTS,
+  BM06_RADIAL_SAMPLES,
 } from "../../experiments/bm06/definition.ts";
 import {
   BM06_GRID_PROFILES,
@@ -25,6 +26,8 @@ import {
   intervalProbability,
   moments,
   mostLikelyRadius2d,
+  radialPropagator2d,
+  radialPropagator3d,
   rmsDisplacement,
   stokesEinsteinD,
 } from "../../physics/reference/diffusion/distributions.ts";
@@ -244,6 +247,15 @@ export async function evaluateBm06(
             "probabilityDensity",
             Float64Array.from(xs, (x) => scalar(gaussianPropagator(x, p.t, D).result)),
           );
+    const radii = p.t === 0 ? Float64Array.of(0) : Float64Array.from(
+      { length: BM06_RADIAL_SAMPLES },
+      (_, i) => ((4 * i) / (BM06_RADIAL_SAMPLES - 1)) * sigma,
+    );
+    function radialCurve(id: string, owner: typeof radialPropagator2d) {
+      return p.t === 0
+        ? rename(owner(0, 0, D).result, id)
+        : value(id, Float64Array.from(radii, (radius) => scalar(owner(radius, p.t, D).result)));
+    }
     const times = new Float64Array([1, 10, 60]);
     const radial2d = moments(2, D, p.t);
     const radial3d = moments(3, D, p.t);
@@ -255,6 +267,9 @@ export async function evaluateBm06(
       probability,
       value("positionCoordinate1d", xs),
       density,
+      value("radialCoordinate", radii),
+      radialCurve("radialDensity2d", radialPropagator2d),
+      radialCurve("radialDensity3d", radialPropagator3d),
       value("comparisonTimes", times),
       value(
         "comparisonRms",

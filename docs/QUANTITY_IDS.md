@@ -2,7 +2,7 @@
 
 Generated from `content/quantities/*.yaml` by `scripts/generate-quantity-ids.ts`. Do not hand-edit; run `bun scripts/generate-quantity-ids.ts` to regenerate, and `--check` in CI to confirm this file is fresh.
 
-Total: 351 quantities, 45 rejected spellings, 0 reserved spellings.
+Total: 358 quantities, 45 rejected spellings, 0 reserved spellings.
 
 ## Registered quantities
 
@@ -65,6 +65,7 @@ Total: 351 quantities, 45 rejected spellings, 0 reserved spellings.
 | coordinateTimeStationary | Coordinate time (stationary system) | 0,0,1,0,0,0 | stationary-system | scalar | coordinateTime |
 | currentDensityMoving | Current density (moving system) | -2,0,0,0,1,0 | moving-system | vector | currentDensity |
 | currentDensityStationary | Current density (stationary system) | -2,0,0,0,1,0 | stationary-system | vector | currentDensity |
+| declaredRadiusCoverage | Declared radius interval coverage | 0,0,0,0,0,0 | not-applicable | scalar | — |
 | detectorCrossings | Accumulated wave cycles at a detector | 0,0,0,0,0,0 | frame-independent | scalar | — |
 | detectorProperFrequency | Wave frequency on the detector's clock | 0,0,-1,0,0,0 | object-rest | scalar | — |
 | diffusionCoefficient | Diffusion coefficient | 2,0,-1,0,0,0 | not-applicable | scalar | — |
@@ -259,7 +260,11 @@ Total: 351 quantities, 45 rejected spellings, 0 reserved spellings.
 | quantumEnergy | Quantum energy | 2,1,-2,0,0,0 | not-applicable | scalar | meanQuantumEnergy |
 | quantumRate | Incident quantum rate | 0,0,-1,0,0,0 | not-applicable | scalar | — |
 | quotedMassMeasurementError | Quoted error of a measured mass difference | 0,1,0,0,0,0 | not-applicable | scalar | — |
+| radialCoordinate | Distance from the starting point | 1,0,0,0,0,0 | not-applicable | scalar | — |
+| radialDensity2d | Radial probability density in 2D | -1,0,0,0,0,0 | not-applicable | scalar | — |
+| radialDensity3d | Radial probability density in 3D | -1,0,0,0,0,0 | not-applicable | scalar | — |
 | radialDistance2d | Radial distance (two dimensions) | 1,0,0,0,0,0 | not-applicable | scalar | — |
+| radiationConstantScale | Relative radiation constant | 0,0,0,0,0,0 | not-applicable | scalar | — |
 | radiationElectricField | Radiation electric field | 1,1,-3,0,-1,0 | not-applicable | vector | electricForceComponentZ |
 | radiationEnergy | Radiation energy | 2,1,-2,0,0,0 | not-applicable | scalar | — |
 | radiationEntropy | Radiation entropy | 2,1,-2,-1,0,0 | not-applicable | scalar | entropyDifference |
@@ -298,6 +303,7 @@ Total: 351 quantities, 45 rejected spellings, 0 reserved spellings.
 | sourcePeriodCount | Source periods in a stationary-frame counting window | 0,0,0,0,0,0 | stationary-system | scalar | — |
 | sourcePower | Power of the source | 2,1,-3,0,0,0 | not-applicable | scalar | — |
 | spacetimeIntervalSquared | Squared spacetime interval | 2,0,0,0,0,0 | frame-independent | scalar | intervalSquared |
+| specificViscosity | Specific viscosity | 0,0,0,0,0,0 | not-applicable | scalar | — |
 | spectralEntropyDensity | Spectral entropy density | -1,1,-1,-1,0,0 | not-applicable | scalar | — |
 | spectralEntropyDensitySlope | Spectral entropy density slope | 0,0,0,-1,0,0 | not-applicable | scalar | — |
 | speedDeficitFromLight | Speed deficit from light speed: kappa, lambda | 1,0,-1,0,0,0 | not-applicable | scalar | — |
@@ -321,6 +327,7 @@ Total: 351 quantities, 45 rejected spellings, 0 reserved spellings.
 | thresholdFrequency | Threshold frequency | 0,0,-1,0,0,0 | not-applicable | scalar | — |
 | timeIncrement | Time increment | 0,0,1,0,0,0 | not-applicable | scalar | — |
 | timeStep | Time step | 0,0,1,0,0,0 | not-applicable | scalar | — |
+| totalRadiationEnergyDensity | Total radiation energy per unit volume | -1,1,-2,0,0,0 | not-applicable | scalar | — |
 | transformationCoefficientA | Transformation coefficient: a | 0,0,0,0,0,0 | not-applicable | scalar | — |
 | transitionKernel | Transition kernel | -1,0,0,0,0,0 | not-applicable | scalar | — |
 | transverseForceComoving | Transverse force (comoving) | 1,1,-2,0,0,0 | object-rest | vector | — |

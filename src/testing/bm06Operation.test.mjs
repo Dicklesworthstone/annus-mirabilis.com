@@ -216,3 +216,30 @@ test("a real lab result and refusal obey the existing accepted-state store", asy
   assert.equal(store.getSnapshot().accepted, snapshot);
   assert.equal(store.getSnapshot().requested.parameters.steps, 1);
 });
+
+test("radial densities use the accepted diffusivity in both geometries and collapse at zero time", async () => {
+  for (const settings of [{}, {
+    t: 3, copiedDiffusivityInstanceId: "tracer", copiedDiffusivityRunId: "tracer-run",
+    copiedDiffusivitySnapshotVersion: 1, copiedDiffusivityValue: 2e-12,
+  }]) {
+    const result = await run(settings);
+    const radii = numeric(result, "radialCoordinate");
+    const sigma = Math.sqrt(2 * numeric(result, "activeDiffusionCoefficient") * (settings.t ?? defaults.t));
+    const planar = numeric(result, "radialDensity2d");
+    const spatial = numeric(result, "radialDensity3d");
+    assert.equal(planar.length, radii.length);
+    assert.equal(spatial.length, radii.length);
+    close(radii.at(-1), 4 * sigma);
+    for (const [i, radius] of radii.entries()) {
+      const z = radius / sigma;
+      const envelope = Math.exp(-0.5 * z * z) / sigma;
+      close(planar[i], z * envelope);
+      close(spatial[i], Math.sqrt(2 / Math.PI) * z * z * envelope);
+    }
+  }
+  const point = await run({ t: 0 });
+  for (const id of ["radialDensity2d", "radialDensity3d"]) {
+    assert.equal(get(point, id).status, "analytic-limit");
+    assert.deepEqual(get(point, id).representation, { kind: "point-mass", location: 0, mass: 1 });
+  }
+});

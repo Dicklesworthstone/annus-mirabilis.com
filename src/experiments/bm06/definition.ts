@@ -59,6 +59,8 @@ export const BM06_PARAMETER_CLASSES: Readonly<Record<keyof Bm06Parameters, Param
     copiedDiffusivitySnapshotVersion: "input",
     copiedDiffusivityValue: "input",
   });
+/** Radii from zero through four one-coordinate standard deviations, inclusive. */
+export const BM06_RADIAL_SAMPLES = 41;
 export const BM06_BUDGET = Object.freeze({ workUnits: 4_000_000, allocationBytes: 16_000_000 });
 export const BM06_MODEL = Object.freeze({
   id: "bm06-host-preview-v1",
@@ -107,6 +109,9 @@ export const BM06_OUTPUTS: Readonly<Record<string, OutputContract>> = Object.fre
     "value",
     "analytic-limit",
   ]),
+  radialCoordinate: contract("m", "plot-sample-radius", "bm06.evaluate"),
+  radialDensity2d: contract("1/m", "radial-density", "diffusion.radialPropagator2d", ["value", "analytic-limit"]),
+  radialDensity3d: contract("1/m", "radial-density", "diffusion.radialPropagator3d", ["value", "analytic-limit"]),
   comparisonTimes: contract("s", "declared-comparison-times", "bm06.evaluate"),
   comparisonRms: contract("m", "latent-coordinate-rms", "diffusion.rmsDisplacement"),
   gridDensity: contract(
