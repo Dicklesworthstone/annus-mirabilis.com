@@ -8,7 +8,7 @@ isTeachingSequence: true
 modelIdentity:
   modelId: lq-01
   modelVersion: "1"
-  artifactDigest: "host:sha256:1b11d6403c6c639a8800b3b085e6c8af2a836cee6b2ab2061ddf9754f64c9c0e"
+  artifactDigest: "host:sha256:2b4bb394b6cba5cb841b5a81e055a9bea6b03d6016735f0a3c1077684206f299"
 constantSetId: modern-si-2019
 seed: "0"
 streamVersion: 1
