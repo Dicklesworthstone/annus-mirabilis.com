@@ -12,6 +12,7 @@ import {
   encodeAvogadroParameters,
   parseAvogadroDraft,
 } from "../../../experiments/avogadro/definition.ts";
+import { AVOGADRO_READER_CHECKPOINT } from "../../../experiments/avogadro/readerCheckpoint.ts";
 import { createAvogadroSession } from "../../../experiments/avogadro/session.ts";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
@@ -88,6 +89,7 @@ export function AvogadroLab({
   const session = useRetainedSession(
     { experimentId: "avogadro-lab", instanceId: instanceId ?? `avogadro-${id}`, sourceDigest },
     (retainedId) => createAvogadroSession(retainedId),
+    AVOGADRO_READER_CHECKPOINT,
   );
   const view = useInstrumentView(session);
   const [draft, setDraft] = useState(() =>

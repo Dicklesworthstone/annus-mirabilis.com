@@ -17,6 +17,7 @@ import {
   type LightThreadParameters,
   type LightThreadQuantityId,
 } from "../../../experiments/lightThread/definition.ts";
+import { LIGHT_THREAD_READER_CHECKPOINT } from "../../../experiments/lightThread/readerCheckpoint.ts";
 import {
   createLightThreadSession,
   LIGHT_THREAD_OUTPUTS,
@@ -117,6 +118,7 @@ export function LightThreadLab({
   const session = useRetainedSession(
     { experimentId: "light-thread", instanceId: instanceId ?? `light-thread-${id}`, sourceDigest },
     (retainedId) => createLightThreadSession(retainedId),
+    LIGHT_THREAD_READER_CHECKPOINT,
   );
   const view = useInstrumentView(session);
   const [draft, setDraft] = useState(() =>
