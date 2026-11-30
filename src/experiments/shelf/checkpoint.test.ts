@@ -4,10 +4,7 @@ import { withMode1904Guard } from "../../physics/reference/constants.ts";
 import type { LabReference } from "../../reader/stack/stackStore.ts";
 import { checkpointJson } from "../store/instanceCheckpoint.ts";
 import type { Parameters } from "../store/instanceStore.ts";
-import {
-  type ReaderCheckpointArchive,
-  readerCheckpointDigest,
-} from "../store/readerCheckpoint.ts";
+import { type ReaderCheckpointArchive, readerCheckpointDigest } from "../store/readerCheckpoint.ts";
 import { SHELF_IDS, type ShelfId, shelfDefaults } from "./definition.ts";
 import { createShelfSession, evaluateShelf } from "./session.ts";
 import { HISTORICAL_SHELF_CHECKPOINTS } from "./tape.ts";
@@ -98,7 +95,9 @@ describe("verified historical optical shelf retention", () => {
           create,
         ).kind,
       ).toBe("not-restored");
-      expect(binding.restore(reference, identity, "another:desk", create).kind).toBe("not-restored");
+      expect(binding.restore(reference, identity, "another:desk", create).kind).toBe(
+        "not-restored",
+      );
       const archive: ReaderCheckpointArchive = JSON.parse(reference.compactTape);
       for (const tape of [
         { ...archive.tape, mode: `${id}:default` },

@@ -435,7 +435,9 @@ function HistoricalShelfInstance({
           Time units are one wavelength divided by <i>c</i>. A fringe shift is a number of fringes.
         </p>
       )}
-      {instrumentId === "shelf-michelson-morley" && <MichelsonMorleyComparison historical={accepted} />}
+      {instrumentId === "shelf-michelson-morley" && (
+        <MichelsonMorleyComparison historical={accepted} />
+      )}
       {instrumentId === "shelf-fizeau" && (
         <p>
           Time units are metres divided by <i>c</i>. The speed entries are multiples of <i>c</i>. A

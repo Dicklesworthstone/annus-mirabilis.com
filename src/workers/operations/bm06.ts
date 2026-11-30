@@ -38,6 +38,7 @@ import {
   ftcsAnalyticComparison,
   ftcsCellMasses,
 } from "../../physics/reference/diffusion/ftcs.ts";
+import { bm06ProbabilityBins } from "./bm06ProbabilityBins.ts";
 
 export type Bm06Evaluation = Readonly<{
   outputs: readonly ScientificResult[];
@@ -238,6 +239,8 @@ export async function evaluateBm06(
     const sigma = scalar(rms);
     const probability = intervalProbability(p.lower, p.upper, p.t, D).result;
     scalar(probability);
+    const bins = bm06ProbabilityBins(D, p.t, sigma);
+    if (bins.kind !== "accepted") return bins;
     // Fixed standardized sampling makes the curve independent of display size.
     const xs = Float64Array.from({ length: 81 }, (_, i) => (i / 10 - 4) * (sigma || 1e-6));
     const density =
@@ -247,14 +250,20 @@ export async function evaluateBm06(
             "probabilityDensity",
             Float64Array.from(xs, (x) => scalar(gaussianPropagator(x, p.t, D).result)),
           );
-    const radii = p.t === 0 ? Float64Array.of(0) : Float64Array.from(
-      { length: BM06_RADIAL_SAMPLES },
-      (_, i) => ((4 * i) / (BM06_RADIAL_SAMPLES - 1)) * sigma,
-    );
+    const radii =
+      p.t === 0
+        ? Float64Array.of(0)
+        : Float64Array.from(
+            { length: BM06_RADIAL_SAMPLES },
+            (_, i) => ((4 * i) / (BM06_RADIAL_SAMPLES - 1)) * sigma,
+          );
     function radialCurve(id: string, owner: typeof radialPropagator2d) {
       return p.t === 0
         ? rename(owner(0, 0, D).result, id)
-        : value(id, Float64Array.from(radii, (radius) => scalar(owner(radius, p.t, D).result)));
+        : value(
+            id,
+            Float64Array.from(radii, (radius) => scalar(owner(radius, p.t, D).result)),
+          );
     }
     const times = new Float64Array([1, 10, 60]);
     const radial2d = moments(2, D, p.t);
@@ -267,6 +276,10 @@ export async function evaluateBm06(
       probability,
       value("positionCoordinate1d", xs),
       density,
+      ...bins.data.flatMap(({ count, edges, probabilities }) => [
+        value(`binEdges${count}`, edges),
+        value(`binProbabilities${count}`, probabilities),
+      ]),
       value("radialCoordinate", radii),
       radialCurve("radialDensity2d", radialPropagator2d),
       radialCurve("radialDensity3d", radialPropagator3d),

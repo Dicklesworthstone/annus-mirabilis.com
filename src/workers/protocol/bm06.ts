@@ -1,4 +1,9 @@
-import { BM06_BUDGET, BM06_MODEL, BM06_OUTPUTS, BM06_RADIAL_SAMPLES } from "../../experiments/bm06/definition.ts";
+import {
+  BM06_BUDGET,
+  BM06_MODEL,
+  BM06_OUTPUTS,
+  BM06_RADIAL_SAMPLES,
+} from "../../experiments/bm06/definition.ts";
 import { validateBm06Parameters } from "../../experiments/bm06/parameters.ts";
 import {
   decodeOutcome,
@@ -242,24 +247,48 @@ export function decodeLabResponse(
         )
           fail("Output identity or units do not match the registered owner.");
         if (output.status === "value") {
+          const binLayout = /^(binEdges|binProbabilities)(8|16|32)$/.exec(output.quantityId);
           const length = ["positionCoordinate1d", "probabilityDensity"].includes(output.quantityId)
             ? 81
             : ["comparisonTimes", "comparisonRms"].includes(output.quantityId)
               ? 3
-              : ["radialCoordinate", "radialDensity2d", "radialDensity3d"].includes(output.quantityId)
-                ? (token.parameters.t === 0 ? 1 : BM06_RADIAL_SAMPLES)
-              : ["gridDensity", "cellMasses", "cellProbabilities"].includes(output.quantityId)
-                ? token.parameters.n
-                : null;
+              : ["radialCoordinate", "radialDensity2d", "radialDensity3d"].includes(
+                    output.quantityId,
+                  )
+                ? token.parameters.t === 0
+                  ? 1
+                  : BM06_RADIAL_SAMPLES
+                : ["gridDensity", "cellMasses", "cellProbabilities"].includes(output.quantityId)
+                  ? token.parameters.n
+                  : binLayout
+                    ? Number(binLayout[2]) + (binLayout[1] === "binEdges" ? 1 : 0)
+                    : null;
           if (
             length !== null
               ? !(output.value instanceof Float64Array) || output.value.length !== length
               : typeof output.value !== "number"
           )
             fail("Output buffer does not match its declared layout.");
+          if (binLayout?.[1] === "binProbabilities" && output.value instanceof Float64Array) {
+            if (output.value.some((probability) => probability < 0 || probability > 1))
+              fail("A displayed bin probability lies outside zero through one.");
+            const total = output.value.reduce((sum, probability) => sum + probability, 0);
+            if (!(total > 0 && total <= 1 + 1e-12))
+              fail("Displayed bins have an invalid total probability.");
+          }
+          if (
+            binLayout?.[1] === "binEdges" &&
+            output.value instanceof Float64Array &&
+            output.value.some(
+              (edge, index, edges) => index > 0 && edge <= (edges[index - 1] as number),
+            )
+          )
+            fail("Displayed probability-bin boundaries are not strictly increasing.");
         }
         if (
-          ["probabilityDensity", "radialDensity2d", "radialDensity3d"].includes(output.quantityId) &&
+          ["probabilityDensity", "radialDensity2d", "radialDensity3d"].includes(
+            output.quantityId,
+          ) &&
           (output.status === "analytic-limit") !== (token.parameters.t === 0)
         )
           fail("Density representation does not match elapsed time.");

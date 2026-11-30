@@ -50,6 +50,7 @@ import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { BM06_READER_WEAVE } from "../../reader/weave/spreadingPassages.ts";
 import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
+import { DensityProbabilityView } from "./DensityProbabilityView.tsx";
 import { DistributionComparison } from "./DistributionComparison.tsx";
 import type { IntervalDraft } from "./DistributionIntervalSelector.tsx";
 import { DistributionPlot, GridComparison } from "./DistributionPlot.tsx";
@@ -652,20 +653,22 @@ export function BrownianLab({
             </div>
           )}
           <div {...gate.response}>
-            <DistributionPlot
-              snapshot={snapshot}
-              clipId={`plot-${id.replace(/[^a-zA-Z0-9]/g, "")}`}
-              intervalSelection={
-                ready
-                  ? {
-                      draft: { lower: draft.lower, upper: draft.upper },
-                      disabledReason: intervalDisabledReason,
-                      onDraft: editInterval,
-                      onCommit: applyInterval,
-                    }
-                  : undefined
-              }
-            />
+            <DensityProbabilityView snapshot={snapshot}>
+              <DistributionPlot
+                snapshot={snapshot}
+                clipId={`plot-${id.replace(/[^a-zA-Z0-9]/g, "")}`}
+                intervalSelection={
+                  ready
+                    ? {
+                        draft: { lower: draft.lower, upper: draft.upper },
+                        disabledReason: intervalDisabledReason,
+                        onDraft: editInterval,
+                        onCommit: applyInterval,
+                      }
+                    : undefined
+                }
+              />
+            </DensityProbabilityView>
             <DistributionComparison
               key={snapshot.instanceId}
               snapshot={snapshot}
