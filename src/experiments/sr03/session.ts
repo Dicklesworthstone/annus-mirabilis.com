@@ -1,8 +1,14 @@
-import { decodeLabResponse, SR03_PROTOCOL } from "../../workers/protocol/sr03.ts";
-import { createSr03Scheduler, type WorkerChannel } from "../../workers/scheduler/sr03Scheduler.ts";
+import { decodeLabHello, decodeLabResponse, SR03_PROTOCOL } from "../../workers/protocol/sr03.ts";
+import { createAcceptedPublicationReader } from "../../workers/scheduler/acceptedPublication.ts";
+import { createHostScheduler, type WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
+import {
+  createVerifiedWorkerChannel,
+  type PublicationVerifier,
+} from "../../workers/scheduler/verifiedChannel.ts";
 import { createSchedulingPause } from "../lifecycle/schedulingPause.ts";
 import { parseResult } from "../results/codec.ts";
-import { createInstanceStore, type Parameters } from "../store/instanceStore.ts";
+import { executionOutcomeRegistry } from "../results/outcomes.ts";
+import { createInstanceStore, type Parameters, type RequestToken } from "../store/instanceStore.ts";
 import { SR03_OUTPUTS, SR03_PARAMETER_CLASSES, type Sr03Parameters } from "./definition.ts";
 import { validateSr03Parameters } from "./parameters.ts";
 
@@ -55,9 +61,20 @@ export function createSr03Session(
     throw new Error("Invalid prepared laboratory example.");
   }
   const serverSnapshot = store.getSnapshot();
-  let scheduler: ReturnType<typeof createSr03Scheduler> | null = null;
+  let scheduler: ReturnType<typeof createHostScheduler> | null = null;
   const schedulingPause = createSchedulingPause((paused) => scheduler?.setSchedulingPaused(paused));
-  function apply(input: unknown, newRun = false) {
+  const verifiers = new WeakMap<RequestToken, PublicationVerifier>();
+  const publication = createAcceptedPublicationReader(
+    store.getSnapshot,
+    "sr-03",
+    Object.keys(SR03_OUTPUTS),
+  );
+  const ownerProtocol = {
+    version: SR03_PROTOCOL,
+    decodeHello: decodeLabHello,
+    decodeResponse: decodeLabResponse,
+  };
+  function apply(input: unknown, newRun = false, verify?: PublicationVerifier) {
     const validated = validateSr03Parameters(input);
     if (validated.kind !== "accepted") return validated;
     const parameters = validated.data;
@@ -76,23 +93,54 @@ export function createSr03Session(
       else setup[key] = val;
     }
 
+    const superseded = () => ({
+      kind: "outcome" as const,
+      outcome: { outcome: "superseded" as const, ...executionOutcomeRegistry.superseded },
+    });
     let request = Object.keys(measurement).length
       ? store.issue("measurement-change", measurement)
       : null;
-    if (Object.keys(observer).length) request = store.issue("observer-change", observer);
-    if (newRun || Object.keys(setup).length) request = store.issue("setup-change", setup);
+    if (request && store.getSnapshot().requested !== request) return superseded();
+    if (Object.keys(observer).length) {
+      request = store.issue("observer-change", observer);
+      if (store.getSnapshot().requested !== request) return superseded();
+    }
+    if (newRun || Object.keys(setup).length) {
+      request = store.issue("setup-change", setup);
+      if (store.getSnapshot().requested !== request) return superseded();
+    }
     request ??= store.issue("continue");
+    if (store.getSnapshot().requested !== request) return superseded();
 
-    scheduler ??= createSr03Scheduler(store, workerFactory, example.sourceDigest);
+    if (verify) verifiers.set(request, verify);
+    scheduler ??= createHostScheduler(
+      store,
+      () =>
+        createVerifiedWorkerChannel(workerFactory(), ownerProtocol, example.sourceDigest, (token) =>
+          verifiers.get(token),
+        ),
+      example.sourceDigest,
+      {
+        ...ownerProtocol,
+        decodeResponse(message, token, digest) {
+          const response = decodeLabResponse(message, token, digest);
+          if (response.result.kind === "accepted")
+            publication.remember(token, response.result.data);
+          return response;
+        },
+      },
+    );
     scheduler.setSchedulingPaused(schedulingPause.getSchedulingPaused());
     scheduler.request(request);
     return { kind: "accepted" as const, data: request };
   }
   return Object.freeze({
     getSnapshot: store.getSnapshot,
+    acceptedPublication: publication.read,
     getServerSnapshot: () => serverSnapshot,
     subscribe: store.subscribe,
     apply: (input: unknown) => apply(input),
+    applyVerified: (input: unknown, verify: PublicationVerifier) => apply(input, false, verify),
     /** An explicitly new calculation has a fresh run identity even at unchanged settings. */
     startNewRun: (input: unknown) => apply(input, true),
     ...schedulingPause,

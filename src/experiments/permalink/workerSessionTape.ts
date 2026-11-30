@@ -45,6 +45,8 @@ export type WorkerTapeBinding = DraftTapeBinding &
     /** Capture a verified scientific checkpoint without inventing the reader's event history. */
     capture?(session: WorkerTapeSession, accepted: AcceptedSnapshot): Promise<WorkerTapeCapture>;
     scientificReplay?: Readonly<{
+      /** Only opted-in deterministic owners may also replay the recognized older settings formats. */
+      allowLegacySettingsReplay?: boolean;
       validate(tape: TapeV2, states: readonly Readonly<Record<string, unknown>>[]): string | null;
       verify(tape: TapeV2, publication: VerifiablePublication): Promise<string | null>;
     }>;
@@ -358,7 +360,18 @@ export async function restoreWorkerTape(
   let detachPause = () => {};
   try {
     const checked = validateTapeV2(tape);
-    const scientific = binding.scientificReplay;
+    const legacySettings =
+      binding.scientificReplay?.allowLegacySettingsReplay &&
+      binding.environment.streamVersion === "deterministic" &&
+      binding.environment.allocationId === "deterministic" &&
+      checked.streamVersion === "deterministic" &&
+      checked.allocationId === "deterministic" &&
+      checked.seed === "0" &&
+      checked.acceptedCheckpoint.scientificState === undefined &&
+      /^host:(?:[0-9a-f]{8}|[0-9a-f]{16}|fnv1a:[0-9a-f]{8})$/.test(
+        checked.acceptedCheckpoint.digest,
+      );
+    const scientific = legacySettings ? undefined : binding.scientificReplay;
     if (scientific) {
       const plan = scientificReplayPlan(binding, checked);
       if (plan.kind !== "planned") return plan;

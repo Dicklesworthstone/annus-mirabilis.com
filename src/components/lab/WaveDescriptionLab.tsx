@@ -27,9 +27,15 @@ import {
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import type { AcceptedSnapshot } from "../../experiments/store/instanceStore.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { lq01ReaderWeave } from "../../reader/weave/waveDescriptionPassages.ts";
+import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import { AcceptedStatus } from "./AcceptedStatus.tsx";
 import { ExperimentSettings } from "./ExperimentSettings.tsx";
 import { KEPT_RESULT } from "./keptResult.ts";
@@ -57,6 +63,7 @@ export type WaveDescriptionLabProps = Readonly<{
   highlightPaper?: boolean;
   example: PreparedLq01Example;
   title?: string;
+  workerFactory?: (() => WorkerChannel) | undefined;
 }>;
 
 type Mode = Lq01Parameters["mode"];
@@ -141,21 +148,28 @@ export function WaveDescriptionLab({
   highlightPaper = false,
   example,
   title = "Wave description and energy spreading laboratory",
+  workerFactory = createLq01BrowserChannel,
 }: WaveDescriptionLabProps) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createLq01TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "lq-01",
+    instanceId: instanceId ?? `lq01-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "lq-01",
-      instanceId: instanceId ?? `lq01-${id}`,
-      sourceDigest: example.sourceDigest,
-    },
-    (retainedId) => createLq01Session(retainedId, example, createLq01BrowserChannel),
+    retainedIdentity,
+    (retainedId) => createLq01Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const region = useLaboratoryVisibility(session);
-  const workerTape = useMemo(
-    () => createLq01TapeBinding(example, createLq01BrowserChannel),
-    [example],
-  );
   const view = useInstrumentView(session);
   const snapshot =
     view.accepted ??
@@ -197,6 +211,12 @@ export function WaveDescriptionLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // Ordinary settings links fill the form; recorded calculations wait for explicit restoration.
   const tapeLink = useWorkerTapeLink(
@@ -320,6 +340,7 @@ export function WaveDescriptionLab({
         <p className="eyebrow">An executable model</p>
         <h2 id={`${id}-title`}>{title}</h2>
       </header>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <div className="lab-status-row">
         <ExecutionChrome
           state={executionKind}

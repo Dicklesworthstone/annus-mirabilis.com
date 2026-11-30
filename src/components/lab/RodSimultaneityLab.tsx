@@ -22,10 +22,16 @@ import { sr03ReadingsView } from "../../experiments/sr03/readings.ts";
 import { createSr03Session, type PreparedSr03Example } from "../../experiments/sr03/session.ts";
 import { createSr03TapeBinding, createSr03WalkthroughTarget } from "../../experiments/sr03/tape.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import sr03Equations from "../../generated/sr03-equations.json";
 import { SR03_READER_WEAVE } from "../../reader/weave/rodPassages.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
+import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import { AcceptedStatus } from "./AcceptedStatus.tsx";
 import { ExperimentSettings } from "./ExperimentSettings.tsx";
 import { PredictGatePanels, usePredictGate, withPredictions } from "./PredictGate.tsx";
@@ -57,6 +63,7 @@ export type RodSimultaneityLabProps = Readonly<{
   instanceId?: string | undefined;
   restoreFromLocation?: boolean | undefined;
   highlightPaper?: boolean | undefined;
+  workerFactory?: (() => WorkerChannel) | undefined;
 }>;
 
 /** The values table's row names, in the reader's words. */
@@ -115,21 +122,28 @@ export function RodSimultaneityLab({
   instanceId,
   restoreFromLocation = true,
   highlightPaper = false,
+  workerFactory = createSr03BrowserChannel,
 }: RodSimultaneityLabProps) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createSr03TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "sr-03",
+    instanceId: instanceId ?? `sr03-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "sr-03",
-      instanceId: instanceId ?? `sr03-${id}`,
-      sourceDigest: example?.sourceDigest,
-    },
-    (retainedId) => createSr03Session(retainedId, example, createSr03BrowserChannel),
+    retainedIdentity,
+    (retainedId) => createSr03Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const region = useLaboratoryVisibility(session);
-  const workerTape = useMemo(
-    () => createSr03TapeBinding(example, createSr03BrowserChannel),
-    [example],
-  );
   const view = useInstrumentView(session);
   const snapshot =
     view.accepted ??
@@ -177,6 +191,12 @@ export function RodSimultaneityLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // Ordinary settings links fill the form; recorded calculations wait for explicit restoration.
   const tapeLink = useWorkerTapeLink(
@@ -367,6 +387,7 @@ export function RodSimultaneityLab({
           />
         </div>
       </header>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
 
       <noscript>
         <p className="notice">
@@ -759,10 +780,10 @@ export function RodSimultaneityLab({
 
       <div {...gate.response}>
         <p className="fine" data-event-separation-context>
-          These equations compare the same two events in K and k. Calling a spatial separation a
-          rod length also requires readings on the rod's two ends taken at one time in the
-          measuring frame. Spatial equation values use metres; one light-second in the table
-          is 299,792,458 metres.
+          These equations compare the same two events in K and k. Calling a spatial separation a rod
+          length also requires readings on the rod's two ends taken at one time in the measuring
+          frame. Spatial equation values use metres; one light-second in the table is 299,792,458
+          metres.
         </p>
         <LaboratoryEquations
           experimentId="sr-03"
