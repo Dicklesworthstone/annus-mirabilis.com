@@ -70,7 +70,8 @@ export function MisconceptionCallout({
   instrumentName,
 }: {
   misconception: Misconception;
-  detail: 0 | 1 | 2;
+  /** "reader" follows the page controls through the static reading layers. */
+  detail: 0 | 1 | 2 | "reader";
   modernLens: boolean;
   expanded?: boolean;
   interventionStatus: InterventionStatus;
@@ -86,7 +87,11 @@ export function MisconceptionCallout({
   instrumentName?: string | undefined;
 }) {
   const whatIsTrue = parseWhatIsTrue(misconception.whatIsTrue, misconception.id);
-  const { text: whatIsTrueText, margin } = textForDetail(whatIsTrue, detail, modernLens);
+  const { text: whatIsTrueText, margin } = textForDetail(
+    whatIsTrue,
+    detail === "reader" ? 1 : detail,
+    modernLens,
+  );
 
   return (
     <aside
@@ -94,7 +99,7 @@ export function MisconceptionCallout({
       id={`misconception-${misconception.id}`}
       data-misconception-id={misconception.id}
       data-detail={detail}
-      data-lens={modernLens ? "modern" : "printed"}
+      data-lens={detail === "reader" ? undefined : modernLens ? "modern" : "printed"}
     >
       <details open={expanded}>
         <summary>
@@ -126,15 +131,44 @@ export function MisconceptionCallout({
             )}
           </p>
 
-          <p className="misconception-what-is-true" data-section="what-is-true">
-            <InlineMathText text={whatIsTrueText} />
-            {margin && (
-              <span className="misconception-margin" data-margin="r3">
-                {" "}
-                <InlineMathText text={margin} />
-              </span>
-            )}
-          </p>
+          {detail === "reader" ? (
+            <div className="misconception-what-is-true" data-section="what-is-true">
+              {([whatIsTrue.r0, whatIsTrue.r1] as const).map((text, level) => (
+                <p key={level} data-reading={level} hidden={level !== 1}>
+                  <noscript>
+                    <b className="reading-label">
+                      {level === 0 ? "In one breath" : "Full explanation"}
+                    </b>{" "}
+                  </noscript>
+                  <InlineMathText text={text} />
+                </p>
+              ))}
+              <details data-reading="2" className="local-steps reading-version">
+                <summary>Show the reasoning step by step</summary>
+                <p>
+                  <InlineMathText text={whatIsTrue.r2} />
+                </p>
+              </details>
+              {whatIsTrue.r3 && (
+                <details data-reading="3" data-margin="r3">
+                  <summary>Modern qualifications</summary>
+                  <p>
+                    <InlineMathText text={whatIsTrue.r3} />
+                  </p>
+                </details>
+              )}
+            </div>
+          ) : (
+            <p className="misconception-what-is-true" data-section="what-is-true">
+              <InlineMathText text={whatIsTrueText} />
+              {margin && (
+                <span className="misconception-margin" data-margin="r3">
+                  {" "}
+                  <InlineMathText text={margin} />
+                </span>
+              )}
+            </p>
+          )}
 
           {misconception.instrumentIds &&
             misconception.instrumentIds.length > 0 &&

@@ -138,6 +138,23 @@ describe("the sections on the page", () => {
     expect(html).toContain('data-review-state="draft"');
   });
 
+  test("the paper ledger connects each authored correction to the reader's Detail and lens controls", () => {
+    const { document } = new Window();
+    document.body.innerHTML = html;
+    const records = loadPaperMargins("demo-paper", root("ok")).misconceptions;
+    for (const record of records) {
+      const correction = document.querySelector(
+        `#misconception-${record.id} [data-section="what-is-true"]`,
+      );
+      expect(correction).not.toBeNull();
+      expect(correction?.querySelector('[data-reading="0"][hidden]')).not.toBeNull();
+      expect(correction?.querySelector('[data-reading="1"]:not([hidden])')).not.toBeNull();
+      expect(correction?.querySelector('details[data-reading="2"] p')?.textContent).toBeTruthy();
+      const margin = correction?.querySelector('details[data-reading="3"] p');
+      expect(Boolean(margin)).toBe(Boolean((record.whatIsTrue as { r3?: string }).r3));
+    }
+  });
+
   test("a note shows its source as a link, with the locator the note gives", () => {
     expect(html).toContain('<a href="https://doi.org/10.1002/andp.19053231314">');
     expect(html).toContain("p. 641");

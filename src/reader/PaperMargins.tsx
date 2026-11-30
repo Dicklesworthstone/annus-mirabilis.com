@@ -8,8 +8,7 @@
  * carries the gate's "not-yet-reviewed" verdict as data, because no review record covers any entry
  * yet, and shows no words about it; the build gate that would refuse an
  * unreviewed entry (misconceptions/interventionGate.ts) belongs to the callout bead and is not
- * wired here. The callout shows the Full-explanation reading; following the reader's Detail
- * setting is the callout bead's too.
+ * wired here. The callouts use the page’s static Detail readings and modern-lens disclosures.
  */
 import { citationTitleClose } from "../content/citationTitle.ts";
 import type { CitationRole } from "../content/schemas/reading.ts";
@@ -281,7 +280,7 @@ export function PaperMargins({
               <MisconceptionCallout
                 key={m.id}
                 misconception={m}
-                detail={1}
+                detail="reader"
                 modernLens={false}
                 interventionStatus={{ state: "not-yet-reviewed" }}
                 instrumentHref={settingsHref ?? (instrument ? `/lab/${instrument}/` : undefined)}
