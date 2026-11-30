@@ -111,6 +111,18 @@ try {
         await sourceLink.click();
         assert.ok(await page.locator('[id="' + sourceTarget + '"]').isVisible());
       });
+      await check(`${lane}: open the word gloss and return to its German source`, async () => {
+        const glosses = page.locator("details[data-gloss-for]");
+        assert.ok(chapter.sources.glossedPassages > 0);
+        assert.equal(await glosses.count(), chapter.sources.glossedPassages);
+        const first = glosses.first();
+        await first.locator("summary").click();
+        assert.ok(await first.locator("dt[lang=de]").first().isVisible());
+        assert.ok(await first.locator("dd").first().isVisible());
+        const target = await first.getAttribute("data-gloss-for");
+        await first.getByRole("link", { name: "Read the German passage" }).click();
+        assert.equal(new URL(page.url()).hash, "#" + target);
+      });
       await check(`${lane}: no page-wide overflow at 320 pixels`, async () => {
         assert.equal(
           await page.evaluate(

@@ -78,6 +78,8 @@ export function parseOfflineManifest(value: unknown): OfflineManifest {
         !source || !manifest.sourceInputs?.papers.includes(entry.paper) ||
         !Number.isSafeInteger(source.germanBlocks) || source.germanBlocks < 1 ||
         !Number.isSafeInteger(source.englishUnits) || source.englishUnits < 0 ||
+        (source.glossedPassages !== undefined &&
+          (!Number.isSafeInteger(source.glossedPassages) || source.glossedPassages < 0)) ||
         typeof source.revision !== "string" || !HASH.test(source.revision) ||
         (source.englishUnits > 0
           ? typeof source.translationRevision !== "string" || !HASH.test(source.translationRevision)

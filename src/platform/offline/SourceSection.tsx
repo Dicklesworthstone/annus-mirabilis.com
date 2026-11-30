@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ResultCardRecord } from "../../content/results/resultCards.ts";
 import type { BilingualEdition } from "../../reader/faces/bilingualLoader.ts";
 import { excerptTranslator } from "../../reader/faces/results/translatedExcerpts.ts";
+import { PassageGlosses } from "./PassageGlosses.tsx";
 import type { OfflineResultCard } from "./resultCards.ts";
 import { resolveLayerRights } from "../../content/exports/rights.ts";
 import type { SourceBlock as SourceRecord } from "../../content/schemas/source.ts";
@@ -27,6 +28,7 @@ import {
 export type OfflineSourceCoverage = Readonly<{
   germanBlocks: number;
   englishUnits: number;
+  glossedPassages?: number;
   revision: string;
   translationRevision: string | null;
 }>;
@@ -45,6 +47,7 @@ export function renderOfflineSources(
   aliases: Readonly<Record<string, string>>,
 ): OfflineSourceAttachment {
   const { paper, section, blocks, units, alignment } = selection;
+  const glosses = new Map(selection.glossUnits.map((unit) => [unit.sentenceId, unit]));
   const german = withoutClaimedDisplays(blocks).filter((block) => block.kind !== "footnote");
   const footnotes = blocks.filter((block) => block.kind === "footnote");
   const sourceIds = new Set(blocks.flatMap(offlineSourceIds));
@@ -60,7 +63,7 @@ export function renderOfflineSources(
   const aliasAnchors = (block: SourceRecord) => (
     <SourceAliasAnchors aliases={aliases} targets={offlineSourceIds(block)} />
   );
-  const rights = resolveLayerRights({ germanText: blocks.length > 0, translation: units.length > 0 });
+  const rights = resolveLayerRights({ germanText: blocks.length > 0, translation: units.length > 0, explanatoryProse: glosses.size > 0 });
   const raw = renderToStaticMarkup(
     <section className="offline-source" id={"offline-sources-" + section} aria-label="Source text carried with this chapter">
       <h2>Read the source beside the explanation</h2>
@@ -68,6 +71,7 @@ export function renderOfflineSources(
         The available German source{units.length > 0 ? " and English translation" : ""} for this
         section {units.length > 0 ? "are" : "is"} carried below, including footnotes and passages from elsewhere in the paper cited by a result. Passage links work within this file. Links marked online need a connection.
       </p>
+      {glosses.size > 0 && <p>Open “Word and phrase meanings” beneath a German passage to see its vocabulary and grammar notes.</p>}
       <nav aria-label="Texts in this file">
         <a href={"#explanation-" + section}>Return to the explanation</a>{" · "}
         <a href={"#offline-german-" + section}>German source</a>
@@ -80,6 +84,7 @@ export function renderOfflineSources(
             <Fragment key={block.id}>
               {aliasAnchors(block)}
               <SourceBlock block={block} paperSlug={paper} />
+              <PassageGlosses block={block} bySentence={glosses} />
               {translation(block)}
             </Fragment>
           ))}
@@ -87,7 +92,7 @@ export function renderOfflineSources(
             footnotes={footnotes}
             anchored
             heading="Fußnoten"
-            after={(block) => <>{aliasAnchors(block)}{translation(block)}</>}
+            after={(block) => <>{aliasAnchors(block)}<PassageGlosses block={block} bySentence={glosses} />{translation(block)}</>}
           />
         </div>
       </details>
@@ -111,6 +116,7 @@ export function renderOfflineSources(
       <details className="offline-source-rights">
         <summary>Source and translation rights</summary>
         {rights.germanText && <p>{rights.germanText.statement}</p>}
+        {rights.explanatoryProse && <p>{rights.explanatoryProse.statement}</p>}
         {rights.translation && <p>{rights.translation.statement}</p>}
         <p>The repository and mathematics licenses are reproduced below. No facsimile scans or witness translations are embedded.</p>
       </details>
@@ -132,6 +138,7 @@ export function renderOfflineSources(
     coverage: Object.freeze({
       germanBlocks: blocks.length,
       englishUnits: units.length,
+      glossedPassages: glosses.size,
       revision: digest({ selection, aliases, rights }),
       translationRevision,
     }),

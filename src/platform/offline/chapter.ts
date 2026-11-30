@@ -195,6 +195,8 @@ export function packageOfflineChapter(
       sources.coverage.germanBlocks < 1 ||
       !Number.isSafeInteger(sources.coverage.englishUnits) ||
       sources.coverage.englishUnits < 0 ||
+      (sources.coverage.glossedPassages !== undefined &&
+        (!Number.isSafeInteger(sources.coverage.glossedPassages) || sources.coverage.glossedPassages < 0)) ||
       !/^[a-f0-9]{64}$/u.test(sources.coverage.revision) ||
       (sources.coverage.englishUnits > 0
         ? !/^[a-f0-9]{64}$/u.test(sources.coverage.translationRevision ?? "")
@@ -459,6 +461,12 @@ pre,.revision { white-space: pre-wrap; overflow-wrap: anywhere; word-break: brea
 .offline-source .show-aligned-action { margin-inline-start: .35rem; }
 .offline-source .page-turn-number::after { content: "[" attr(data-page) "]"; font-size: .75rem; }
 .offline-source .page-turn-rule { border-inline-start: 1px solid #888; margin-inline: .2rem; }
+.offline-source .offline-gloss { margin: .5rem 0; }
+.offline-gloss dl { display: flex; flex-wrap: wrap; gap: .7rem 1.25rem; }
+.offline-gloss dl div { max-width: 24em; overflow-wrap: anywhere; }
+.offline-gloss dt { font-weight: bold; }
+.offline-gloss dd { margin: 0; }
+.offline-gloss small { display: block; }
 .offline-source :target { background: #f7ebbf; outline: 2px solid #a98545; outline-offset: .15rem; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; } td,th { border: 1px solid #aaa; padding: .35rem; text-align: left; }
 dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .3rem 1rem; } dd { margin: 0; }

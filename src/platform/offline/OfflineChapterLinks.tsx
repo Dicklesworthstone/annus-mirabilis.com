@@ -80,6 +80,7 @@ export async function OfflineChapterLinks({
                   ? " · German and English included"
                   : " · German included"
                 : " · explanation only"}
+              {Boolean(entry.sources?.glossedPassages) && " · word and phrase meanings included"}
             </span>
           </li>
         ))}

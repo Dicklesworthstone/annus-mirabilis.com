@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseYaml } from "../../content/provenance/yaml.ts";
 import {
+  type GlossUnit,
   plainText,
   type SourceBlock,
   spanTextDigest,
@@ -20,7 +21,7 @@ import {
   selectOfflineSources,
 } from "./sourceProjection.ts";
 
-function records<T extends { id: string }>(directory: string): T[] {
+function records<T>(directory: string): T[] {
   return readdirSync(directory)
     .filter((name) => /\.(?:json|ya?ml)$/u.test(name))
     .sort()
@@ -49,6 +50,7 @@ function edition(paper: string): BilingualEdition {
     paper: { slug: paper } as BilingualEdition["paper"],
     blocks,
     units,
+    glossUnits: records<GlossUnit>("content/gloss-units/" + paper),
     alignment: parseYaml(
       readFileSync("content/alignments/" + paper + ".yaml", "utf8"),
     ) as BilingualEdition["alignment"],
@@ -67,11 +69,16 @@ test("every source section keeps its canonical addresses, equations and footnote
         loadSourceAliases(process.cwd(), paper, addresses),
       );
       const ids = offlineMarkupIds(sources.html);
+      for (const gloss of selection.glossUnits) {
+        expect(sources.html).toContain('data-gloss-for="' + gloss.sentenceId + '"');
+        expect(ids.has(gloss.sentenceId)).toBe(true);
+      }
+      expect(sources.coverage.glossedPassages).toBe(selection.glossUnits.length);
       for (const id of addresses) expect(ids.has(id)).toBe(true);
       for (const unit of selection.units) expect(ids.has("en-" + unit.id)).toBe(true);
-      for (const match of sources.html.matchAll(/\\shref="#([^"]+)"/gu))
+      for (const match of sources.html.matchAll(/\shref="#([^"]+)"/gu))
         expect(ids.has(match[1]!) || match[1] === "explanation-" + section).toBe(true);
-      expect(sources.html).not.toMatch(/<(?:button|script|img|link|input|select)\\b/u);
+      expect(sources.html).not.toMatch(/<(?:button|script|img|link|input|select)\b/u);
       expect(sources.html).not.toContain("data-source-draft-notice");
       sections++;
     }
@@ -183,4 +190,17 @@ test("packaging refuses coverage that names a different translation (chapter.ts:
   }
   expect(failure).toBeInstanceOf(OfflineSourceError);
   expect((failure as OfflineSourceError).code).toBe("offline-source-coverage");
+});
+
+
+test("source vocabulary preserves discontinuous phrases and rejects a gloss of an earlier sentence", () => {
+  const original = edition("mass-energy");
+  const gloss = original.glossUnits!.find(unit => unit.sentenceId === "s0-p7-s12")!;
+  const selection = selectOfflineSources(original, "s0", "scaffold")!;
+  const { html } = renderOfflineSources(selection, {});
+  expect(html).toContain('<dt lang="de">hängt … ab</dt><dd>depends');
+  expect(html).toContain("abhängen, split:");
+  expect(() => selectOfflineSources({
+    ...original, glossUnits: [{ ...gloss, sourceTextDigest: "0".repeat(64) }],
+  }, "s0", "scaffold")).toThrow("Ambiguous or stale gloss");
 });

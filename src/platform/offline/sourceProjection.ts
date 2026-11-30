@@ -1,4 +1,5 @@
-import type { Inline, SourceBlock, TranslationUnit } from "../../content/schemas/source.ts";
+import type { GlossUnit, Inline, SourceBlock, TranslationUnit } from "../../content/schemas/source.ts";
+import { spanTextDigest } from "../../content/schemas/spans.ts";
 import type { BilingualEdition } from "../../reader/faces/bilingualLoader.ts";
 import { sectionOfSourceId, unitSection } from "../../reader/faces/unitSections.ts";
 import type { OfflineProfile } from "./server.ts";
@@ -19,6 +20,7 @@ export type OfflineSourceSelection = Readonly<{
   section: string;
   blocks: readonly SourceBlock[];
   units: readonly TranslationUnit[];
+  glossUnits: readonly GlossUnit[];
   alignment: BilingualEdition["alignment"];
 }>;
 
@@ -145,11 +147,26 @@ export function selectOfflineSources(
       for (const note of footnotes(unit.inlines)) includeReference(note, "footnote");
     }
   }
+  const glossUnits: GlossUnit[] = [];
+  const glossed = new Set<string>();
+  for (const gloss of edition.glossUnits ?? []) {
+    const block = byAddress.get(gloss.sentenceId);
+    if (!block || !selectedBlocks.has(block.id)) continue;
+    const sentence = block.sentenceSpans.find(({ id }) => id === gloss.sentenceId);
+    const text = block.kind === "paragraph"
+      ? sentence && block.diplomaticText.slice(sentence.span.start, sentence.span.end)
+      : block.id === gloss.sentenceId ? block.diplomaticText : undefined;
+    if (text === undefined || glossed.has(gloss.sentenceId) || spanTextDigest(text) !== gloss.sourceTextDigest)
+      throw new OfflineSourceError("offline-source-gloss", "Ambiguous or stale gloss for " + gloss.sentenceId);
+    glossed.add(gloss.sentenceId);
+    glossUnits.push(gloss);
+  }
   return Object.freeze({
     paper,
     section,
     blocks: Object.freeze(edition.blocks.filter((block) => selectedBlocks.has(block.id))),
     units: Object.freeze(edition.units.filter((unit) => selectedUnits.has(unit.id))),
+    glossUnits: Object.freeze(glossUnits),
     alignment: edition.alignment,
   });
 }

@@ -31,6 +31,17 @@ test("source-only edits, new files and aliases change the pinned input even when
   assert.notEqual((await offlineSourceInputs(root, ["brownian-motion"])).sha256, changed.sha256);
 });
 
+test("editing a word gloss invalidates the offline chapter input digest", async () => {
+  const root = await fixture();
+  await mkdir(resolve(root, "content/gloss-units/brownian-motion"), { recursive: true });
+  const file = resolve(root, "content/gloss-units/brownian-motion/s4-p1-s1.yaml");
+  await writeFile(file, "revision: 1");
+  const before = await offlineSourceInputs(root, ["brownian-motion"]);
+  await writeFile(file, "revision: 2");
+  const after = await offlineSourceInputs(root, ["brownian-motion"]);
+  assert.throws(() => assertOfflineSourceInputs(before, after), { code: "offline-source-stale" });
+});
+
 test("changing a result card invalidates a saved chapter even with the same German source", async () => {
   const root = await fixture();
   await mkdir(resolve(root, "content/results"), { recursive: true });
