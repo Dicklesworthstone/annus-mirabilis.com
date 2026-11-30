@@ -1,4 +1,9 @@
 import type { AcceptedSnapshot } from "../../experiments/store/instanceStore.ts";
+import {
+  DistributionIntervalHelp,
+  type DistributionIntervalSelection,
+  DistributionIntervalSelector,
+} from "./DistributionIntervalSelector.tsx";
 import { array, display, fixed, identity, readablePowers, result } from "./presentation.ts";
 
 /** A share of the peak at one decimal, or two significant figures below one percent, so the far
@@ -18,9 +23,11 @@ function shareOfPeak(percent: number): string {
 export function DistributionPlot({
   snapshot,
   clipId,
+  intervalSelection,
 }: {
   snapshot: AcceptedSnapshot;
   clipId: string;
+  intervalSelection?: DistributionIntervalSelection | undefined;
 }) {
   const x = array(snapshot, "positionCoordinate1d");
   const density = result(snapshot, "probabilityDensity");
@@ -74,10 +81,17 @@ export function DistributionPlot({
   }
   return (
     <>
+      {intervalSelection && (
+        <DistributionIntervalHelp
+          selection={intervalSelection}
+          accepted={{ lower, upper }}
+          helpId={`${clipId}-interval-help`}
+        />
+      )}
       <figure className="plot" {...identity(snapshot)} data-result-status={density.status}>
         <svg
           viewBox="0 0 300 270"
-          role="img"
+          role={intervalSelection ? "group" : "img"}
           aria-labelledby={`${clipId}-title ${clipId}-description`}
         >
           <title id={`${clipId}-title`}>Displacement probability density</title>
@@ -142,6 +156,16 @@ export function DistributionPlot({
           <text x="158" y="259" textAnchor="middle">
             Signed displacement (μm)
           </text>
+          {intervalSelection && (
+            <DistributionIntervalSelector
+              key={snapshot.instanceId}
+              selection={intervalSelection}
+              accepted={{ lower, upper }}
+              acceptedVersion={snapshot.snapshotVersion}
+              domain={[left, right]}
+              helpId={`${clipId}-interval-help`}
+            />
+          )}
         </svg>
         <figcaption>
           {density.status === "analytic-limit"

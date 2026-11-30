@@ -51,6 +51,7 @@ import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { BM06_READER_WEAVE } from "../../reader/weave/spreadingPassages.ts";
 import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import { DistributionComparison } from "./DistributionComparison.tsx";
+import type { IntervalDraft } from "./DistributionIntervalSelector.tsx";
 import { DistributionPlot, GridComparison } from "./DistributionPlot.tsx";
 import { ExperimentSettings } from "./ExperimentSettings.tsx";
 import { gridRefusalSentences } from "./gridRefusalWords.ts";
@@ -58,8 +59,8 @@ import { KEPT_RESULT } from "./keptResult.ts";
 import { LabMargin } from "./LabMargin.tsx";
 import { PredictGatePanels, usePredictGate, withPredictions } from "./PredictGate.tsx";
 import { PredictOverlay } from "./PredictOverlay.tsx";
-import { RadialDensityComparison } from "./RadialDensityComparison.tsx";
 import { array, display, identity, scalar } from "./presentation.ts";
+import { RadialDensityComparison } from "./RadialDensityComparison.tsx";
 import { ShowTheCode } from "./ShowTheCode.tsx";
 import { withScripts } from "./subscripts.tsx";
 
@@ -270,6 +271,37 @@ export function BrownianLab({
       copiedDiffusivitySnapshotVersion: 0,
       copiedDiffusivityValue: 0,
     });
+  }
+  const acceptedDraft = toDraft(p);
+  const otherSettingsEdited = Object.keys(draft).some((name) => {
+    const key = name as keyof typeof draft;
+    return !INTERVAL_KEYS.has(key) && draft[key] !== acceptedDraft[key];
+  });
+  const intervalDisabledReason = view.pending
+    ? "Wait for the requested calculation before selecting another interval."
+    : otherSettingsEdited
+      ? "Apply the other edited settings before choosing an interval on this accepted distribution."
+      : undefined;
+  function editInterval(interval: IntervalDraft) {
+    const next = { ...draft, ...interval };
+    setDraft(next);
+    setDirty(
+      Object.keys(next).some(
+        (key) =>
+          next[key as keyof typeof next] !== acceptedDraft[key as keyof typeof acceptedDraft],
+      ),
+    );
+  }
+  function applyInterval(interval: IntervalDraft) {
+    if (intervalDisabledReason) return;
+    editInterval(interval);
+    try {
+      // The unchanged setup leaves this as a measurement action: the existing worker re-reads
+      // its field instead of running the numerical grid again.
+      apply(fromDraft({ ...draft, ...interval }));
+    } catch (error) {
+      setFailure(failureFromThrown(error, "Check the interval endpoints."));
+    }
   }
   const probability = scalar(snapshot, "intervalProbability");
   const rms = scalar(snapshot, "rmsDisplacement1d");
@@ -623,6 +655,16 @@ export function BrownianLab({
             <DistributionPlot
               snapshot={snapshot}
               clipId={`plot-${id.replace(/[^a-zA-Z0-9]/g, "")}`}
+              intervalSelection={
+                ready
+                  ? {
+                      draft: { lower: draft.lower, upper: draft.upper },
+                      disabledReason: intervalDisabledReason,
+                      onDraft: editInterval,
+                      onCommit: applyInterval,
+                    }
+                  : undefined
+              }
             />
             <DistributionComparison
               key={snapshot.instanceId}

@@ -1,0 +1,47 @@
+.distribution-interval-tools {
+  margin-block: 1rem;
+}
+
+.distribution-interval-handle {
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.distribution-interval-handle[aria-disabled="true"] {
+  cursor: default;
+}
+
+.distribution-interval-target {
+  fill: transparent;
+}
+
+.distribution-interval-knob {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.distribution-interval-draft {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  pointer-events: none;
+}
+
+.distribution-interval-handle:focus .distribution-interval-knob {
+  stroke: var(--focus-ring);
+  stroke-width: 4;
+}
+
+.distribution-interval-handle text {
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+@media print {
+  .distribution-interval-selector,
+  .distribution-interval-tools {
+    display: none;
+  }
+}
