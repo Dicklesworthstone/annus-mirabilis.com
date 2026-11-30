@@ -75,7 +75,7 @@ steps:
     kind: instrument
     instrument: me-02
     promptId: me-02-predict-toward-low-speed
-    tape: toward-low-speed
+    tape: me-02-toward-low-speed-2026-11-29
     minutes: 2
     purpose: "The traveler sees the body moving. After the flashes, at the same speed, the body carries less energy of motion. Predict what that drop looks like at slow speeds."
     tourPrediction:

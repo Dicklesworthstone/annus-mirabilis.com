@@ -175,7 +175,7 @@ export function massEnergyTourSpec(
     if (
       step.promptId !== "me-02-predict-toward-low-speed" ||
       step.reveal.kind !== "tape" ||
-      step.reveal.id !== "toward-low-speed" ||
+      step.reveal.id !== "me-02-toward-low-speed-2026-11-29" ||
       !tape ||
       tape.experimentId !== "me-02" ||
       tape.mode !== ME02_TAPE.environment.mode ||

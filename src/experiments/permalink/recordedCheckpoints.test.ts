@@ -46,6 +46,7 @@ const LIVE_BINDINGS: Readonly<Record<string, string>> = {
   "lq-07": "lq07",
   "lq-09": "lq09",
   "me-01": "me01",
+  "me-02": "me02",
 };
 
 const records = readdirSync(TAPES)
@@ -96,13 +97,14 @@ describe("every recorded checkpoint digest is one a replay reaches", () => {
   test("the population is not empty, and says which records it cannot judge", () => {
     expect(records.length).toBeGreaterThan(0);
     expect(live.length).toBeGreaterThan(0);
-    // Named, not silently dropped: these laboratories have no live session to replay into.
+    // These records require a different runner, including the worker-backed LQ-01 experiments.
     expect(formOnly.map(({ record }) => record.experimentId).sort()).toEqual([
       "bm-01",
       "bm-05",
       "bm-07",
       "bm-08",
-      "me-02",
+      "lq-01",
+      "lq-01",
       "me-03",
       "me-03",
       "sr-02",

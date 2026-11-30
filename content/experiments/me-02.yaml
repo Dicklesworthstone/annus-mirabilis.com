@@ -210,6 +210,8 @@ tapeModel:
   modelId: mass-energy-coefficient-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: me-02-toward-low-speed-2026-11-29
+    title: Approaching the low-speed limit
   - tapeId: toward-low-speed
     title: toward low speed
 presets:

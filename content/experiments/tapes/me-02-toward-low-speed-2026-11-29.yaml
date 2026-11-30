@@ -1,0 +1,106 @@
+tapeVersion: 2
+tapeId: me-02-toward-low-speed-2026-11-29
+experimentId: me-02
+mode: "me-02:default"
+title: Approaching the low-speed limit
+description: Teaching tape that walks the observer speed toward zero so the proxy can stabilize.
+isTeachingSequence: true
+modelIdentity:
+  modelId: mass-energy-coefficient-host
+  modelVersion: "1"
+  artifactDigest: "host:sha256:0b575c5c45546f95179c464dbcbc1ad958c98764a9f3f39574685e4afd88d8de"
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  beta: 0.6
+  emittedEnergy: 1
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: observer-change
+    commandId: speed-0.1
+    parameterId: beta
+    value: 0.1
+  - kind: control
+    actionIndex: 2
+    commandClass: observer-change
+    commandId: speed-0.01
+    parameterId: beta
+    value: 0.01
+  - kind: control
+    actionIndex: 3
+    commandClass: observer-change
+    commandId: speed-zero
+    parameterId: beta
+    value: 0
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:cfe9aad577a64331"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: At sixty percent of light speed
+    teachingNote: The finite-speed mass estimate exceeds the limiting mass change by nearly two fifths.
+    expectedDisplayValues:
+      - label: Fractional excess over the limiting mass decrease
+        outputId: proxyExcessOverLimit
+        value: 0.38888888888888884
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:29090c6b609553eb"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: At ten percent of light speed
+    teachingNote: The estimate is now less than one percent above the limiting value.
+    expectedDisplayValues:
+      - label: Fractional excess over the limiting mass decrease
+        outputId: proxyExcessOverLimit
+        value: 0.007563051842415236
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:04ff18fe17d16b26"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: At one percent of light speed
+    teachingNote: A further decrease in speed brings the estimate closer to one.
+    expectedDisplayValues:
+      - label: Fractional excess over the limiting mass decrease
+        outputId: proxyExcessOverLimit
+        value: 0.00007500625054701615
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:f6c04239a7dad8f6"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: At rest
+    teachingNote: At zero speed the finite-speed quotient is undefined. The model gives a signed mass change of minus one in these units.
+    expectedDisplayValues:
+      - label: Lorentz factor minus one at rest
+        outputId: naiveGammaMinusOne
+        value: 0
+        unit: "1"
+        constantSetId: modern-si-2019

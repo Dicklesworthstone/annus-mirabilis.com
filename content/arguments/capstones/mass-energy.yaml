@@ -93,7 +93,7 @@ presets:
     tapeId: the-two-pulses
     purpose: "Watch the two pulse energies change with the emission angle while their sum stays where it is."
   - instrumentId: me-02
-    tapeId: toward-low-speed
+    tapeId: me-02-toward-low-speed-2026-11-29
     purpose: "Follow the exact difference beside its low-speed proxy as the speed falls."
 
 explanationPrompt: "Explain to someone else why a body that gives off light loses mass, which subtraction removes what cannot be measured, and why the finite-speed quotient is not the exact mass loss."

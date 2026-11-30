@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { strictParse } from "../../content/schemas/strictParse.ts";
-import { withinTolerance } from "../../units/tolerance.ts";
+import { compareBitwise, withinTolerance } from "../../units/tolerance.ts";
 import { type ControlTapeV2, validateControlTape } from "../tapes/schema.ts";
 import { createSessionReplayRunner, type LabTapeBinding } from "./sessionTape.ts";
 
@@ -29,7 +29,7 @@ import { createSessionReplayRunner, type LabTapeBinding } from "./sessionTape.ts
  * 1.9e-22 to 5.2e11: an absolute floor large enough to matter at the top would pass anything at the
  * bottom, which is the trap AGENTS.md names as "an absolute tolerance alone is unsuitable across
  * orders of magnitude". `withinTolerance` refuses a relative-only spec at a reference of zero, so a
- * future recorded zero fails loudly here rather than passing silently.
+ * recorded zero uses the exact comparison instead.
  *
  * A VALUE THE INSTRUMENT DOES NOT PRODUCE IS NOT A FAILURE OF THE TAPE. Some labels are a
  * laboratory's own quantity names and some are reader labels with a qualifier ("W (locked)"). An
@@ -45,7 +45,7 @@ const TAPES = join(ROOT, "content/experiments/tapes");
  * evaluator whose numbers the laboratory shows a reader. A form-only laboratory cannot be replayed
  * into at all, so its records are named as out of reach rather than skipped silently.
  */
-const LIVE = ["lq-05", "lq-06", "lq-07", "lq-09", "me-01"] as const;
+const LIVE = ["lq-05", "lq-06", "lq-07", "lq-09", "me-01", "me-02"] as const;
 
 type Produced = Readonly<{
   unit: string;
@@ -67,7 +67,9 @@ async function instrumentOf(lab: string): Promise<
   ) as LabTapeBinding | undefined;
   if (!binding) throw new Error(`${lab} has no live tape binding`);
   const session = (await import(`../${dir}/session.ts`)) as Record<string, unknown>;
-  const evaluate = Object.entries(session).find(([name]) => /^evaluate/u.test(name))?.[1] as
+  const evaluate = (lab === "me-02"
+    ? session.snapshotOutputs
+    : Object.entries(session).find(([name]) => /^evaluate/u.test(name))?.[1]) as
     | ((parameters: object) => unknown)
     | undefined;
   if (!evaluate) throw new Error(`${lab} has no evaluator`);
@@ -121,15 +123,16 @@ describe("recorded display values against the instrument that produces them", ()
   test("the population, and what it cannot reach", () => {
     expect(records.length).toBeGreaterThan(0);
     expect(inReach.length).toBeGreaterThan(0);
-    // Named rather than dropped: a form-only laboratory starts nothing, so no replay reaches a state
-    // to evaluate, and a record that does not convert cannot be replayed at all.
+    // This suite uses synchronous host sessions. Worker-backed tapes have separate replay tests.
     expect(outOfReach.map(({ record }) => record.tapeId).sort()).toEqual([
       "camera-bias",
+      "coin-to-bell",
       "einstein-0-8-micron",
+      "one-source-larger-spheres",
       "perrins-count",
       "the-1906-box",
       "the-boost-to-0.6c",
-      "toward-low-speed",
+      "waves-in-and-out-of-step",
       "where-the-energy-went",
     ]);
   });
@@ -164,7 +167,7 @@ describe("recorded display values against the instrument that produces them", ()
         for (const value of expected) {
           recorded += 1;
           const where = `${record.tapeId} @${checkpoint.actionIndex} "${value.label}"`;
-          const match = produced.get(value.label);
+          const match = produced.get(value.outputId ?? value.label);
           if (!match) {
             unmatched.push(`${where}: the laboratory computes no quantity by that name`);
             continue;
@@ -178,6 +181,12 @@ describe("recorded display values against the instrument that produces them", ()
             continue;
           }
           compared += 1;
+          if (value.value === 0) {
+            const exact = compareBitwise(match.value, value.value);
+            if (exact.ok) agreed += 1;
+            else disagreed.push(`${where}: ${exact.detail}`);
+            continue;
+          }
           const verdict = withinTolerance(match.value, value.value, TOLERANCE);
           // The verdict's boolean is `ok` and its reason is `kind`; reading a field this type does
           // not have made thirteen identical numbers report as disagreements on the first run.
@@ -203,7 +212,8 @@ describe("recorded display values against the instrument that produces them", ()
     expect(recorded).toBeGreaterThan(0);
     // Measured after the run, not guessed before it: the floor is what this corpus actually reaches,
     // so a record that stops being comparable shows up here rather than thinning the check quietly.
-    expect(compared).toBeGreaterThanOrEqual(10);
+    expect(unmatched.some((line) => line.startsWith("me-02-toward-low-speed-2026-11-29 "))).toBe(false);
+    expect(compared).toBeGreaterThanOrEqual(14);
     expect(disagreed).toEqual([]);
     expect(agreed).toBe(compared);
   });

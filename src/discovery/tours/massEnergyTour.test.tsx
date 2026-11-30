@@ -35,10 +35,11 @@ function specFor(id: MassEnergyTourId): MassEnergyTourSpec {
   assert.ok(spec);
   return spec;
 }
-const tape = TEACHING_TAPES.get("toward-low-speed");
+const tapeId = stepFor("me-02").reveal.id;
+const tape = TEACHING_TAPES.get(tapeId);
 assert.ok(tape);
 function withTape(changed: TapeV2): ReadonlyMap<string, TapeV2> {
-  return new Map([["toward-low-speed", changed]]);
+  return new Map([[tapeId, changed]]);
 }
 function visibleText(html: string): string {
   return html
