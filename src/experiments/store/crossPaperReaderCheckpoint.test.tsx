@@ -53,7 +53,9 @@ const cases = [
 function owner(binding: ReaderCheckpointBinding, instanceId: string) {
   const session = binding.tape.createSession(instanceId);
   assert.ok("exportCheckpoint" in session && "restoreCheckpoint" in session);
-  return session as typeof session & CheckpointSession;
+  // Checkpoint owners expose the full store view, including observer revisions.
+  // Keep the tape's deliberately smaller getSnapshot contract out of the overload set.
+  return session as Omit<typeof session, "getSnapshot"> & CheckpointSession;
 }
 
 function record(entry: (typeof cases)[number]) {

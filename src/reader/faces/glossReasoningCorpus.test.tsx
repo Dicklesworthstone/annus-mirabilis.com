@@ -25,5 +25,5 @@ test("the four reading faces expose the authored reasoning notes for each kind o
     expect(html).toContain("reasoning-word-item");
     expect(html).toContain(`data-modality-class="${example!.tokens.find(token => expected.includes(token.noteClass ?? ""))!.noteClass}"`);
   }
-  expect([...found].sort()).toEqual(expected.toSorted());
+  expect([...found].sort()).toEqual([...expected].sort());
 });
