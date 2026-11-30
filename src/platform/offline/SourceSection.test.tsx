@@ -153,6 +153,9 @@ test("real mass-energy source and translation survive the same renderers in a st
   expect(firstReading).toContain('<math xmlns=');
   expect(firstReading).not.toContain('class="katex-html"');
   expect(firstReading).toContain('href="#eq-s0-d1"');
+  expect(firstReading).toContain('href="#en-eq-s0-d1"');
+  const germanOnly = renderOfflineSources({ ...selection, units: [] }, aliases);
+  expect(germanOnly.html).not.toContain("Return to the English translation");
   expect(sources.html).not.toMatch(/<(?:button|script|img|link)\b/u);
   expect(sources.html).not.toContain("Machine draft, not reviewed");
   expect(sources.html).not.toContain("data-source-draft-notice");

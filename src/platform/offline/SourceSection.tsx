@@ -114,7 +114,7 @@ export function renderOfflineSources(
       ) : (
         <p>No English translation of this section is included in this file.</p>
       )}
-      <ChapterEquations paper={paper} addresses={sourceIds} />
+      <ChapterEquations paper={paper} addresses={sourceIds} translations={unitForSource} />
       <details className="offline-source-rights">
         <summary>Source and translation rights</summary>
         {rights.germanText && <p>{rights.germanText.statement}</p>}
