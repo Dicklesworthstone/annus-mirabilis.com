@@ -467,6 +467,11 @@ pre,.revision { white-space: pre-wrap; overflow-wrap: anywhere; word-break: brea
 .offline-gloss dt { font-weight: bold; }
 .offline-gloss dd { margin: 0; }
 .offline-gloss small { display: block; }
+.offline-equations .eq-explain-words, .offline-equations .eq-level, .offline-equations .eq-level-name,
+.offline-equations .eq-step, .offline-equations .eq-step-why { display: block; }
+.offline-equations .eq-explain-words, .offline-equations .eq-level, .offline-equations .eq-step { margin-block: .65rem; }
+.offline-equations .eq-level-name { font-weight: bold; }
+.offline-equations .eq-step-formula { display: block; max-width: 100%; overflow-x: auto; }
 .offline-source :target { background: #f7ebbf; outline: 2px solid #a98545; outline-offset: .15rem; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; } td,th { border: 1px solid #aaa; padding: .35rem; text-align: left; }
 dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .3rem 1rem; } dd { margin: 0; }

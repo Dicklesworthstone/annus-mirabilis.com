@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ResultCardRecord } from "../../content/results/resultCards.ts";
 import type { BilingualEdition } from "../../reader/faces/bilingualLoader.ts";
 import { excerptTranslator } from "../../reader/faces/results/translatedExcerpts.ts";
+import { ChapterEquations } from "./ChapterEquations.tsx";
 import { PassageGlosses } from "./PassageGlosses.tsx";
 import type { OfflineResultCard } from "./resultCards.ts";
 import { resolveLayerRights } from "../../content/exports/rights.ts";
@@ -63,7 +64,7 @@ export function renderOfflineSources(
   const aliasAnchors = (block: SourceRecord) => (
     <SourceAliasAnchors aliases={aliases} targets={offlineSourceIds(block)} />
   );
-  const rights = resolveLayerRights({ germanText: blocks.length > 0, translation: units.length > 0, explanatoryProse: glosses.size > 0 });
+  const rights = resolveLayerRights({ germanText: blocks.length > 0, translation: units.length > 0, explanatoryProse: glosses.size > 0 || blocks.some((block) => block.kind === "equation") });
   const raw = renderToStaticMarkup(
     <section className="offline-source" id={"offline-sources-" + section} aria-label="Source text carried with this chapter">
       <h2>Read the source beside the explanation</h2>
@@ -113,6 +114,7 @@ export function renderOfflineSources(
       ) : (
         <p>No English translation of this section is included in this file.</p>
       )}
+      <ChapterEquations paper={paper} addresses={sourceIds} />
       <details className="offline-source-rights">
         <summary>Source and translation rights</summary>
         {rights.germanText && <p>{rights.germanText.statement}</p>}
@@ -139,7 +141,7 @@ export function renderOfflineSources(
       germanBlocks: blocks.length,
       englishUnits: units.length,
       glossedPassages: glosses.size,
-      revision: digest({ selection, aliases, rights }),
+      revision: digest({ selection, aliases, rights, markup: createHash("sha256").update(html).digest("hex") }),
       translationRevision,
     }),
   });

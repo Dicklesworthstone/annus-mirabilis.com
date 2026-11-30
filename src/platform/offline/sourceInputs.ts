@@ -88,7 +88,7 @@ export async function offlineSourceInputs(
   await directory("docs/provenance", /\.md$/u);
   // These build products are larger than a source block; their separate bounds stay finite.
   for (const name of [
-    "printed-displays", "printed-inlines", "quantity-colours", "equation-explanations",
+    "printed-displays", "printed-inlines", "quantity-colours", "equation-explanations", "equation-explanations-full",
   ])
     await file("src/generated/" + name + ".json", true);
   const hash = createHash("sha256");

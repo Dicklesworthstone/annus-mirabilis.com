@@ -56,7 +56,18 @@ const LEVELS = [
  * faces mark theirs (inline-math, the paper, data-inline-terms or data-inline-labels), so the page's
  * island lights and pins it and equations.css tints it (dispatch 280, step 1b).
  */
-function Prose({ parts, paper }: { parts: readonly ProsePart[]; paper: string }) {
+type FormulaMarkup = (compiled: string) => string;
+const compiledMarkup: FormulaMarkup = (html) => html;
+
+function Prose({
+  parts,
+  paper,
+  formulaMarkup,
+}: {
+  parts: readonly ProsePart[];
+  paper: string;
+  formulaMarkup: FormulaMarkup;
+}) {
   const keyed = parts.map((part, n) => ({ part, key: `${n}:${part.kind}` }));
   return keyed.map(({ part, key }) =>
     part.kind === "text" ? (
@@ -71,7 +82,7 @@ function Prose({ parts, paper }: { parts: readonly ProsePart[]; paper: string })
         data-inline-terms={part.coloured ? "" : undefined}
         data-inline-labels={part.labelled ? "" : undefined}
         // biome-ignore lint/security/noDangerouslySetInnerHtml: KaTeX output compiled by the build from a checked record (equationExplanations.ts): no trust beyond \htmlData term marks, MathML checked equal to the plain render.
-        dangerouslySetInnerHTML={{ __html: part.html }}
+        dangerouslySetInnerHTML={{ __html: formulaMarkup(part.html) }}
       />
     ),
   );
@@ -102,13 +113,14 @@ export function ExplainerWords({ explanation }: { explanation: ExplainerLevels }
   );
 }
 
-/** Everything a reader asked for: the equation in words, the levels, and the choice of another one.
- * The build renders this into the fragment a panel fetches, and the page that holds the full text
- * renders the same component, so the two can never drift apart. */
-export function ExplainerBody({ explanation }: { explanation: ExplainerLevels }) {
-  const levels = LEVELS.filter((l) =>
-    (explanation.levels ?? levelsOf(explanation)).includes(l.level),
-  );
+/** All authored levels, shared by the online panel, its no-script page and the offline chapter. */
+export function EquationLevels({
+  explanation,
+  formulaMarkup = compiledMarkup,
+}: {
+  explanation: ExplainerLevels;
+  formulaMarkup?: FormulaMarkup;
+}) {
   const steps = (explanation.r2 ?? []).map((step, n) => ({ step, key: `step-${n + 1}` }));
   return (
     <>
@@ -116,13 +128,13 @@ export function ExplainerBody({ explanation }: { explanation: ExplainerLevels })
       {explanation.r0 ? (
         <span className="eq-level" data-level="0">
           <span className="eq-level-name">Overview</span>
-          <Prose parts={explanation.r0} paper={explanation.paper} />
+          <Prose parts={explanation.r0} paper={explanation.paper} formulaMarkup={formulaMarkup} />
         </span>
       ) : null}
       {explanation.r1 ? (
         <span className="eq-level" data-level="1">
           <span className="eq-level-name">Full explanation</span>
-          <Prose parts={explanation.r1} paper={explanation.paper} />
+          <Prose parts={explanation.r1} paper={explanation.paper} formulaMarkup={formulaMarkup} />
         </span>
       ) : null}
       {steps.length > 0 ? (
@@ -143,10 +155,10 @@ export function ExplainerBody({ explanation }: { explanation: ExplainerLevels })
                   data-inline-terms={step.coloured ? "" : undefined}
                   data-inline-labels={step.labelled ? "" : undefined}
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: KaTeX output compiled by the build from a checked record, as the prose's formulas are.
-                  dangerouslySetInnerHTML={{ __html: step.formula }}
+                  dangerouslySetInnerHTML={{ __html: formulaMarkup(step.formula) }}
                 />
                 <span className="eq-step-why">
-                  <Prose parts={step.why} paper={explanation.paper} />
+                  <Prose parts={step.why} paper={explanation.paper} formulaMarkup={formulaMarkup} />
                 </span>
               </span>
             ))}
@@ -156,9 +168,21 @@ export function ExplainerBody({ explanation }: { explanation: ExplainerLevels })
       {explanation.r3 ? (
         <span className="eq-level" data-level="3">
           <span className="eq-level-name">Historian's margin</span>
-          <Prose parts={explanation.r3} paper={explanation.paper} />
+          <Prose parts={explanation.r3} paper={explanation.paper} formulaMarkup={formulaMarkup} />
         </span>
       ) : null}
+    </>
+  );
+}
+
+/** Interactive panels add level choices to the same static reading. */
+export function ExplainerBody({ explanation }: { explanation: ExplainerLevels }) {
+  const levels = LEVELS.filter((l) =>
+    (explanation.levels ?? levelsOf(explanation)).includes(l.level),
+  );
+  return (
+    <>
+      <EquationLevels explanation={explanation} />
       {levels.length > 1 ? (
         <span className="eq-explain-more">
           <span className="eq-level-name">Also</span>

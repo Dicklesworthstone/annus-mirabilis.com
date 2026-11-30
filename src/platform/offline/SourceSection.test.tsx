@@ -75,6 +75,11 @@ test("every source section keeps its canonical addresses, equations and footnote
       }
       expect(sources.coverage.glossedPassages).toBe(selection.glossUnits.length);
       for (const id of addresses) expect(ids.has(id)).toBe(true);
+      for (const block of selection.blocks.filter((block) => block.kind === "equation")) {
+        const destination = "explain-" + block.id;
+        expect(ids.has(destination), paper + "/" + block.id).toBe(true);
+        expect(sources.html.includes('href="#' + destination + '"'), paper + "/" + block.id).toBe(true);
+      }
       for (const unit of selection.units) expect(ids.has("en-" + unit.id)).toBe(true);
       for (const match of sources.html.matchAll(/\shref="#([^"]+)"/gu))
         expect(ids.has(match[1]!) || match[1] === "explanation-" + section).toBe(true);
@@ -135,7 +140,12 @@ test("real mass-energy source and translation survive the same renderers in a st
   for (const unit of selection.units) expect(ids.has("en-" + unit.id)).toBe(true);
   expect(sources.html).toContain('data-offline-source-face="german"');
   expect(sources.html).toContain('data-offline-source-face="english"');
-  expect(sources.html).toContain("<math");
+  const firstReading = sources.html.split('id="explain-eq-s0-d1"')[1]!.split("</section>")[0]!;
+  expect(firstReading).toContain("Every step");
+  expect(firstReading).toContain('class="eq-step-why"');
+  expect(firstReading).toContain('<math xmlns=');
+  expect(firstReading).not.toContain('class="katex-html"');
+  expect(firstReading).toContain('href="#eq-s0-d1"');
   expect(sources.html).not.toMatch(/<(?:button|script|img|link)\b/u);
   expect(sources.html).not.toContain("Machine draft, not reviewed");
   expect(sources.html).not.toContain("data-source-draft-notice");

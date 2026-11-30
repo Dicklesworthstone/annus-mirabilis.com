@@ -229,6 +229,9 @@ export function prepareOfflineSourceMarkup(
   result = result.replace(/\shref="([^"]*)"/gu, (_whole, encoded: string) => {
     let href = encoded.replaceAll("&amp;", "&");
     const source = /^\/papers\/([^/]+)\/(?:s\d+\/)?view\/(german|english)\/#([^?]+)$/u.exec(href);
+    const equation = /^\/equations\/([^/]+)\/(eq-[a-zA-Z0-9-]+)\/$/u.exec(href);
+    if (equation && equation[1] === paper && ids.has("explain-" + equation[2]))
+      href = "#explain-" + equation[2];
     if (source && source[1] === paper) {
       const target = (source[2] === "english" ? OFFLINE_ENGLISH_PREFIX : "") + decodeURIComponent(source[3]!);
       if (ids.has(target)) href = "#" + target;

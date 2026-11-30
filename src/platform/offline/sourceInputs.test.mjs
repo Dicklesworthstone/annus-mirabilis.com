@@ -111,6 +111,9 @@ test("provenance corrections and compiled formula metadata participate in source
   await writeFile(resolve(root, "src/generated/printed-displays.json"), JSON.stringify({ data: "x".repeat(600_000) }));
   const withFormula = await offlineSourceInputs(root, ["brownian-motion"]);
   assert.notEqual(withFormula.sha256, withNote.sha256);
+  await writeFile(resolve(root, "src/generated/equation-explanations-full.json"), '{"steps":[]}');
+  const withSteps = await offlineSourceInputs(root, ["brownian-motion"]);
+  assert.throws(() => assertOfflineSourceInputs(withFormula, withSteps), { code: "offline-source-stale" });
   assert.doesNotThrow(() => assertOfflineSourceInputs(withFormula, withFormula));
   assert.throws(() => assertOfflineSourceInputs(withNote, withFormula), { code: "offline-source-stale" });
 });
