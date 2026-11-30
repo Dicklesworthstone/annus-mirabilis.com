@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { WorkerWalkthroughTarget } from "../permalink/walkthroughActions.ts";
 import type { WorkerTapeSession } from "../permalink/workerSessionTape.ts";
-import { MAX_READER_CHECKPOINT_BYTES } from "./checkpointLimits.ts";
-import { checkpointJson } from "./instanceCheckpoint.ts";
 import type { AcceptedSnapshot, ExperimentView } from "./instanceStore.ts";
 import { useReaderRecoveryContext } from "./retainedSession.tsx";
 import type { SessionRetentionIdentity } from "./sessionRetention.ts";
-import type { WorkerReaderCheckpointBinding } from "./workerReaderCheckpoint.ts";
+import {
+  type WorkerReaderCheckpointBinding,
+  workerReaderTapeJson,
+} from "./workerReaderCheckpoint.ts";
 
 export type WorkerReaderRecovery = Readonly<{
   phase: "ready" | "restoring" | "restored" | "not-restored";
@@ -101,10 +102,7 @@ export function useWorkerReaderRecovery(
     [binding, reference, placementKey, experimentId, instanceId, sourceDigest],
   );
   const scientificTape = useMemo(
-    () =>
-      inspection?.kind === "checkpoint"
-        ? checkpointJson(inspection.tape, MAX_READER_CHECKPOINT_BYTES)
-        : "",
+    () => (inspection?.kind === "checkpoint" ? workerReaderTapeJson(inspection.tape) : ""),
     [inspection],
   );
   useEffect(() => {

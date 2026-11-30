@@ -40,6 +40,11 @@ import {
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import type { AcceptedSnapshot } from "../../experiments/store/instanceStore.ts";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import equationPayload from "../../generated/bm01-equations.json";
 import { PLAYBACK_MANIFESTS } from "../../generated/playback.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
@@ -165,6 +170,10 @@ export function TracerLab({
     () => createBm01TapeBinding(example, workerFactory),
     [example, workerFactory],
   );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
   const workerWalkthrough = useMemo(
     () =>
       createBm01WalkthroughTarget(
@@ -187,6 +196,16 @@ export function TracerLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    {
+      experimentId: "bm-01",
+      instanceId: explicitInstanceId ?? `bm01-${id}`,
+      sourceDigest: example.sourceDigest,
+    },
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // Ordinary settings links fill the form; recorded calculations wait for explicit restoration.
   const tapeLink = useWorkerTapeLink(
@@ -355,6 +374,7 @@ export function TracerLab({
           Compare the movement of individual tracers with the statistics of the whole ensemble.
           Changing when or how you observe the trial does not generate different paths.
         </p>
+        <WorkerReaderRecoveryNotice recovery={readerRecovery} />
         <div className="lab-columns">
           <div>
             <PredictGatePanels gate={gate} />

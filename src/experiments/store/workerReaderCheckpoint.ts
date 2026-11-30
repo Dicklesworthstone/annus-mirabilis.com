@@ -1,4 +1,5 @@
 import type { LabReference } from "../../reader/stack/stackStore.ts";
+import { singleTapePayload } from "../permalink/codecCore.ts";
 import { checkTapeCompatibility } from "../permalink/compatibility.ts";
 import { environmentForSettings } from "../permalink/draftTape.ts";
 import { validateTapeV2 } from "../permalink/schema.ts";
@@ -21,6 +22,25 @@ export type WorkerReaderCheckpointArchive = Readonly<{
   tape: TapeV2;
 }>;
 
+/** A bounded, lossless wire tape keeps every logical stream position without storing repetitions. */
+export type CompactWorkerReaderCheckpointArchive = Readonly<{
+  workerReaderCheckpointVersion: 2;
+  placementKey: string;
+  sourceDigest: string;
+  instanceId: string;
+  runId: string;
+  tape: string;
+}>;
+
+type WorkerReaderCheckpointRecord =
+  | WorkerReaderCheckpointArchive
+  | CompactWorkerReaderCheckpointArchive;
+
+/** The same canonical form identifies a recovery before and after its owner is recreated. */
+export function workerReaderTapeJson(tape: TapeV2): string {
+  return checkpointJson(singleTapePayload(tape), MAX_READER_CHECKPOINT_BYTES);
+}
+
 export type WorkerReaderCheckpointInspection =
   | Readonly<{ kind: "checkpoint"; tape: TapeV2 }>
   | Readonly<{ kind: "not-restored"; notice: string }>;
@@ -42,7 +62,7 @@ export type WorkerReaderCheckpointBinding = Readonly<{
 
 const bindings = new WeakMap<WorkerTapeBinding, WorkerReaderCheckpointBinding>();
 
-export function workerReaderCheckpointDigest(archive: WorkerReaderCheckpointArchive): string {
+export function workerReaderCheckpointDigest(archive: WorkerReaderCheckpointRecord): string {
   return tapeStateDigestV2(
     { workerReaderCheckpoint: checkpointJson(archive, MAX_READER_CHECKPOINT_BYTES) },
     0,
@@ -79,7 +99,7 @@ export function createWorkerReaderCheckpointBinding(
       checkpointJson(raw, MAX_READER_CHECKPOINT_BYTES);
       if (!raw || typeof raw !== "object" || Array.isArray(raw))
         return refuse("The saved comparison could not be read.");
-      const archive = raw as WorkerReaderCheckpointArchive;
+      const archive = raw as WorkerReaderCheckpointRecord;
       const keys = [
         "workerReaderCheckpointVersion",
         "placementKey",
@@ -91,7 +111,7 @@ export function createWorkerReaderCheckpointBinding(
       if (
         Object.keys(archive).length !== keys.length ||
         keys.some((key) => !Object.hasOwn(archive, key)) ||
-        archive.workerReaderCheckpointVersion !== 1
+        (archive.workerReaderCheckpointVersion !== 1 && archive.workerReaderCheckpointVersion !== 2)
       )
         return refuse("The saved comparison uses an unsupported reader record.");
       if (archive.placementKey !== placementKey)
@@ -111,11 +131,17 @@ export function createWorkerReaderCheckpointBinding(
         tape.environment.experimentId !== identity.experimentId
       )
         return refuse("The saved comparison does not match this reader's laboratory reference.");
-      const saved = validateTapeV2(archive.tape);
-      if (
-        checkpointJson(saved, MAX_READER_CHECKPOINT_BYTES) !==
-        checkpointJson(archive.tape, MAX_READER_CHECKPOINT_BYTES)
-      )
+      const compact = archive.workerReaderCheckpointVersion === 2;
+      if (compact && typeof archive.tape !== "string")
+        return refuse("The saved comparison does not contain a compact scientific tape.");
+      const saved = validateTapeV2(compact ? JSON.parse(archive.tape as string) : archive.tape);
+      const canonical = compact
+        ? workerReaderTapeJson(saved)
+        : checkpointJson(saved, MAX_READER_CHECKPOINT_BYTES);
+      const original = compact
+        ? archive.tape
+        : checkpointJson(archive.tape, MAX_READER_CHECKPOINT_BYTES);
+      if (canonical !== original)
         return refuse("The saved comparison has unsupported fields or representations.");
       if (
         saved.predictions !== undefined ||
@@ -182,14 +208,20 @@ export function createWorkerReaderCheckpointBinding(
           checkpointJson(tapeStateOf(accepted.parameters))
         )
           return null;
-        const archive: WorkerReaderCheckpointArchive = {
-          workerReaderCheckpointVersion: 1,
+        const metadata = {
           placementKey,
           sourceDigest: identity.sourceDigest ?? "",
           instanceId: accepted.instanceId,
           runId: accepted.runId,
-          tape: captured.tape,
         };
+        const archive: WorkerReaderCheckpointRecord = captured.tape.acceptedCheckpoint
+          .scientificState
+          ? {
+              ...metadata,
+              workerReaderCheckpointVersion: 2,
+              tape: workerReaderTapeJson(captured.tape),
+            }
+          : { ...metadata, workerReaderCheckpointVersion: 1, tape: captured.tape };
         const reference: LabReference = {
           experimentId: identity.experimentId,
           instanceId: accepted.instanceId,

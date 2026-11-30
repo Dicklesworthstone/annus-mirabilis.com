@@ -140,8 +140,8 @@ export function tapePayloadBytes(tape: TapeDocument, options?: EncodeTapeOptions
   return bytes;
 }
 
-/** The original V2 field order and scientific-state compaction remain identical. */
-function singleTapePayload(validated: TapeV2, options?: EncodeTapeOptions): object {
+/** The wire projection of an already validated tape, shared by URLs and bounded reader archives. */
+export function singleTapePayload(validated: TapeV2, options?: EncodeTapeOptions): object {
   const payload: Record<string, unknown> = {
     tapeVersion: 2,
     experimentId: validated.experimentId,
@@ -252,9 +252,7 @@ export function tapeBytesFrom(
 }
 
 /** The reader's result when the decompressed tape is past MAX_DECOMPRESSED_TAPE_BYTES. */
-export function oversizeDecompressed(
-  err: unknown,
-): Exclude<TapeDecodeResult, { kind: "success" }> {
+export function oversizeDecompressed(err: unknown): Exclude<TapeDecodeResult, { kind: "success" }> {
   return {
     kind: "invalid",
     notice:

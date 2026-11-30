@@ -36,8 +36,14 @@ import { refusalSentence } from "../../experiments/results/refusalSentence.ts";
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { AcceptedEvidenceWorkbench } from "../../reasoning/infer/AcceptedEvidenceWorkbench.tsx";
+import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import { CameraMomentTable } from "./CameraMomentTable.tsx";
 import { CameraCoverage, CameraPath, CameraSpeed } from "./CameraPlots.tsx";
 import { InferenceInterval as Interval, InferenceValue as Value } from "./InferencePlots.tsx";
@@ -58,6 +64,7 @@ export function CameraLab({
   readings = true,
   instanceId,
   restoreFromLocation = true,
+  workerFactory = createBm08BrowserChannel,
 }: {
   example: PreparedBm08Example;
   title?: string;
@@ -65,15 +72,26 @@ export function CameraLab({
   restoreFromLocation?: boolean | undefined;
   /** False for the optional second laboratory, so the page carries the caption readings once. */
   readings?: boolean;
+  workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createBm08TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "bm-08",
+    instanceId: instanceId ?? `bm08-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "bm-08",
-      instanceId: instanceId ?? `bm08-${id}`,
-      sourceDigest: example.sourceDigest,
-    },
-    (retainedId) => createBm08Session(retainedId, example, createBm08BrowserChannel),
+    retainedIdentity,
+    (retainedId) => createBm08Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const region = useLaboratoryVisibility(session);
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
@@ -98,10 +116,6 @@ export function CameraLab({
     draftRevision.current++;
     setDraftState(next);
   }, []);
-  const workerTape = useMemo(
-    () => createBm08TapeBinding(example, createBm08BrowserChannel),
-    [example],
-  );
   const workerWalkthrough = useMemo(
     () =>
       createBm08WalkthroughTarget(
@@ -124,6 +138,12 @@ export function CameraLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // A shared ?tape= link puts its settings in the form and starts no worker; Apply runs them.
   // Read here, above the early return below, from the accepted snapshot itself. It carries no
@@ -315,6 +335,7 @@ export function CameraLab({
           and explanation remain readable. Changing the camera requires JavaScript.
         </p>
       </noscript>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <PredictGatePanels gate={gate} />
       <div className="lab-columns">
         <div>

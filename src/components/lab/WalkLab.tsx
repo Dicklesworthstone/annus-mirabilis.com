@@ -36,6 +36,11 @@ import { instrumentRootAttributes } from "../../experiments/store/identityAttrib
 import type { AcceptedSnapshot } from "../../experiments/store/instanceStore.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { BM05_READER_WEAVE } from "../../reader/weave/walkPassages.ts";
@@ -103,13 +108,23 @@ export function WalkLab({
   highlightPaper?: boolean;
 }) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createBm05TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "bm-05",
+    instanceId: instanceId ?? `bm05-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "bm-05",
-      instanceId: instanceId ?? `bm05-${id}`,
-      sourceDigest: example?.sourceDigest,
-    },
+    retainedIdentity,
     (retainedId) => createBm05Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const laboratoryRegion = useLaboratoryVisibility(session);
   const serverAccepted = session.getServerSnapshot().accepted;
@@ -150,10 +165,6 @@ export function WalkLab({
     draftRevision.current++;
     setDraftState(next);
   }, []);
-  const workerTape = useMemo(
-    () => createBm05TapeBinding(example, workerFactory),
-    [example, workerFactory],
-  );
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("bm-05", BM05_PROMPTS);
   const workerWalkthrough = useMemo(
@@ -178,6 +189,12 @@ export function WalkLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   // Ordinary settings links fill the form; recorded calculations wait for explicit restoration.
   const tapeLink = useWorkerTapeLink(
@@ -304,6 +321,7 @@ export function WalkLab({
         has tails. Keep their step variance equal, and ask what survives after many independent
         steps.
       </p>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <PredictGatePanels gate={gate} />
       <div className="lab-columns">
         <div>

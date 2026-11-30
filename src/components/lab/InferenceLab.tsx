@@ -36,10 +36,16 @@ import { refusalSentence } from "../../experiments/results/refusalSentence.ts";
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { BM07_READER_WEAVE } from "../../reader/weave/inferencePassages.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
 import { AcceptedEvidenceWorkbench } from "../../reasoning/infer/AcceptedEvidenceWorkbench.tsx";
+import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import {
   InferenceCoverage,
   InferenceFamily,
@@ -70,6 +76,7 @@ export function InferenceLab({
   title = "What can wandering reveal?",
   readings = true,
   highlightPaper = false,
+  workerFactory = createBm07BrowserChannel,
 }: {
   example: PreparedBm07Example;
   instanceId?: string | undefined;
@@ -78,15 +85,26 @@ export function InferenceLab({
   /** False for the optional second laboratory, so the page carries the caption readings once. */
   readings?: boolean;
   highlightPaper?: boolean;
+  workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createBm07TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "bm-07",
+    instanceId: instanceId ?? `bm07-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "bm-07",
-      instanceId: instanceId ?? `bm07-${id}`,
-      sourceDigest: example?.sourceDigest,
-    },
-    (retainedId) => createBm07Session(retainedId, example, createBm07BrowserChannel),
+    retainedIdentity,
+    (retainedId) => createBm07Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const region = useLaboratoryVisibility(session);
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
@@ -111,10 +129,6 @@ export function InferenceLab({
     draftRevision.current++;
     setDraftState(next);
   }, []);
-  const workerTape = useMemo(
-    () => createBm07TapeBinding(example, createBm07BrowserChannel),
-    [example],
-  );
   const revealed = revealedRun === snapshot.runId,
     isStatic = snapshot === session.getServerSnapshot().accepted;
   // Earned per snapshot (am-inst-execution-labels-5ywv), and checked against the output contracts
@@ -148,6 +162,12 @@ export function InferenceLab({
         },
       ),
     [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
   );
   const tapeLink = useWorkerTapeLink(
     workerTape,
@@ -316,6 +336,7 @@ export function InferenceLab({
           JavaScript.
         </p>
       </noscript>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <PredictGatePanels gate={gate} />
       {/* After the prediction, still directly above the data it describes (dispatch 268). Above the
           prediction it put the instrument 624px down at 1440. */}
