@@ -34,8 +34,11 @@ bun scripts/app/generate-app-icon.ts
 bun test scripts/app/
 ```
 
-The build refuses without an exported edition, and refuses when `out/` has
-changed since the export. It prints the command that fixes either.
+The export snapshots the selected web files in
+`generated/app-edition/payloads/<editionDigest>/`. Xcode verifies and bundles
+that snapshot even if the original web worktree has gone away. Re-export to
+pick up a new web build. The Apple parity check still compares the snapshot’s
+manifest against the original web build.
 
 To see the app, install the built product on a booted simulator:
 

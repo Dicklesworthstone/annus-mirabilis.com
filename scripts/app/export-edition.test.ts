@@ -12,6 +12,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -330,9 +331,11 @@ describe("exportEdition", () => {
       outputs.some((line) => line.endsWith(`/${BRIDGE_SCRIPT_FILE}`)),
       "the script is a declared output",
     );
-    assert.equal(readFileSync(join(dest, "edition-source.txt"), "utf8"), `${out}\n`);
+    const payload = join(dest, "payloads", result.editionDigest);
+    assert.equal(readFileSync(join(dest, "edition-source.txt"), "utf8"), `${payload}\n`);
     const inputs = readFileSync(join(dest, "edition-inputs.xcfilelist"), "utf8").trim().split("\n");
-    assert.ok(inputs.includes(`${out}/index.html`), "inputs name out/ by its absolute path");
+    assert.ok(inputs.includes(`${payload}/index.html`), "Xcode reads the captured edition");
+    assert.ok(inputs.every((path) => !path.startsWith(`${out}/`)));
     assert.ok(
       outputs.some((line) => line.endsWith("/Edition/papers")),
       "a directory is declared",
@@ -373,6 +376,61 @@ describe("exportEdition", () => {
     assert.ok(outputs.some((line) => line.endsWith(`/${NATIVE_CATALOG_FILE}`)));
     // The app labels and exports the reader's data from this, never from its own copy.
     assert.deepEqual(manifest.readerData, JSON.parse(JSON.stringify(readerDataManifest())));
+  });
+
+  it("keeps the captured edition usable after the original web build moves", () => {
+    const out = fixture(SITE);
+    const dest = mkdtempSync(join(tmpdir(), "app-edition-dest-"));
+    const options = { repo: dirname(out), outDir: out, dest, catalog: CATALOG };
+    const first = exportEdition(options);
+    const payloadPath = () => readFileSync(join(dest, "edition-source.txt"), "utf8").trim();
+    const firstPayload = payloadPath();
+    writeFileSync(join(out, "papers/index.html"), "second edition");
+    assert.equal(
+      readFileSync(join(firstPayload, "papers/index.html"), "utf8"),
+      SITE["papers/index.html"],
+    );
+    const second = exportEdition(options);
+    const secondPayload = payloadPath();
+    assert.notEqual(first.editionDigest, second.editionDigest);
+    assert.notEqual(firstPayload, secondPayload);
+    assert.equal(
+      readFileSync(join(firstPayload, "papers/index.html"), "utf8"),
+      SITE["papers/index.html"],
+    );
+    renameSync(out, join(dest, "old-worktree"));
+    const manifest = JSON.parse(readFileSync(second.manifestPath, "utf8"));
+    assert.equal(
+      join(options.repo, manifest.source.dir),
+      out,
+      "web parity retains the original build identity",
+    );
+    for (const file of manifest.files) {
+      const bytes = readFileSync(join(secondPayload, file.path));
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256, file.path);
+    }
+    assert.equal(existsSync(join(secondPayload, "papers/pdfs/ap-17-132.pdf")), false);
+  });
+
+  it("repairs a damaged snapshot on re-export of the same edition", () => {
+    const out = fixture(SITE);
+    const dest = mkdtempSync(join(tmpdir(), "app-edition-dest-"));
+    const options = { repo: dirname(out), outDir: out, dest, catalog: CATALOG };
+    exportEdition(options);
+    const payload = readFileSync(join(dest, "edition-source.txt"), "utf8").trim();
+    writeFileSync(join(payload, "index.html"), "damaged");
+    exportEdition(options);
+    assert.equal(readFileSync(join(payload, "index.html"), "utf8"), SITE["index.html"]);
+  });
+
+  it("refuses to snapshot into its own input tree", () => {
+    const out = fixture(SITE);
+    for (const dest of [out, join(out, "generated")]) {
+      assert.throws(
+        () => exportEdition({ repo: dirname(out), outDir: out, dest, catalog: CATALOG }),
+        (error) => error instanceof AppExportError && error.code === "unsafe-edition-path",
+      );
+    }
   });
 
   it("leaves pdfjs/ out of the edition although the build has it, and reports what the rule dropped", () => {

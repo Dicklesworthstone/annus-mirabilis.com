@@ -986,24 +986,24 @@ export function runStep(id: AppleStepId, logRunId: string): StepVerdict {
       // Both ways, where apple-edition-fresh looks one way: every web file is carried with the same
       // bytes or dropped by a declared export rule, and every carried file is in the build.
       const manifestPath = join(REPO, "generated", "app-edition", "edition-manifest.json");
-      const sourcePath = join(REPO, "generated", "app-edition", "edition-source.txt");
-      if (!existsSync(manifestPath) || !existsSync(sourcePath)) {
+      if (!existsSync(manifestPath)) {
         return {
           outcome: "failed",
           message: "No exported edition. Run: bun scripts/app/export-edition.ts --out <build>",
         };
       }
-      const outDir = readFileSync(sourcePath, "utf8").trim();
+      // Compare to the independent web build, even though Xcode can bundle the saved snapshot alone.
+      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as EditionManifestFiles & {
+        source: { dir: string };
+      };
+      const outDir = resolve(REPO, manifest.source.dir);
       if (!existsSync(outDir)) {
         return {
           outcome: "failed",
           message: `The build the edition came from is gone: ${outDir}. Re-export from a build.`,
         };
       }
-      const result = compareWithDirectory(
-        JSON.parse(readFileSync(manifestPath, "utf8")) as EditionManifestFiles,
-        outDir,
-      );
+      const result = compareWithDirectory(manifest, outDir);
       const log = writeParityLog(REPO, result).replace(`${REPO}/`, "");
       const failing = result.records.filter(
         (r) => r.outcome !== "same" && r.outcome !== "excluded",

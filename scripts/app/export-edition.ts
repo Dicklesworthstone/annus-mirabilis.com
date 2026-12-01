@@ -5,11 +5,12 @@
  * orchestrator, and the app ships the same bytes the website serves. Writes to
  * the gitignored `generated/app-edition/`:
  *
+ * - `payloads/<editionDigest>/`: a complete snapshot of the files Xcode will bundle;
  * - `edition-manifest.json`: every shipped file with path, SHA-256, size and
  *   content type, the declared exclusions with their reasons, the size budget,
  *   and what the export can and cannot say about which commit built `out/`;
- * - `edition.sha256`: the same digests in `shasum -c` form, relative to `out/`,
- *   which the Xcode bundling phase checks twice (source still matches, bundle
+ * - `edition.sha256`: the same digests in `shasum -c` form, relative to the snapshot,
+ *   which the Xcode bundling phase checks twice (snapshot still matches, bundle
  *   matches);
  * - `edition-files.txt`: the list `rsync --files-from` copies;
  * - `bridge-user-script.js`: the native bridge's document-start script, whose
@@ -24,8 +25,16 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readerDataManifest } from "../../src/platform/app-bridge/readerData.ts";
@@ -59,6 +68,7 @@ export const TEST_CONSOLE_FILE = "test-console.js";
 export type AppExportErrorCode =
   | "no-web-build"
   | "unsafe-edition-path"
+  | "source-changed"
   | "edition-over-budget"
   | "catalog-route-missing"
   | "no-route-list"
@@ -616,6 +626,38 @@ export function editionDigest(files: readonly EditionFile[]): string {
   return hash.digest("hex");
 }
 
+/** Capture the checked web bytes without making the Xcode build depend on the web worktree. */
+function snapshotEdition(
+  outDir: string,
+  dest: string,
+  digest: string,
+  files: readonly EditionFile[],
+): string {
+  const snapshot = resolve(dest, "payloads", digest);
+  for (const file of files) {
+    const target = join(snapshot, file.path);
+    if (
+      existsSync(target) &&
+      createHash("sha256").update(readFileSync(target)).digest("hex") === file.sha256
+    ) {
+      continue;
+    }
+    const bytes = readFileSync(join(outDir, file.path));
+    if (createHash("sha256").update(bytes).digest("hex") !== file.sha256) {
+      throw new AppExportError(
+        "source-changed",
+        `The web build changed while exporting ${file.path}. Export the finished build again.`,
+      );
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    // Only complete files become visible, also when repairing an interrupted export.
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    writeFileSync(temporary, bytes, { flag: "wx" });
+    renameSync(temporary, target);
+  }
+  return snapshot;
+}
+
 function walk(root: string): string[] {
   const out: string[] = [];
   const visit = (dir: string) => {
@@ -779,6 +821,16 @@ export function exportEdition(options: {
     );
   }
 
+  const destinationInBuild = relative(resolve(outDir), resolve(dest));
+  if (
+    destinationInBuild === "" ||
+    (!destinationInBuild.startsWith("../") && destinationInBuild !== "..")
+  ) {
+    throw new AppExportError(
+      "unsafe-edition-path",
+      "The app edition destination must be outside the web build.",
+    );
+  }
   const paths = walk(outDir);
   const unsafe = paths
     .map((path) => [path, unsafePathReason(path)] as const)
@@ -995,7 +1047,7 @@ export function exportEdition(options: {
     files,
   };
 
-  mkdirSync(dest, { recursive: true });
+  const snapshot = snapshotEdition(outDir, dest, digest, files);
   const manifestPath = join(dest, "edition-manifest.json");
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(
@@ -1007,8 +1059,8 @@ export function exportEdition(options: {
   writeFileSync(join(dest, SETTINGS_SNAPSHOT_FILE), SETTINGS_SNAPSHOT_TEMPLATE);
   writeFileSync(join(dest, TEST_CONSOLE_FILE), TEST_CONSOLE_USER_SCRIPT_SOURCE);
   writeFileSync(join(dest, NATIVE_CATALOG_FILE), catalogText);
-  // The bundling phase reads out/ from wherever this export read it, not only the main checkout.
-  writeFileSync(join(dest, "edition-source.txt"), `${outDir}\n`);
+  // The bundle phase and local preview consume the captured bytes. Web parity uses source.dir.
+  writeFileSync(join(dest, "edition-source.txt"), `${snapshot}\n`);
   writeFileSync(
     join(dest, "edition-inputs.xcfilelist"),
     `${[
@@ -1020,7 +1072,7 @@ export function exportEdition(options: {
       `$(SRCROOT)/../generated/app-edition/${TEST_CONSOLE_FILE}`,
       `$(SRCROOT)/../generated/app-edition/${NATIVE_CATALOG_FILE}`,
       "$(SRCROOT)/../generated/app-edition/edition-source.txt",
-      ...files.map((file) => `${outDir}/${file.path}`),
+      ...files.map((file) => `${snapshot}/${file.path}`),
     ].join("\n")}\n`,
   );
   const bundled = "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)";
