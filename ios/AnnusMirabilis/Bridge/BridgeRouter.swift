@@ -20,6 +20,8 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
     var now: () -> Date = { Date() }
     /// Called for an accepted `share.request`; the schema has already checked the URL is a page of the website.
     var onShare: ((URL) -> Void)?
+    /// Resolves when the print sheet closes or cannot be presented.
+    var onPrint: (@MainActor () async -> Bool)?
     /// Called for every accepted `settings.changed` that names the page's theme.
     var onTheme: ((String) -> Void)?
     /// Called for every accepted `settings.changed` that names the type size the page shows.
@@ -111,6 +113,14 @@ final class BridgeRouter: NSObject, WKScriptMessageHandlerWithReply {
 
     /// Source downloads live on their own actor; no network or digest work blocks the reader.
     func serveAsync(_ message: BridgeMessage) async -> [String: Any] {
+        if message.type == "print.request" {
+            let shown = await onPrint?() ?? false
+            let reply = shown ? Self.okay : Self.unavailable
+            #if DEBUG
+                onMessage?(message.type, shown ? "ok" : "unavailable", nil)
+            #endif
+            return reply
+        }
         guard message.type == "facsimile.status" || message.type == "facsimile.request" else {
             return serve(message)
         }

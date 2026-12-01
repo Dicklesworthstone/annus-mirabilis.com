@@ -172,6 +172,7 @@ final class EditionSession {
         (webView as? EditionReaderWebView)?.onSearch = { [weak self] in
             self?.showingSearch = true
         }
+        router.onPrint = { [weak self] in await self?.printPage() ?? false }
         router.onShare = { [weak self] url in
             self?.presentShareSheet(for: url)
         }

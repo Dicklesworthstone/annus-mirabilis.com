@@ -28,15 +28,42 @@ extension EditionSession {
         presentShareSheet(for: file)
     }
 
+    /// UIKit shares a single controller across scenes. A second presentation would dismiss the first.
+    private static var printSheetActive = false
+
     /// Print, or save as PDF, the page as the edition's print styles set it.
-    func printPage() {
+    @discardableResult
+    func printPage() async -> Bool {
+        guard !Self.printSheetActive, webView.window != nil, UIPrintInteractionController.isPrintingAvailable else {
+            return false
+        }
+        Self.printSheetActive = true
+        defer { Self.printSheetActive = false }
         let info = UIPrintInfo.printInfo()
         info.outputType = .general
         info.jobName = title ?? "Annus Mirabilis"
         let controller = UIPrintInteractionController.shared
         controller.printInfo = info
         controller.printFormatter = webView.viewPrintFormatter()
-        controller.present(animated: true)
+        return await withCheckedContinuation { continuation in
+            var pending: CheckedContinuation<Bool, Never>? = continuation
+            let finish: @MainActor (Bool) -> Void = { shown in
+                let reply = pending
+                pending = nil
+                reply?.resume(returning: shown)
+            }
+            let dismissed: UIPrintInteractionController.CompletionHandler = { _, _, _ in
+                Task { @MainActor in finish(true) }
+            }
+            let presented: Bool
+            if webView.traitCollection.userInterfaceIdiom == .pad {
+                let rect = CGRect(x: webView.bounds.midX, y: webView.bounds.minY, width: 1, height: 1)
+                presented = controller.present(from: rect, in: webView, animated: true, completionHandler: dismissed)
+            } else {
+                presented = controller.present(animated: true, completionHandler: dismissed)
+            }
+            if !presented { finish(false) }
+        }
     }
 
     /// The system find bar, searching the page's text.

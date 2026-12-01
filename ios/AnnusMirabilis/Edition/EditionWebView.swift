@@ -111,7 +111,7 @@ struct PageActionsButton: View {
                 }
             }
             Button {
-                session.printPage()
+                Task { await session.printPage() }
             } label: {
                 Label("Print this page", systemImage: "printer")
             }

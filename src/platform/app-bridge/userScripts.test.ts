@@ -180,6 +180,7 @@ function sandbox(options: {
     sessionStorage,
     Storage,
     CustomEvent,
+    Event,
     MutationObserver,
     decodeURIComponent,
     btoa,
@@ -400,6 +401,43 @@ describe("theme", () => {
     assert.equal(SITE_THEME_FOLLOW_SYSTEM, site.THEME_FOLLOW_SYSTEM);
     assert.deepEqual([...SITE_THEME_IDS], [...site.KNOWN_THEME_IDS]);
     assert.ok(site.THEME_STORAGE_KEY.startsWith(SITE_STORAGE_PREFIX));
+  });
+});
+
+describe("printing from the edition", () => {
+  it("keeps worksheet print styles active until the single native print sheet closes", async () => {
+    let dismiss!: () => void;
+    const closed = new Promise<void>((resolve) => {
+      dismiss = resolve;
+    });
+    const page = sandbox({
+      inApp: true,
+      respond: ({ type }) => (type === "print.request" ? closed : undefined),
+    });
+    page.run();
+    const print = page.window.print as () => void;
+    print();
+    print();
+    assert.deepEqual(page.of("print.request"), [{ v: 1, type: "print.request", body: {} }]);
+    assert.deepEqual(page.dispatched.map((event) => event.type), ["beforeprint"]);
+    dismiss();
+    await page.settle();
+    assert.deepEqual(page.dispatched.map((event) => event.type), ["beforeprint", "afterprint"]);
+    print();
+    assert.equal(page.of("print.request").length, 2);
+  });
+
+  it("restores page layout when the bridge is unavailable and preserves browser printing outside the app", async () => {
+    const app = sandbox({ inApp: true, throwOnPost: true });
+    app.run();
+    (app.window.print as () => void)();
+    await app.settle();
+    assert.deepEqual(app.dispatched.map((event) => event.type), ["beforeprint", "afterprint"]);
+    const browser = sandbox({ inApp: false });
+    const print = () => {};
+    browser.window.print = print;
+    browser.run();
+    assert.equal(browser.window.print, print);
   });
 });
 

@@ -108,15 +108,29 @@ struct BridgeHandlerTests {
         #expect(shared == [URL(string: url)!])
     }
 
-    @Test("settings.changed passes the theme on; a type this build does not serve says unavailable")
-    func settingsAndUnserved() {
+    @Test("settings.changed passes the theme on")
+    func settings() {
         let router = BridgeRouter()
         var themes: [String] = []
         router.onTheme = { themes.append($0) }
         #expect(router.handle(message("settings.changed", ["theme": .string("system")]))["status"] as? String == "ok")
         #expect(themes == ["system"])
-        let print = router.handle(message("print.request", [:]))
-        #expect(print["status"] as? String == "unavailable")
+    }
+
+    @Test("print.request presents through the host and reports when presentation is unavailable")
+    func printRequest() async {
+        let router = BridgeRouter()
+        let print = message("print.request", [:])
+        #expect(await router.serveAsync(print)["status"] as? String == "unavailable")
+        router.onPrint = { false }
+        #expect(await router.serveAsync(print)["status"] as? String == "unavailable")
+        var sheets = 0
+        router.onPrint = {
+            sheets += 1
+            return true
+        }
+        #expect(await router.serveAsync(print)["status"] as? String == "ok")
+        #expect(sheets == 1)
     }
 }
 

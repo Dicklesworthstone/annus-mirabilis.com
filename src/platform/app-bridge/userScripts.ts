@@ -177,6 +177,21 @@ export function installBridge(
     configurable: false,
     enumerable: false,
   });
+  // The syllabus and worksheet use the browser print API. Keep the worksheet in its
+  // print layout until UIKit dismisses its sheet, including when the reader cancels.
+  if (capabilities.includes("print")) {
+    let printing = false;
+    const afterPrint = () => {
+      printing = false;
+      window.dispatchEvent(new Event("afterprint"));
+    };
+    window.print = () => {
+      if (printing) return;
+      printing = true;
+      window.dispatchEvent(new Event("beforeprint"));
+      void request("print.request", {}).then(afterPrint, afterPrint);
+    };
+  }
   // Links the page copies or shares name the app's own origin (the site builds
   // them from location.origin). Rewritten to the website's, they open for
   // whoever receives them; untouched, they would open nothing.
