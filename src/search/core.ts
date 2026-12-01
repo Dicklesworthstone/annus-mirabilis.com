@@ -216,19 +216,24 @@ function boundedText(
     throw new TypeError(`Invalid search document ${name}.`);
 }
 
-function validatePassages(value: unknown, text: string): readonly SearchPassage[] {
-  if (!Array.isArray(value) || value.length > 512)
-    throw new TypeError("Invalid search passage list.");
+function validPassages(value: unknown, text: string): value is readonly SearchPassage[] {
+  if (!Array.isArray(value) || value.length > 512) return false;
   let previousEnd = 0;
-  return Object.freeze(value.map((passage) => {
+  for (const passage of value) {
     if (
-      !passage || !Number.isSafeInteger(passage.start) || !Number.isSafeInteger(passage.end) ||
-      passage.start < previousEnd || passage.end <= passage.start || passage.end > text.length ||
-      typeof passage.anchor !== "string" || !/^[a-zA-Z0-9_.:-]{1,500}$/u.test(passage.anchor)
-    ) throw new TypeError("Invalid search passage range or anchor.");
+      !passage ||
+      !Number.isSafeInteger(passage.start) ||
+      !Number.isSafeInteger(passage.end) ||
+      passage.start < previousEnd ||
+      passage.end <= passage.start ||
+      passage.end > text.length ||
+      typeof passage.anchor !== "string" ||
+      !/^[a-zA-Z0-9_.:-]{1,500}$/u.test(passage.anchor)
+    )
+      return false;
     previousEnd = passage.end;
-    return Object.freeze({ start: passage.start, end: passage.end, anchor: passage.anchor });
-  }));
+  }
+  return true;
 }
 
 /** Only known local routes and content anchors, never executable or external result URLs. */
@@ -242,6 +247,7 @@ export function validateSearchDocument(value: unknown): SearchDocument {
   boundedText(d.text, "text", SEARCH_LIMITS.documentCharacters, true);
   boundedText(d.route, "route", 1000);
   if (
+    (d.passages !== undefined && !validPassages(d.passages, d.text)) ||
     !SEARCH_TYPES.includes(d.type as SearchType) ||
     // ROUTE FAMILIES, AND WHY A SEGMENT MAY NOW CONTAIN A DOT.
     //
@@ -271,7 +277,7 @@ export function validateSearchDocument(value: unknown): SearchDocument {
     !Array.isArray(d.terms) ||
     d.terms.length > 128
   )
-    throw new TypeError("Invalid search route, anchor, face, type or terms.");
+    throw new TypeError("Invalid search route, anchor, face, type, terms or passage.");
   for (const term of d.terms) boundedText(term, "term", 1000);
   return Object.freeze({
     id: d.id as string,
@@ -281,7 +287,13 @@ export function validateSearchDocument(value: unknown): SearchDocument {
     lang: d.lang as string,
     title: d.title as string,
     text: d.text,
-    ...(d.passages === undefined ? {} : { passages: validatePassages(d.passages, d.text) }),
+    ...(d.passages === undefined
+      ? {}
+      : {
+          passages: Object.freeze(
+            d.passages.map(({ start, end, anchor }) => Object.freeze({ start, end, anchor })),
+          ),
+        }),
     terms: Object.freeze([...d.terms]) as readonly string[],
     route: d.route,
     anchor: d.anchor as string,
@@ -402,14 +414,28 @@ function matchedPassage(
   document: SearchDocument,
   matchedWords: ReadonlyMap<string, number>,
   phrases: readonly string[],
-  requiredMask: number,
+  terms: readonly string[],
+  queryPhrase: string,
 ): SearchPassage | undefined {
-  return document.passages?.find(({ start, end }) => {
-    const sentence = normalizeSearchText(document.text.slice(start, end));
+  if (!document.passages) return;
+  const requiredMask = (1 << terms.length) - 1;
+  let best: SearchPassage | undefined;
+  let bestExact = -1;
+  for (const passage of document.passages) {
+    const sentence = normalizeSearchText(document.text.slice(passage.start, passage.end));
+    const words = new Set(sentence.split(" "));
     let mask = 0;
-    for (const word of sentence.split(" ")) mask |= matchedWords.get(word) ?? 0;
-    return mask === requiredMask && phrases.every((phrase) => containsPhrase(sentence, phrase));
-  });
+    for (const word of words) mask |= matchedWords.get(word) ?? 0;
+    if (mask !== requiredMask || !phrases.every((phrase) => containsPhrase(sentence, phrase)))
+      continue;
+    if (containsPhrase(sentence, queryPhrase)) return passage;
+    const exact = terms.filter((term) => words.has(term)).length;
+    if (exact > bestExact) {
+      bestExact = exact;
+      best = passage;
+    }
+  }
+  return best;
 }
 
 export function createSearchEngine(
@@ -587,9 +613,8 @@ export function createSearchEngine(
     );
     // Rank and filter the complete population before slicing. Only the requested page pays
     // for excerpts; the command palette and full-page search share this exact ordering.
-    const requiredMask = (1 << terms.length) - 1;
     const pageHits = ranked.slice(offset, offset + limit).map((hit) => {
-      const passage = matchedPassage(hit.document, matchedWords, quotedPhrases, requiredMask);
+      const passage = matchedPassage(hit.document, matchedWords, quotedPhrases, terms, phrase);
       const text = hit.document.text;
       return {
         ...hit,

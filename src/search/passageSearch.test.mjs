@@ -168,3 +168,20 @@ test("open the matching sentence and keep a paragraph destination for evidence a
     [passages[1], passages[0]],
   ]) assert.throws(() => createSearchEngine([doc("bad", text, { passages: bad })]), /passage/);
 });
+
+test("an exact word or word sequence wins over an earlier compound or reordered match", () => {
+  const sentences = ["Lightness changes the measure.", "Measure the light.", "The light measure varies."];
+  const text = sentences.join(" ");
+  let start = 0;
+  const passages = sentences.map((sentence, i) => {
+    const passage = { start, end: start + sentence.length, anchor: "sentence-" + i };
+    start = passage.end + 1;
+    return passage;
+  });
+  const engine = createSearchEngine([doc("p", text, { passages })]);
+  for (const [query, i] of [["light", 1], ["light measure", 2], ["measur light", 1]]) {
+    const hit = engine.search(query)[0];
+    assert.equal(hit.document.anchor, passages[i].anchor);
+    assert.equal(hit.snippet, sentences[i]);
+  }
+});
