@@ -47,7 +47,10 @@ export const SEARCH_TYPES = [
   "capstone",
 ] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
+/** UTF-16 offsets in the indexed paragraph, pointing to IDs rendered by its language face. */
+export type SearchPassage = Readonly<{ start: number; end: number; anchor: string }>;
 export type SearchDocument = Readonly<{
+  passages?: readonly SearchPassage[];
   id: string;
   type: SearchType;
   paper: string;
@@ -213,6 +216,21 @@ function boundedText(
     throw new TypeError(`Invalid search document ${name}.`);
 }
 
+function validatePassages(value: unknown, text: string): readonly SearchPassage[] {
+  if (!Array.isArray(value) || value.length > 512)
+    throw new TypeError("Invalid search passage list.");
+  let previousEnd = 0;
+  return Object.freeze(value.map((passage) => {
+    if (
+      !passage || !Number.isSafeInteger(passage.start) || !Number.isSafeInteger(passage.end) ||
+      passage.start < previousEnd || passage.end <= passage.start || passage.end > text.length ||
+      typeof passage.anchor !== "string" || !/^[a-zA-Z0-9_.:-]{1,500}$/u.test(passage.anchor)
+    ) throw new TypeError("Invalid search passage range or anchor.");
+    previousEnd = passage.end;
+    return Object.freeze({ start: passage.start, end: passage.end, anchor: passage.anchor });
+  }));
+}
+
 /** Only known local routes and content anchors, never executable or external result URLs. */
 export function validateSearchDocument(value: unknown): SearchDocument {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -263,6 +281,7 @@ export function validateSearchDocument(value: unknown): SearchDocument {
     lang: d.lang as string,
     title: d.title as string,
     text: d.text,
+    ...(d.passages === undefined ? {} : { passages: validatePassages(d.passages, d.text) }),
     terms: Object.freeze([...d.terms]) as readonly string[],
     route: d.route,
     anchor: d.anchor as string,
@@ -376,6 +395,21 @@ function passageSnippet(
     }
   }
   return `${bestStart ? "…" : ""}${text.slice(bestStart, bestEnd)}${bestEnd < text.length ? "…" : ""}`;
+}
+
+/** Narrow a paragraph hit only when one rendered sentence accounts for the entire query. */
+function matchedPassage(
+  document: SearchDocument,
+  matchedWords: ReadonlyMap<string, number>,
+  phrases: readonly string[],
+  requiredMask: number,
+): SearchPassage | undefined {
+  return document.passages?.find(({ start, end }) => {
+    const sentence = normalizeSearchText(document.text.slice(start, end));
+    let mask = 0;
+    for (const word of sentence.split(" ")) mask |= matchedWords.get(word) ?? 0;
+    return mask === requiredMask && phrases.every((phrase) => containsPhrase(sentence, phrase));
+  });
 }
 
 export function createSearchEngine(
@@ -553,10 +587,20 @@ export function createSearchEngine(
     );
     // Rank and filter the complete population before slicing. Only the requested page pays
     // for excerpts; the command palette and full-page search share this exact ordering.
-    const pageHits = ranked.slice(offset, offset + limit).map((hit) => ({
-      ...hit,
-      snippet: passageSnippet(hit.document.text, matchedWords, quotedPhrases),
-    }));
+    const requiredMask = (1 << terms.length) - 1;
+    const pageHits = ranked.slice(offset, offset + limit).map((hit) => {
+      const passage = matchedPassage(hit.document, matchedWords, quotedPhrases, requiredMask);
+      const text = hit.document.text;
+      return {
+        ...hit,
+        document: passage ? { ...hit.document, anchor: passage.anchor } : hit.document,
+        snippet: passageSnippet(
+          passage ? text.slice(passage.start, passage.end) : text,
+          matchedWords,
+          quotedPhrases,
+        ),
+      };
+    });
     const following = offset + pageHits.length;
     return Object.freeze({
       hits: pageHits,

@@ -55,6 +55,7 @@ export function packageSearchIndex(
       lang: d.lang,
       title: d.title,
       text: d.text,
+      ...(d.passages ? { passages: d.passages.map(({ start, end, anchor }) => ({ start, end, anchor })) } : {}),
       terms: [...d.terms].sort(),
       route: d.route,
       anchor: d.anchor,

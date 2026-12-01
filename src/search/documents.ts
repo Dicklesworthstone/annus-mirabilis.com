@@ -7,6 +7,7 @@ import {
   normalizeSearchText,
   type SearchAlias,
   type SearchDocument,
+  type SearchPassage,
   validateSearchDocument,
 } from "./core.ts";
 
@@ -1015,7 +1016,28 @@ export function notationAliases(
 }
 
 /** One block of a paper's German face, as src/content/editions/germanSourceFace.ts assembles it. */
-export type SearchGermanBlock = Readonly<{ id: string; kind: string; text: string }>;
+type LanguageUnit = Readonly<{ anchor: string; text: string }>;
+export type SearchGermanBlock = Readonly<{
+  id: string;
+  kind: string;
+  text: string;
+  units?: readonly LanguageUnit[];
+}>;
+
+/** Locate the face's rendered units after making inline notation plain for search. */
+function passageRanges(text: string, units?: readonly LanguageUnit[]) {
+  const passages: SearchPassage[] = [];
+  let cursor = 0;
+  for (const unit of units ?? []) {
+    const words = germanSourcePlain(unit.text);
+    if (!words) continue;
+    const start = text.indexOf(words, cursor);
+    if (start < 0) continue;
+    cursor = start + words.length;
+    passages.push({ start, end: cursor, anchor: unit.anchor });
+  }
+  return passages.length ? { passages } : {};
+}
 
 /**
  * The source's own markup made plain for matching: Sperrsatz and italic tags come out of the word
@@ -1085,6 +1107,7 @@ export function germanSourceDocuments(
         lang: "de",
         route: `/papers/${paper.id}/view/german/`,
         anchor: block.id,
+        ...passageRanges(text, block.units),
         face: "",
         title,
         text,
@@ -1147,6 +1170,7 @@ export function searchInlineText(inlines: readonly Inline[]): string {
 
 /** One text passage of a paper's English face, as that face groups its units. */
 export type SearchEnglishParagraph = Readonly<{
+  units?: readonly LanguageUnit[];
   /** The source block the English renders, which names the paragraph. */
   key: string;
   kind: "heading" | "paragraph" | "footnote" | "closing";
@@ -1201,6 +1225,7 @@ export function englishTranslationDocuments(
         lang: "en",
         route: `/papers/${paper.id}/view/english/`,
         anchor: paragraph.anchor,
+        ...passageRanges(text, paragraph.units),
         face: "",
         title,
         text,

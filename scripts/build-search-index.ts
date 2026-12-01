@@ -40,6 +40,7 @@ import { editionBlocksReviewed, germanFaceRendersEdition } from "../src/reader/f
 import { loadBilingualEdition } from "../src/reader/faces/bilingualLoader.ts";
 import { editionGermanNotice } from "../src/reader/faces/editionCoverage.ts";
 import { FACE_IDS, FACE_REGISTRY } from "../src/reader/faces/registry.ts";
+import { sentenceInlines } from "../src/reader/faces/sentenceInlines.ts";
 import { translationReviewSummary } from "../src/reader/faces/reviewState.ts";
 import { groupTranslationUnits } from "../src/reader/faces/TranslationParagraphs.tsx";
 import {
@@ -206,6 +207,11 @@ export async function loadSearchCorpus(
           id: b.id,
           kind: b.kind,
           text: searchInlineText(b.inlines),
+          ...(b.kind === "paragraph" ? {
+            units: b.sentenceSpans.map(({ id, span }) => ({
+              anchor: id, text: searchInlineText(sentenceInlines(b.inlines, span)),
+            })),
+          } : {}),
         }));
         german.push(...germanSourceDocuments(paper, { label, blocks: faceBlocks }, profile));
       } else if (draft && sources.germanIsDraft) {
@@ -238,15 +244,20 @@ export async function loadSearchCorpus(
               : null;
         const first = group.units[0];
         if (kind === null || first === undefined) continue;
-        const text = group.units.map((u) => searchInlineText(u.inlines)).join(" ");
+        const units = group.units.map((unit) => ({ anchor: unit.id, text: searchInlineText(unit.inlines) }));
+        const text = units.map((unit) => unit.text).join(" ");
         const seen = paragraphs.get(group.key);
-        if (seen) seen.text = `${seen.text} ${text}`;
+        if (seen) {
+          seen.text += " " + text;
+          seen.units = [...(seen.units ?? []), ...units];
+        }
         else
           paragraphs.set(group.key, {
             key: group.key,
             kind,
             section: block?.section ?? /^(s\d+)/u.exec(group.key)?.[1] ?? "",
             anchor: first.id,
+            units,
             text,
           });
       }

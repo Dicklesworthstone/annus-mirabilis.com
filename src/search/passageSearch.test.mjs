@@ -139,3 +139,32 @@ test("query limits and deterministic result order still hold for passage search"
   assert.deepEqual(engine.search(`"${"x".repeat(SEARCH_LIMITS.queryCharacters)}"`), []);
   assert.equal(engine.search('"mean square"', { limit: 1 })[0].document.id, "a");
 });
+
+test("open the matching sentence and keep a paragraph destination for evidence across sentences", () => {
+  const sentences = ["A body is suspended.", "The molecular motion is visible."];
+  const text = sentences.join(" ");
+  const second = sentences[0].length + 1;
+  const passages = [
+    { start: 0, end: second - 1, anchor: "s0-p1-s1" },
+    { start: second, end: text.length, anchor: "s0-p1-s2" },
+  ];
+  const engine = createSearchEngine([doc("paragraph", text, { passages })]);
+  for (const query of ['"molecular motion"', "molecul", "moleculra"]) {
+    const hit = engine.search(query)[0];
+    assert.equal(hit.document.anchor, passages[1].anchor, query);
+    assert.equal(hit.snippet, sentences[1]);
+  }
+  for (const query of ["body visible", '"suspended the"']) {
+    const hit = engine.search(query)[0];
+    assert.equal(hit.document.anchor, "paragraph", query);
+    assert.equal(hit.snippet, text);
+  }
+  assert.equal(engine.search("body")[0].document.anchor, passages[0].anchor);
+  assert.equal(engine.search("visible")[0].document.anchor, passages[1].anchor);
+  for (const bad of [
+    [{ start: 0, end: text.length + 1, anchor: "a" }],
+    [{ start: 0, end: 1, anchor: "../bad" }],
+    [{ start: 4, end: 3, anchor: "a" }],
+    [passages[1], passages[0]],
+  ]) assert.throws(() => createSearchEngine([doc("bad", text, { passages: bad })]), /passage/);
+});

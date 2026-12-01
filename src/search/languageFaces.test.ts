@@ -89,6 +89,24 @@ describe("search reaches the language faces", () => {
     }
   });
 
+  test("a quotation opens the sentence that contains it on both language faces", async () => {
+    const engine = createSearchEngine(documents, aliases);
+    for (const [face, type, quote] of [
+      ["german", "sentence-de", "Brownschen Molekularbewegung"],
+      ["english", "sentence-en", "so imprecise that I could form no judgment"],
+    ] as const) {
+      const hit = engine.search(`"${quote}"`, { paper: "brownian-motion", type })[0];
+      expect(hit?.document.anchor).toBe("s0-p1-s2");
+      expect(hit?.snippet.toLowerCase()).toContain(quote.toLowerCase());
+      for (const paper of PAPERS) {
+        const ids = await idsOn(paper, face);
+        const ranges = of(type, paper).flatMap((document) => document.passages ?? []);
+        expect(ranges.length).toBeGreaterThan(0);
+        for (const range of ranges) expect(ids.has(range.anchor)).toBe(true);
+      }
+    }
+  }, 60_000);
+
   test("a term's and a reference's own words are searchable in the English, as the face prints them", async () => {
     // Read through the English face's own loader. A first draft of the text helper kept only
     // "text" inlines, so mass-energy's "(l. c. § 8)" dropped out of its paragraph's document.
