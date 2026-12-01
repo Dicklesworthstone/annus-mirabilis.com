@@ -2,7 +2,7 @@ import { sectionAnchorOf } from "../../content/anchors.ts";
 import { contentIdFromDomId } from "../anchors/paneIds.ts";
 import { parseSplitPanesFromSearch } from "../viewMode.ts";
 
-export type SplitSource = "parallel" | "german" | "english" | "gloss";
+export type SplitSource = "parallel" | "german" | "english" | "gloss" | "reading";
 export type SplitCompanion = "reading" | "results" | "facsimile";
 export type SplitPane = "source" | "companion";
 export const SPLIT_GLOSS_PREFIX = "split-gloss--";
@@ -23,6 +23,7 @@ export const SOURCE_LABELS: Readonly<Record<SplitSource, string>> = {
   german: "German source",
   english: "English translation",
   gloss: "Interlinear gloss",
+  reading: "Explanation",
 };
 export const COMPANION_LABELS: Readonly<Record<SplitCompanion, string>> = {
   reading: "Explanation",
@@ -31,7 +32,7 @@ export const COMPANION_LABELS: Readonly<Record<SplitCompanion, string>> = {
 };
 
 const isSource = (face: string): face is SplitSource =>
-  face === "parallel" || face === "german" || face === "english" || face === "gloss";
+  face === "parallel" || face === "german" || face === "english" || face === "gloss" || face === "reading";
 const isCompanion = (face: string): face is SplitCompanion =>
   face === "reading" || face === "results" || face === "facsimile";
 
@@ -64,7 +65,7 @@ export function splitSelectionFromSearch(search: string): {
   return {
     selection: DEFAULT_SELECTION,
     notice:
-      "This split view pairs German, English, bilingual, or interlinear gloss source with Explanation, Results, or the original journal scan. The requested pair is unavailable here. Showing the bilingual source and explanation; other faces remain available above.",
+      "This pair is unavailable. Choose a source face beside the explanation, results, or scan, or compare the explanation with results or the scan. Showing the bilingual source and explanation.",
   };
 }
 

@@ -21,12 +21,20 @@ describe("split face choices", () => {
       }
     }
   });
+  test("the explanation can be compared directly with the scan or results in either order", () => {
+    for (const companion of ["facsimile", "results"]) {
+      for (const reversed of [true, false]) {
+        const panes = reversed ? companion + ",reading" : "reading," + companion;
+        expect(splitSelectionFromSearch("?panes=" + panes)).toEqual({
+          selection: { source: "reading", companion, reversed }, notice: "",
+        });
+      }
+    }
+  });
   test("missing settings use the documented default; unsupported or malformed pairs say so", () => {
     expect(splitSelectionFromSearch("")).toEqual({ selection: DEFAULT_SELECTION, notice: "" });
     for (const query of [
-      "?panes=reading,facsimile",
       "?panes=german,english",
-      "?panes=reading,results",
       "?panes=reading,reading",
       "?panes=wat,results",
       "?panes=german,reading&panes=english,results",

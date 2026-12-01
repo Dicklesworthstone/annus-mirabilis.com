@@ -378,9 +378,10 @@ export function mountReaderNotebook(
         const split = event.target.closest("[data-split-comparison]");
         const tab = event.target.closest<HTMLElement>("[data-split-tab]")?.dataset.splitTab;
         const jump = event.target.closest<HTMLElement>("[data-split-go]")?.dataset.splitGo;
-        const role = event.target.closest("[data-split-scan], [data-split-companion-choice]") || jump === "explanation"
+        const explanationPane = split?.querySelector("[data-split-explanation]")?.closest<HTMLElement>("[data-split-role]")?.dataset.splitRole;
+        const role = event.target.closest("[data-split-scan], [data-split-companion-choice]")
           ? "companion"
-          : tab ?? jump;
+          : tab ?? (jump === "explanation" ? explanationPane : jump);
         lastPane = role === "companion" || role === "source"
           ? split?.querySelector<HTMLElement>(`[data-split-role="${role}"]`) ?? null
           : event.target.closest<HTMLElement>("[data-split-role]");

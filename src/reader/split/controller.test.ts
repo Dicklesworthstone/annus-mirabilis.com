@@ -29,18 +29,18 @@ function comparison(width = 1280, search = "", hash = "") {
   root.innerHTML = `
     <a data-split-section-link href="/papers/special-relativity/s0/view/split/">Introduction</a>
     <fieldset hidden disabled data-split-controls>
-      <select data-split-source-choice><option>parallel</option><option>german</option><option>english</option><option>gloss</option></select>
-      <select data-split-companion-choice><option>reading</option><option>results</option><option>facsimile</option></select>
+      <select data-split-source-choice><option>parallel</option><option>german</option><option>english</option><option>gloss</option><option>reading</option></select>
+      <select data-split-companion-choice><option value="reading">reading</option><option>results</option><option>facsimile</option></select>
       <button data-split-swap>Swap pane order</button>
     </fieldset>
     <p data-split-notice hidden role="status"></p>
     <nav data-split-tabs><a id="split-source-tab" href="#split-source-pane" data-split-tab="source">German and English</a><a id="split-companion-tab" href="#split-companion-pane" data-split-tab="companion">Explanation</a></nav>
     <div data-split-columns>
       <section id="split-source-pane" data-split-role="source"><h2 id="split-source-heading" data-split-source-label>German and English</h2><a data-split-source-face-link href="/papers/special-relativity/s1/view/parallel/">Open source</a>
-        <div data-split-gloss-tools hidden>Show reasoning words</div>
-        <div id="split-row-s1-p1" data-split-source-row="s1-p1"><p data-split-language="german"><span id="s1-p1">Deutsch</span><span id="s1-p1-s1">Die Kraft.</span></p><p data-split-language="english"><span id="en-s1-p1-s1">English</span><a data-action="show-aligned-source" href="#s1-p1">Show source</a></p><div data-split-language="gloss" hidden><span id="split-gloss--s1-p1-s1">Die / the Kraft / force</span><details><summary>Read the sentence and its glosses together</summary><p lang="de">Die Kraft.</p></details></div><a data-split-go="companion" href="#pane-b--argument">Explanation of this paragraph</a></div>
+        <div data-split-source-content><div data-split-gloss-tools hidden>Show reasoning words</div>
+        <div id="split-row-s1-p1" data-split-source-row="s1-p1"><p data-split-language="german"><span id="s1-p1">Deutsch</span><span id="s1-p1-s1">Die Kraft.</span></p><p data-split-language="english"><span id="en-s1-p1-s1">English</span><a data-action="show-aligned-source" href="#s1-p1">Show source</a></p><div data-split-language="gloss" hidden><span id="split-gloss--s1-p1-s1">Die / the Kraft / force</span><details><summary>Read the sentence and its glosses together</summary><p lang="de">Die Kraft.</p></details></div><a data-split-go="companion" href="#pane-b--argument">Explanation of this paragraph</a></div></div>
       </section>
-      <section id="split-companion-pane" data-split-role="companion"><h2 id="split-companion-heading" data-split-companion-label>Explanation</h2><a data-split-companion-face-link href="/papers/special-relativity/s1/">Open explanation</a><a href="/papers/special-relativity/s1/view/facsimile/#s1-p1" data-split-scan="s1-p1">Printed passage</a><div data-split-explanation><article id="pane-b--argument"><span id="argument"></span><p>Actual explanation content.</p><a href="#split-row-s1-p1" data-split-go="source">Read the source</a><details><summary>Steps</summary><p id="inside-step">An explained step</p></details></article></div><div data-split-results hidden><article id="result-energy">Actual result</article><a href="#pane-b--argument" data-split-go="explanation">Read this explanation</a></div></section>
+      <section id="split-companion-pane" data-split-role="companion"><h2 id="split-companion-heading" data-split-companion-label>Explanation</h2><a data-split-companion-face-link href="/papers/special-relativity/s1/">Open explanation</a><a href="/papers/special-relativity/s1/view/facsimile/#s1-p1" data-split-scan="s1-p1">Printed passage</a><div data-split-explanation><article id="pane-b--argument"><span id="argument"></span><p>Actual explanation content.</p><a data-split-scan="s1-p1" href="#s1-p1">Open the scan for this argument</a><a href="#split-row-s1-p1" data-split-go="source">Read the source</a><details><summary>Steps</summary><p id="inside-step">An explained step</p></details></article></div><div data-split-results hidden><article id="result-energy">Actual result</article><a href="#pane-b--argument" data-split-go="explanation">Read this explanation</a></div></section>
     </div>`;
   document.body.append(root);
   cleanup = attachSplitReader(root, {
@@ -219,6 +219,42 @@ describe("real split reader controller", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(root.dataset.splitScanTarget).toBe("s1-p1");
     expect(q(root, "[data-split-role=companion]").hidden).toBe(false);
+  });
+
+  test("compare the explanation and scan without losing an open step or duplicating its anchor", () => {
+    const root = comparison(390);
+    const explanation = q(root, "[data-split-explanation]");
+    const details = q<HTMLDetailsElement>(explanation, "details");
+    details.open = true;
+    click(root, "[data-split-explanation] [data-split-scan]");
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("reading,facsimile");
+    expect(root.dataset.splitScanTarget).toBe("s1-p1");
+    expect(q(root, "[data-split-source-content]").hidden).toBe(true);
+    expect(q(root, "[data-split-role=source]").contains(explanation)).toBe(true);
+    click(root, '[data-split-tab="source"]');
+    expect(details.open).toBe(true);
+    expect(root.querySelectorAll("#pane-b--argument").length).toBe(1);
+    click(root, '[data-split-go="source"]');
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("parallel,reading");
+    expect(q(root, "[data-split-source-content]").hidden).toBe(false);
+    expect(q(root, "[data-split-role=companion]").contains(explanation)).toBe(true);
+    expect(details.open).toBe(true);
+  });
+
+  test("reading and results allow a narrow-screen return to the exact explanation", () => {
+    const root = comparison(320);
+    change(root, "[data-split-source-choice]", "reading");
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("reading,results");
+    expect(q<HTMLOptionElement>(root, '[data-split-companion-choice] option[value="reading"]').disabled).toBe(true);
+    click(root, '[data-split-tab="companion"]');
+    click(root, '[data-split-go="explanation"]');
+    expect(window.location.hash).toBe("#pane-b--argument");
+    expect(q(root, "[data-split-role=source]").hidden).toBe(false);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(q(root, "[data-split-source-content]").hidden).toBe(true);
+    expect(q(root, "[data-split-role=source]").hidden).toBe(false);
+    expect(q(root, "[data-split-role=companion]").hidden).toBe(true);
+    expect(q(root, "[data-split-results]").hidden).toBe(false);
   });
 
   test("unsupported pairs are disclosed and never represented by misleading selected labels", () => {

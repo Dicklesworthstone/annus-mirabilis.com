@@ -81,7 +81,7 @@ export async function SplitReadingView({
       <header className="page-intro">
         <p className="eyebrow">Read · {paper.title} · Split reading</p>
         <h1>{selected.title}</h1>
-        <p className="lead">Read the source alongside its explanation, one section at a time.</p>
+        <p className="lead">Compare two ways of reading the same section.</p>
       </header>
       <FaceChooser
         paperId={paper.id}
@@ -118,12 +118,13 @@ export async function SplitReadingView({
         <fieldset className="split-controls" data-split-controls hidden disabled>
           <legend>Compare reading faces</legend>
           <label htmlFor="split-source-choice">
-            Source
+            Read
             <select id="split-source-choice" data-split-source-choice defaultValue="parallel">
               <option value="parallel">German and English</option>
               <option value="german">German source</option>
               <option value="english">English translation</option>
               <option value="gloss">Interlinear gloss</option>
+              <option value="reading">Explanation</option>
             </select>
           </label>
           <label htmlFor="split-companion-choice">
@@ -184,7 +185,7 @@ export async function SplitReadingView({
                 section={selected.id}
               />
             ) : (
-              <p>
+              <p data-split-source-content>
                 The source text for this section is unavailable.{" "}
                 <a href={faceLinkHref(paper.id, "facsimile", selected.id)}>Open the journal scan</a>
                 .
@@ -291,6 +292,17 @@ export async function SplitReadingView({
                                 <a href={href} data-split-go={local ? "source" : undefined}>
                                   {link.label}
                                 </a>
+                                {local && (
+                                  <>
+                                    {" · "}
+                                    <a
+                                      href={`${faceLinkHref(paper.id, "facsimile", selected.id)}#${id}`}
+                                      data-split-scan={id}
+                                    >
+                                      See this passage in the original scan
+                                    </a>
+                                  </>
+                                )}
                               </li>
                             );
                           })}
