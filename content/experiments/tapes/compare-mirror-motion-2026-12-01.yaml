@@ -1,0 +1,137 @@
+tapeVersion: 2
+tapeId: compare-mirror-motion-2026-12-01
+experimentId: sr-11
+mode: sr-11:default
+title: Where does the energy go at a moving mirror?
+description: Compare the same beam at a stationary, approaching and receding mirror, then tilt the ray until it can no longer catch the surface.
+isTeachingSequence: true
+modelIdentity:
+  modelId: moving-mirror-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:1c7c8873cdf277dda822a2b52cbdc6c3ddb462d3870f9ccb7e0345a5c95f4d91
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  beta: 0
+  incidentAngleDeg: 0
+  incidentEnergyDensity: 1
+  mirrorArea: 1
+  frame: lab
+  unitLayer: si
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: beta-1
+    parameterId: beta
+    value: -0.6
+    previousValue: 0
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: beta-2
+    parameterId: beta
+    value: 0.6
+    previousValue: -0.6
+  - kind: control
+    actionIndex: 3
+    commandClass: setup-change
+    commandId: incident-angle-deg-3
+    parameterId: incidentAngleDeg
+    value: 60
+    previousValue: 0
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:a548a25c43d1fa7d
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Hold the mirror still
+    teachingNote: A head-on ray comes back with its original frequency. The mirror feels radiation pressure, but a stationary mirror receives no mechanical power.
+    expectedDisplayValues:
+      - label: Reflected-to-incident frequency ratio
+        outputId: frequencyRatio
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Pressure on the mirror
+        outputId: radiationPressure
+        value: 2
+        unit: Pa
+        constantSetId: modern-si-2019
+      - label: Mechanical power delivered to the mirror
+        outputId: workRate
+        value: 0
+        unit: W
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:482e97fa5d97b46b
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Drive the mirror toward the beam
+    teachingNote: At 0.6c toward the light, the reflected frequency quadruples. Mechanical power is negative in the laboratory frame because energy passes from the driven mirror to the radiation.
+    expectedDisplayValues:
+      - label: Reflected-to-incident frequency ratio
+        outputId: frequencyRatio
+        value: 4
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Pressure on the mirror
+        outputId: radiationPressure
+        value: 8.000000000000002
+        unit: Pa
+        constantSetId: modern-si-2019
+      - label: Mechanical power delivered to the mirror
+        outputId: workRate
+        value: -1439003798.4
+        unit: W
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:c55ebaac72786201
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Let the mirror recede
+    teachingNote: At 0.6c away from the light, the reflected frequency is one quarter of the incident frequency. The difference between incident and reflected power goes into work on the mirror.
+    expectedDisplayValues:
+      - label: Reflected-to-incident frequency ratio
+        outputId: frequencyRatio
+        value: 0.25000000000000006
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Pressure on the mirror
+        outputId: radiationPressure
+        value: 0.5000000000000001
+        unit: Pa
+        constantSetId: modern-si-2019
+      - label: Mechanical power delivered to the mirror
+        outputId: workRate
+        value: 89937737.4
+        unit: W
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:43484ee411719ef4
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Can the ray still reach the mirror?
+    teachingNote: At 60 degrees to the surface normal the ray advances along that normal at only 0.5c. A ray launched behind this receding mirror cannot catch it, so there is no reflected beam to measure.

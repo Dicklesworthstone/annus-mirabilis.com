@@ -1,0 +1,135 @@
+tapeVersion: 2
+tapeId: compare-wave-directions-2026-12-01
+experimentId: sr-09
+mode: sr-09:default
+title: Does a sideways ray keep its frequency?
+description: Follow a 500 THz plane wave from rest into a moving frame, then turn the ray through a right angle and finally back toward the observer.
+isTeachingSequence: true
+modelIdentity:
+  modelId: doppler-aberration-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:deed35036e2a77b4c11bf9b188763ca053b88eafca6d5bee6f2aa9aa10d47479
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  beta: 0
+  propagationAngleDeg: 0
+  frequencyTHz: 500
+  detectorMotion: rest-in-k
+  detectorSpeed: 0
+  countingWindowCycles: 10
+  secondOrderSpeed: 0.005
+  selectedEventId: sr-09-event-origin-tick
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: observer-change
+    commandId: beta-1
+    parameterId: beta
+    value: 0.6
+    previousValue: 0
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: propagation-angle-deg-2
+    parameterId: propagationAngleDeg
+    value: 90
+    previousValue: 0
+  - kind: control
+    actionIndex: 3
+    commandClass: setup-change
+    commandId: propagation-angle-deg-3
+    parameterId: propagationAngleDeg
+    value: 180
+    previousValue: 90
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:b80ebf613dc582ed
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: The two frames coincide
+    teachingNote: Start with a beam along the positive x axis. At zero relative speed both observers assign it the same frequency and direction.
+    expectedDisplayValues:
+      - label: Frequency in the moving frame
+        outputId: waveFrequencyMoving
+        value: 500000000000000
+        unit: Hz
+        constantSetId: modern-si-2019
+      - label: Propagation angle in the moving frame
+        outputId: propagationAngleMoving
+        value: 0
+        unit: deg
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:0139a49cc3be1a34
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Chase the light at 0.6c
+    teachingNote: Each wave crest arrives later for an observer at rest in the moving frame. The frequency falls from 500 THz to 250 THz.
+    expectedDisplayValues:
+      - label: Frequency in the moving frame
+        outputId: waveFrequencyMoving
+        value: 250000000000000
+        unit: Hz
+        constantSetId: modern-si-2019
+      - label: Propagation angle in the moving frame
+        outputId: propagationAngleMoving
+        value: 0
+        unit: deg
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:e8897cbfaa57cd62
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Turn the source beam sideways
+    teachingNote: The beam is transverse in the original frame. The moving observer sees it tilted backward, with a frequency of 625 THz.
+    expectedDisplayValues:
+      - label: Frequency in the moving frame
+        outputId: waveFrequencyMoving
+        value: 624999999999999.9
+        unit: Hz
+        constantSetId: modern-si-2019
+      - label: Propagation angle in the moving frame
+        outputId: propagationAngleMoving
+        value: 126.86989764584402
+        unit: deg
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:613172ace7ebb425
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Face the oncoming beam
+    teachingNote: At the same speed, reversing the original beam produces a blueshift by a factor of two.
+    expectedDisplayValues:
+      - label: Frequency in the moving frame
+        outputId: waveFrequencyMoving
+        value: 1000000000000000
+        unit: Hz
+        constantSetId: modern-si-2019
+      - label: Propagation angle in the moving frame
+        outputId: propagationAngleMoving
+        value: 180
+        unit: deg
+        constantSetId: modern-si-2019

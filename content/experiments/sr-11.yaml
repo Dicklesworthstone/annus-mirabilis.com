@@ -325,6 +325,8 @@ tapeModel:
   modelId: moving-mirror-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-mirror-motion-2026-12-01
+    title: Where does the energy go at a moving mirror?
   - tapeId: moving-mirror
     title: moving mirror reflection
 presets:

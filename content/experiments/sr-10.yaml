@@ -282,6 +282,8 @@ tapeModel:
   modelId: light-complex-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-light-packet-energy-2026-12-01
+    title: How much energy travels with a bounded pulse?
   - tapeId: finite-light-complex
     title: finite light complex
 presets:

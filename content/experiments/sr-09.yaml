@@ -413,6 +413,8 @@ tapeModel:
   modelId: doppler-aberration-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-wave-directions-2026-12-01
+    title: Does a sideways ray keep its frequency?
   - tapeId: doppler-aberration
     title: doppler aberration
 presets:

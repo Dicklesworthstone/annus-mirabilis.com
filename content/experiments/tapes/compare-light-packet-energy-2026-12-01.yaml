@@ -1,0 +1,152 @@
+tapeVersion: 2
+tapeId: compare-light-packet-energy-2026-12-01
+experimentId: sr-10
+mode: sr-10:default
+title: How much energy travels with a bounded pulse?
+description: Measure the energy and volume of a one-joule light packet in two frames. Turn the pulse sideways to see how its moving boundary changes the volume that contains its energy.
+isTeachingSequence: true
+modelIdentity:
+  modelId: light-complex-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:7f7b61b5eb57a63d794e9ba0ddd13b6a488cb4947f9007e3faa4b5369f253f24
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  beta: 0
+  propagationAngleDeg: 0
+  initialEnergyJ: 1
+  initialVolumeM3: 1
+  initialAmplitude: 1
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: observer-change
+    commandId: beta-1
+    parameterId: beta
+    value: 0.6
+    previousValue: 0
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: propagation-angle-deg-2
+    parameterId: propagationAngleDeg
+    value: 90
+    previousValue: 0
+  - kind: control
+    actionIndex: 3
+    commandClass: setup-change
+    commandId: propagation-angle-deg-3
+    parameterId: propagationAngleDeg
+    value: 180
+    previousValue: 90
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:13ec24cbdda1ccca
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Begin in the original frame
+    teachingNote: A packet with one joule occupies one cubic metre. Its energy and volume provide the reference for every comparison.
+    expectedDisplayValues:
+      - label: Moving-to-original energy density ratio
+        outputId: energyDensityFactor
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Packet volume in the moving frame
+        outputId: lightComplexVolumeMoving
+        value: 1
+        unit: m^3
+        constantSetId: modern-si-2019
+      - label: Packet energy in the moving frame
+        outputId: lightComplexEnergyMoving
+        value: 1
+        unit: J
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:293b806c1075a98b
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Move along the pulse at 0.6c
+    teachingNote: The energy density falls to one quarter. The packet occupies twice the volume, so the total energy falls to half a joule.
+    expectedDisplayValues:
+      - label: Moving-to-original energy density ratio
+        outputId: energyDensityFactor
+        value: 0.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Packet volume in the moving frame
+        outputId: lightComplexVolumeMoving
+        value: 2
+        unit: m^3
+        constantSetId: modern-si-2019
+      - label: Packet energy in the moving frame
+        outputId: lightComplexEnergyMoving
+        value: 0.5
+        unit: J
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:e5e1a8191fcf3c03
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Turn the pulse sideways
+    teachingNote: For a ray transverse in the original frame, the packet occupies four fifths of its original volume. Its energy density rises enough to increase the total energy to 1.25 joules.
+    expectedDisplayValues:
+      - label: Moving-to-original energy density ratio
+        outputId: energyDensityFactor
+        value: 1.5625
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Packet volume in the moving frame
+        outputId: lightComplexVolumeMoving
+        value: 0.8
+        unit: m^3
+        constantSetId: modern-si-2019
+      - label: Packet energy in the moving frame
+        outputId: lightComplexEnergyMoving
+        value: 1.25
+        unit: J
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:caee0e7c7f2d7d5c
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Turn the pulse toward the observer
+    teachingNote: Energy density grows fourfold while the packet volume halves. Integrating over that moving light boundary gives two joules.
+    expectedDisplayValues:
+      - label: Moving-to-original energy density ratio
+        outputId: energyDensityFactor
+        value: 4
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Packet volume in the moving frame
+        outputId: lightComplexVolumeMoving
+        value: 0.5
+        unit: m^3
+        constantSetId: modern-si-2019
+      - label: Packet energy in the moving frame
+        outputId: lightComplexEnergyMoving
+        value: 2
+        unit: J
+        constantSetId: modern-si-2019
