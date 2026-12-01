@@ -6,6 +6,7 @@
 import type { Argument } from "../../content/schemas/reading.ts";
 import type { ObstacleResponses } from "./passageActions.schema.ts";
 import { type PassageActions, validatePassageActions } from "./passageActions.schema.ts";
+import { RELATIVITY_ELECTRODYNAMICS_OBSTACLES } from "./relativityElectrodynamicsObstacles.ts";
 
 /** Authored obstacle answers for the Brownian observable argument, one for each of the six kinds. */
 const RETURN = "Return to zero average is not no movement.";
@@ -613,6 +614,7 @@ const ARG_ME_SMALL_SPEED_OBSTACLES: ObstacleResponses = {
 
 /** The passages marked hard, each with an authored answer for all six obstacles. */
 const OBSTACLES: Readonly<Record<string, ObstacleResponses>> = {
+  ...RELATIVITY_ELECTRODYNAMICS_OBSTACLES,
   "arg-bm-observable": ARG_BM_OBSERVABLE_OBSTACLES,
   "arg-bm-inference": ARG_BM_INFERENCE_OBSTACLES,
   "arg-lq-independent-configurations": ARG_LQ_INDEPENDENT_CONFIGURATIONS_OBSTACLES,
