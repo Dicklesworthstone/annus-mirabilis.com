@@ -3,6 +3,7 @@ import { loadTeachingTapes } from "../../../content/teachingTapes.ts";
 import { commandClassInWords } from "../../../experiments/commands/types.ts";
 import { numberText, unitText } from "../../../experiments/controls/declaredDomain.ts";
 import { withWalkthroughSelection } from "../../../experiments/permalink/walkthroughLocation.ts";
+import sessionReplay from "../../../generated/session-replay.json";
 import tapeLinks from "../../../generated/tape-links.json";
 import "../tapes.css";
 
@@ -119,8 +120,17 @@ export async function generateMetadata({ params }: { params: Promise<{ tape: str
 
 export default async function Page({ params }: { params: Promise<{ tape: string }> }) {
   const { tape: tapeId } = await params;
-  const tape = loadTeachingTapes().tapes.find((t) => t.tapeId === tapeId);
+  const { tapes } = loadTeachingTapes();
+  const tape = tapes.find((t) => t.tapeId === tapeId);
   if (!tape) notFound();
+  const checked: Readonly<Record<string, boolean | undefined>> = sessionReplay;
+  const replayable = checked[tapeId];
+  const alternatives =
+    replayable === false
+      ? tapes.filter(
+          (other) => other.experimentId === tape.experimentId && checked[other.tapeId] === true,
+        )
+      : [];
   const conditions = Object.entries(tape.initialConditions);
   const lab = `/lab/${tape.experimentId}/`;
   const settingsLink = (tapeLinks.links as unknown as TapeSettingsLinks)[tape.tapeId];
@@ -147,6 +157,31 @@ export default async function Page({ params }: { params: Promise<{ tape: string 
       <p className="tape-to-lab">
         <a href={openHref}>{openText}</a>
       </p>
+
+      {replayable === false ? (
+        <section aria-labelledby="recording-availability">
+          <h2 id="recording-availability">Using this recording today</h2>
+          <p>
+            The current laboratory could not reproduce every recorded checkpoint. You can still
+            follow the steps below and compare the original readings with a fresh calculation.
+          </p>
+          {alternatives.length > 0 ? (
+            <>
+              <p>Every stop in these walkthroughs replays in the current {shortName} laboratory.</p>
+              <ul>
+                {alternatives.map((other) => {
+                  const href = withWalkthroughSelection(lab, tape.experimentId, other.tapeId);
+                  return href ? (
+                    <li key={other.tapeId}>
+                      <a href={href}>{other.title}</a>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {conditions.length > 0 ? (
         <section aria-labelledby="tape-start">

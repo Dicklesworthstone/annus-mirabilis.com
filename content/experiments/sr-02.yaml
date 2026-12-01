@@ -261,6 +261,8 @@ tapeModel:
   modelId: magnet-conductor-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-magnet-conductor-2026-12-01
+    title: A magnet and conductor seen from each rest frame
   - tapeId: magnet-and-conductor
     title: magnet and conductor
 presets:

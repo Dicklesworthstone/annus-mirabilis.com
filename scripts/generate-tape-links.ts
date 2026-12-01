@@ -61,6 +61,7 @@ import {
 import {
   type LabTapeBinding,
   requirementsOf,
+  restoreTape,
   settingsFromTape,
   tapeForSettings,
 } from "../src/experiments/permalink/sessionTape.ts";
@@ -254,9 +255,30 @@ async function generateTeachingTapes(root: string) {
     resolve(root, "src/generated/teaching-tapes.json"),
     `${JSON.stringify({ tapes: byId, problems }, null, 2)}\n`,
   );
+  const catalogue = loadWalkthroughCatalogue(root);
   await writeFile(
     resolve(root, "src/generated/walkthroughs.json"),
-    `${JSON.stringify(loadWalkthroughCatalogue(root), null, 2)}\n`,
+    `${JSON.stringify(catalogue, null, 2)}\n`,
+  );
+  // The wire format alone cannot establish compatibility with today's evaluator. Restore
+  // every authored stop in an isolated instance before offering a working alternative.
+  const sessionReplay: Record<string, boolean> = {};
+  for (const walkthrough of catalogue.walkthroughs) {
+    const binding = SESSION_BINDINGS[walkthrough.experimentId];
+    if (!binding) continue;
+    sessionReplay[walkthrough.tapeId] =
+      walkthrough.checkpoints.length > 0 &&
+      walkthrough.checkpoints.every((checkpoint) => {
+        if (!checkpoint.tape) return false;
+        const session = binding.createSession(
+          `check-${walkthrough.tapeId}-${checkpoint.actionIndex}`,
+        );
+        return restoreTape(binding, session, checkpoint.tape).kind === "restored";
+      });
+  }
+  await writeFile(
+    resolve(root, "src/generated/session-replay.json"),
+    `${JSON.stringify(sessionReplay, null, 2)}\n`,
   );
   return { tapes: Object.keys(byId).length, problems: problems.length };
 }

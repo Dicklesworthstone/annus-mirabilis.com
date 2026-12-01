@@ -1,0 +1,154 @@
+tapeVersion: 2
+tapeId: compare-magnet-conductor-2026-12-01
+experimentId: sr-02
+mode: sr-02:default
+title: A magnet and conductor seen from each rest frame
+description: A short wire moves across a uniform magnetic field. Change its speed and compare the motional and electric contributions assigned to that same segment in each frame.
+isTeachingSequence: true
+modelIdentity:
+  modelId: magnet-conductor-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:6d9128e39999b345251b2024aa5aeba62288afa2f53c491a907bd3b4cda24b0d
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  speed: 10
+  magneticField: 1
+  segmentLength: 0.1
+  descriptionFrame: magnet-rest
+  fieldModel: uniform
+  pathOrientation: transverse
+  mode: analytic
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: step-1
+    parameterId: speed
+    value: 20
+    previousValue: 10
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: step-2
+    parameterId: speed
+    value: 179875474.8
+    previousValue: 20
+  - kind: control
+    actionIndex: 3
+    commandClass: observer-change
+    commandId: step-3
+    parameterId: descriptionFrame
+    value: conductor-rest
+    previousValue: magnet-rest
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:d1e75433047eb8a5
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Start at ten metres per second
+    teachingNote: The charge moves through the magnetic field in the magnet frame. In the frame riding with the wire, the electric field acts on the charge. At this speed the two segment voltages agree to the displayed precision.
+    expectedDisplayValues:
+      - label: Motional electromotive force in the magnet frame
+        outputId: electromotiveForceMagnetFrame
+        value: 1
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Electric electromotive force in the conductor frame
+        outputId: electromotiveForceConductorFrame
+        value: 1.0000000000000007
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.0000000000000007
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:0f9c593828c760d7
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Double the speed
+    teachingNote: At twenty metres per second each segment voltage has doubled to the displayed precision. The small-speed agreement alone cannot tell the two descriptions apart.
+    expectedDisplayValues:
+      - label: Motional electromotive force in the magnet frame
+        outputId: electromotiveForceMagnetFrame
+        value: 2
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Electric electromotive force in the conductor frame
+        outputId: electromotiveForceConductorFrame
+        value: 2.0000000000000044
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.0000000000000022
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:db791d7b51824bd8
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Take the wire to 0.6c
+    teachingNote: The conductor-frame voltage magnitude is now 1.25 times the magnet-frame value. The transverse segment and its prescribed motion fix these voltages. A circuit current would require a closed circuit and a response law.
+    expectedDisplayValues:
+      - label: Motional electromotive force in the magnet frame
+        outputId: electromotiveForceMagnetFrame
+        value: 17987547.48
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Electric electromotive force in the conductor frame
+        outputId: electromotiveForceConductorFrame
+        value: 22484434.35
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:a56b09155181f07a
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Ride with the conductor
+    teachingNote: Switch only the frame of description. The wire and magnet keep their relative motion. Both voltages are still available for comparison, even though the force on a charge at rest in the wire now has an electric description.
+    expectedDisplayValues:
+      - label: Motional electromotive force in the magnet frame
+        outputId: electromotiveForceMagnetFrame
+        value: 17987547.48
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Electric electromotive force in the conductor frame
+        outputId: electromotiveForceConductorFrame
+        value: 22484434.35
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
