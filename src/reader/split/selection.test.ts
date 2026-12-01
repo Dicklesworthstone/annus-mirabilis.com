@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_SELECTION,
+  splitRecordedSections,
   splitSectionDestination,
   splitSelectionFromSearch,
   withSplitSelection,
@@ -102,6 +103,31 @@ describe("section-sized split deep links", () => {
       expect(next?.pathname).toBe("/papers/special-relativity/s10/view/split/");
       expect(next?.hash).toBe(hash);
       expect(next?.searchParams.get("panes")).toBe("english,reading");
+    }
+  });
+  test("recorded placements carry printed equation names and result links into the section that renders them", () => {
+    const recordedSections = splitRecordedSections(
+      new Map([["eq-A", "s10"], ["eq-s10-d1", "s10"]]),
+      [{ resultId: "relativistic-work", sectionAnchors: ["s1", "s10"] }],
+    );
+    expect(Object.keys(recordedSections)).toEqual(["eq-A", "result-relativistic-work"]);
+    for (const [hash, section] of [
+      ["#eq-A", "s10"],
+      ["#split-row-eq-A", "s10"],
+      ["#en-eq-A", "s10"],
+      ["#split-gloss--eq-A", "s10"],
+      ["#result-relativistic-work", "s1"],
+    ] as const) {
+      const incoming = new URL(
+        "https://example.test/papers/special-relativity/view/split/?panes=reading,results" + hash,
+      );
+      const next = splitSectionDestination(incoming, { ...scope, recordedSections });
+      expect(next?.pathname).toBe(scope.sectionHrefs[section]);
+      expect(next?.search).toBe(incoming.search);
+      expect(next?.hash).toBe(hash);
+      expect(
+        splitSectionDestination(incoming, { ...scope, section: "s10", recordedSections }),
+      ).toBeNull();
     }
   });
   test("current, unknown, malformed and invented-section anchors never trigger a redirect", () => {

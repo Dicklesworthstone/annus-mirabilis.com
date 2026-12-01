@@ -19,6 +19,7 @@ import { splitInstrumentTarget } from "./clarificationTargets.ts";
 import { SplitEnhancer } from "./SplitEnhancer.tsx";
 import { SplitInlineTerms } from "./SplitInlineTerms.tsx";
 import { SplitSource } from "./SplitSource.tsx";
+import { splitRecordedSections } from "./selection.ts";
 import { splitSourceSection } from "./sourceSection.ts";
 import "./split.css";
 
@@ -376,6 +377,7 @@ export async function SplitReadingView({
           section={selected.id}
           sections={paper.sections.map((s) => s.id)}
           argumentSections={argumentSections}
+          recordedSections={splitRecordedSections(source?.sectionOf, allCards ?? [])}
           sectionHrefs={Object.fromEntries(
             paper.sections.map((s) => [s.id, faceLinkHref(paper.id, "split", s.id)]),
           )}

@@ -83,9 +83,24 @@ export interface SplitLocation {
   readonly section: string;
   readonly sections: readonly string[];
   readonly argumentSections: Readonly<Record<string, string>>;
+  /** Printed addresses that omit their section and result cards that can appear in several sections. */
+  readonly recordedSections?: Readonly<Record<string, readonly string[]>>;
   /** Canonical static routes are supplied by the server's existing route owner. */
   readonly sectionHrefs: Readonly<Record<string, string>>;
   readonly faceHrefs: Readonly<Record<SplitSource | SplitCompanion, string>>;
+}
+
+/** Most source addresses name their section. Ship only the exceptions, plus each card's declared sections. */
+export function splitRecordedSections(
+  sources: ReadonlyMap<string, string> | undefined,
+  cards: readonly { resultId: string; sectionAnchors: readonly string[] }[],
+): Readonly<Record<string, readonly string[]>> {
+  const entries: [string, readonly string[]][] = [];
+  for (const [id, section] of sources ?? []) {
+    if (sectionAnchorOf(id) !== section) entries.push([id, [section]]);
+  }
+  for (const card of cards) entries.push([`result-${card.resultId}`, card.sectionAnchors]);
+  return Object.fromEntries(entries);
 }
 
 /** Whole-paper split opens one section. A deep link to another goes to its static section page. */
@@ -99,7 +114,14 @@ export function splitSectionDestination(url: URL, scope: SplitLocation): URL | n
   if (id.length > 240) return null;
   id = contentIdFromDomId(id).replace(/^en-/, "");
   if (id.startsWith(SPLIT_GLOSS_PREFIX)) id = id.slice(SPLIT_GLOSS_PREFIX.length);
-  const section = scope.argumentSections[id] ?? sectionAnchorOf(id);
+  if (id.startsWith("split-row-")) id = id.slice("split-row-".length);
+  const recorded =
+    scope.recordedSections && Object.hasOwn(scope.recordedSections, id)
+      ? scope.recordedSections[id]
+      : undefined;
+  // A multi-section card can already be visible here. Otherwise use its first declared section.
+  if (recorded?.includes(scope.section)) return null;
+  const section = recorded?.[0] ?? scope.argumentSections[id] ?? sectionAnchorOf(id);
   if (!section || section === scope.section || !scope.sections.includes(section)) return null;
   const href = scope.sectionHrefs[section];
   if (!href) return null;
