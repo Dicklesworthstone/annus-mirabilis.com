@@ -1,9 +1,18 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { RecordedExperiment } from "../../experiments/permalink/recordedExperiments.ts";
 import type { NotebookStore } from "./notebookStore.ts";
 import type { NotebookRecording } from "./recordingEntry.ts";
 import { recordingLaboratory } from "./recordingLaboratories.ts";
+import {
+  clearRecordingPreviewMarker,
+  forgetRecordingLaunch,
+  NOTEBOOK_PREVIEW_HASH,
+  NOTEBOOK_RECORDING_LAUNCH_EVENT,
+  readRecordingLaunch,
+  recordingLaunchStorage,
+  resolveRecordingLaunch,
+} from "./recordingLaunch.ts";
 import type { NotebookRecordingEntry } from "./schema.ts";
 
 async function browserNotebook(): Promise<NotebookStore> {
@@ -11,7 +20,7 @@ async function browserNotebook(): Promise<NotebookStore> {
 }
 
 /**
- * Load notebook code and device storage only after an explicit save/list action.
+ * Load notebook data after an explicit save/list action or a verified same-tab notebook link.
  * Opening an entry returns a preview to the recorder, never a replay command.
  */
 export function RecordingNotebookControls({
@@ -19,6 +28,8 @@ export function RecordingNotebookControls({
   recording,
   title,
   disabled = false,
+  automaticPreviewAllowed = true,
+  onRevealPreview,
   onOpen,
   loadStore = browserNotebook,
 }: Readonly<{
@@ -26,6 +37,9 @@ export function RecordingNotebookControls({
   recording: RecordedExperiment | null;
   title: string;
   disabled?: boolean;
+  /** A delayed arrival must yield to work or a file preview started in this laboratory. */
+  automaticPreviewAllowed?: boolean;
+  onRevealPreview?: () => void;
   onOpen: (recording: NotebookRecording) => void;
   loadStore?: () => Promise<NotebookStore>;
 }>) {
@@ -40,6 +54,8 @@ export function RecordingNotebookControls({
   const inFlight = useRef(false);
   const storeRef = useRef<NotebookStore | null>(null);
   const unsubscribe = useRef<(() => void) | null>(null);
+  const latest = useRef({ disabled, automaticPreviewAllowed, onRevealPreview, onOpen });
+  latest.current = { disabled, automaticPreviewAllowed, onRevealPreview, onOpen };
 
   useEffect(() => {
     alive.current = true;
@@ -47,31 +63,138 @@ export function RecordingNotebookControls({
       alive.current = false;
       unsubscribe.current?.();
       unsubscribe.current = null;
+      storeRef.current = null;
     };
   }, []);
 
-  function refresh(store: NotebookStore) {
-    if (!alive.current) return;
-    setEntries(
-      store
-        .getSnapshot()
-        .document.entries.filter(
-          (entry): entry is NotebookRecordingEntry =>
-            entry.kind === "recording" && entry.recording.experimentId === experimentId,
-        ),
-    );
-  }
+  const refresh = useCallback(
+    (store: NotebookStore) => {
+      if (!alive.current) return;
+      setEntries(
+        store
+          .getSnapshot()
+          .document.entries.filter(
+            (entry): entry is NotebookRecordingEntry =>
+              entry.kind === "recording" && entry.recording.experimentId === experimentId,
+          ),
+      );
+    },
+    [experimentId],
+  );
+
+  const watchStore = useCallback(
+    (store: NotebookStore): NotebookStore => {
+      store.open();
+      if (storeRef.current !== store) {
+        unsubscribe.current?.();
+        unsubscribe.current = null;
+        storeRef.current = store;
+      }
+      unsubscribe.current ??= store.subscribe(() => refresh(store));
+      refresh(store);
+      return store;
+    },
+    [refresh],
+  );
 
   async function getStore(): Promise<NotebookStore | null> {
     if (storeRef.current) return storeRef.current;
     const store = await loadStore();
     if (!alive.current) return null;
-    store.open();
-    storeRef.current = store;
-    unsubscribe.current = store.subscribe(() => refresh(store));
-    refresh(store);
-    return store;
+    return watchStore(store);
   }
+
+  useEffect(() => {
+    let cancelPending: (() => void) | undefined;
+    function openRequested() {
+      // A second same-page notebook selection supersedes an unresolved earlier selection.
+      if (cancelPending) {
+        cancelPending();
+        cancelPending = undefined;
+        setBusy(false);
+      }
+      const context = recordingLaunchStorage();
+      const requested = readRecordingLaunch(
+        experimentId,
+        window.location.pathname,
+        window.location.hash,
+        context,
+      );
+      if (requested.kind === "none") return;
+      latest.current.onRevealPreview?.();
+      if (requested.kind === "refused") {
+        setError(requested.notice);
+        clearRecordingPreviewMarker();
+        return;
+      }
+      const launch = requested.launch;
+      let live = true;
+      cancelPending = () => {
+        live = false;
+        inFlight.current = false;
+      };
+      inFlight.current = true;
+      setBusy(true);
+      setError("");
+      void loadStore()
+        .then((store) => {
+          if (!live) return;
+          if (
+            window.location.pathname !== recordingLaboratory(experimentId)?.href ||
+            window.location.hash !== NOTEBOOK_PREVIEW_HASH
+          ) {
+            // A newer navigation wins even when the recorder itself has not unmounted.
+            forgetRecordingLaunch(launch, context);
+            return;
+          }
+          // A file import or a new in-page recording has priority over this delayed arrival.
+          if (latest.current.disabled || !latest.current.automaticPreviewAllowed) {
+            if (forgetRecordingLaunch(launch, context)) clearRecordingPreviewMarker();
+            setMessage(
+              "Your current recording or file preview is unchanged. Open a notebook recording from the list when you are ready.",
+            );
+            return;
+          }
+          const notebook = watchStore(store);
+          const result = resolveRecordingLaunch(
+            launch,
+            notebook.getSnapshot().document,
+            experimentId,
+            context,
+          );
+          if (result.consumed) clearRecordingPreviewMarker();
+          if (result.kind === "refused") {
+            setError(result.notice);
+            return;
+          }
+          setShowSaved(true);
+          latest.current.onOpen(result.recording);
+          setMessage(
+            "The recording you chose in your notebook is selected for preview. No checkpoint has run.",
+          );
+        })
+        .catch(() => {
+          if (!live) return;
+          if (forgetRecordingLaunch(launch, context)) clearRecordingPreviewMarker();
+          setError(
+            "The notebook could not open this saved experiment. Choose Show notebook recordings to try again. Nothing has run.",
+          );
+        })
+        .finally(() => {
+          if (!live) return;
+          cancelPending = undefined;
+          inFlight.current = false;
+          setBusy(false);
+        });
+    }
+    window.addEventListener(NOTEBOOK_RECORDING_LAUNCH_EVENT, openRequested);
+    openRequested();
+    return () => {
+      // Keep the unconsumed receipt for an effect replay; no delayed callback may open it.
+      window.removeEventListener(NOTEBOOK_RECORDING_LAUNCH_EVENT, openRequested);
+      cancelPending?.();
+    };
+  }, [experimentId, loadStore, watchStore]);
 
   async function save() {
     if (!supported || !recording || disabled || inFlight.current) return;

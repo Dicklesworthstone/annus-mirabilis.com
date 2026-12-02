@@ -431,3 +431,19 @@ export const SEED_ENTRIES: readonly KeyRegistration[] = [
 ];
 
 export const storageKeyRegistry: KeyRegistry = createKeyRegistry(SEED_ENTRIES);
+
+/**
+ * Ephemeral per-tab transfers use the same registration and storage primitives, but are not
+ * persistent notebook documents and never appear as empty rows in /your-data/. They contain
+ * pointers only, are consumed once, expire, and disappear when the tab closes.
+ */
+export const NOTEBOOK_RECORDING_LAUNCH_KEY = "am:notebook-recording-launch:v1";
+export const sessionStorageKeyRegistry: KeyRegistry = createKeyRegistry([
+  document_(
+    NOTEBOOK_RECORDING_LAUNCH_KEY,
+    "am-read-notebook-tde",
+    1,
+    "Pending saved-experiment preview in this tab",
+    { exportable: false, clearable: true, maxBytes: 1024 },
+  ),
+]);

@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { RecordingNotebookControls } from "../../reader/notebook/RecordingNotebookControls.tsx";
 import type { NotebookRecording } from "../../reader/notebook/recordingEntry.ts";
 import { recordingLaboratory } from "../../reader/notebook/recordingLaboratories.ts";
+import { NOTEBOOK_RECORDING_PREVIEW_EVENT } from "../../reader/notebook/recordingLaunch.ts";
 import {
   captureRecordedStop,
   isScientificCheckpoint,
@@ -40,6 +41,8 @@ export function ExperimentRecorder({
   captureNotice?: string | undefined;
 }>) {
   const id = useId();
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const incomingPreview = useRef<HTMLDivElement>(null);
   const [recording, setRecording] = useState<RecordedExperiment | null>(null);
   const [incoming, setIncoming] = useState<RecordedExperiment | null>(null);
   const [incomingSource, setIncomingSource] = useState<"file" | "notebook">("file");
@@ -79,6 +82,14 @@ export function ExperimentRecorder({
     setWorking(false);
     setMessage(null);
   }, [target]);
+
+  useEffect(() => {
+    if (!incoming || incomingSource !== "notebook") return;
+    // An already-open header notebook yields focus only after the recorder admitted the preview.
+    window.dispatchEvent(new Event(NOTEBOOK_RECORDING_PREVIEW_EVENT));
+    incomingPreview.current?.focus();
+    incomingPreview.current?.scrollIntoView({ block: "nearest" });
+  }, [incoming, incomingSource]);
 
   function cancelCalculation() {
     pendingAction.current?.abort();
@@ -266,7 +277,11 @@ export function ExperimentRecorder({
   }
 
   return (
-    <details className="notice experiment-recorder" data-experiment-recorder={target.experimentId}>
+    <details
+      ref={disclosure}
+      className="notice experiment-recorder"
+      data-experiment-recorder={target.experimentId}
+    >
       <summary>Save and replay your own experiment</summary>
       <p>
         {scientific
@@ -447,6 +462,12 @@ export function ExperimentRecorder({
         recording={recording}
         title={title}
         disabled={working}
+        automaticPreviewAllowed={!recording && !incoming && !reading && !working}
+        onRevealPreview={() => {
+          if (!disclosure.current) return;
+          disclosure.current.open = true;
+          disclosure.current.scrollIntoView({ block: "start" });
+        }}
         onOpen={(saved) => {
           void openNotebook(saved);
         }}
@@ -464,7 +485,7 @@ export function ExperimentRecorder({
       />
       {reading && <p role="status">Reading the recording on this device…</p>}
       {incoming && (
-        <div className="notice">
+        <div className="notice" ref={incomingPreview} tabIndex={-1}>
           <p>
             <strong>{incoming.title}</strong>: {incoming.stops.length} saved stops. Opening this{" "}
             {incomingSource === "notebook" ? "notebook recording" : "file"} does not run the

@@ -7,6 +7,7 @@ import { mountNotebookMergePanel } from "./mergePanel.ts";
 import type { NotebookReviewResult } from "./mergeReview.ts";
 import { readNotebookDocument } from "./migrations/teachBack.ts";
 import type { NotebookChange, NotebookStore } from "./notebookStore.ts";
+import { NOTEBOOK_RECORDING_PREVIEW_EVENT } from "./recordingLaunch.ts";
 import { appendRecordingView } from "./recordingView.ts";
 import {
   NOTEBOOK_LIMITS,
@@ -206,7 +207,18 @@ export function mountNotebookPanel(
           resume,
           list,
         ]
-      : [heading, status, error, confirmation, form, resume, list, controls, importLabel, importFile]),
+      : [
+          heading,
+          status,
+          error,
+          confirmation,
+          form,
+          resume,
+          list,
+          controls,
+          importLabel,
+          importFile,
+        ]),
   );
   host.append(container);
   let previousFocus: HTMLElement | null = null,
@@ -361,9 +373,12 @@ export function mountNotebookPanel(
       if (last) {
         resumeLink.href = notebookFrameHref(last.frame);
         resumeLink.textContent = `Continue ${PAPER_NAMES[last.frame.paper]}: ${last.title}`;
-        recapLabel.textContent = last.recapKind === "page-location"
-          ? "Journal page location"
-          : last.recapKind === "source-excerpt" ? "Read the saved passage excerpt" : "Read the recap";
+        recapLabel.textContent =
+          last.recapKind === "page-location"
+            ? "Journal page location"
+            : last.recapKind === "source-excerpt"
+              ? "Read the saved passage excerpt"
+              : "Read the recap";
         recap.textContent = last.recap;
       } else {
         resumeLink.removeAttribute("href");
@@ -625,6 +640,12 @@ export function mountNotebookPanel(
       onDismiss: closePanel,
       signal: dismissal.signal,
       closeButton: close,
+    });
+  // The same-page recorder announces only an admitted, inert preview. A pending or refused
+  // request leaves the notebook open; the recorder then focuses its own visible preview.
+  if (dialog)
+    window.addEventListener(NOTEBOOK_RECORDING_PREVIEW_EVENT, closePanel, {
+      signal: dismissal.signal,
     });
   const unsubscribe = store.subscribe(render);
   // The sheet renders when it opens; the page's notebook is open from the start.
