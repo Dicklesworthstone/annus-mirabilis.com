@@ -515,6 +515,8 @@ tapeModel:
   modelId: electron-dynamics-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-electron-conventions-2026-12-01
+    title: Two transverse masses, one electron path
   - tapeId: electron-dynamics
     title: electron work and deflection
 presets:

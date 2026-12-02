@@ -427,6 +427,8 @@ tapeModel:
   modelId: field-frame-change-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-electric-magnetic-fields-2026-12-01
+    title: One electric field, two observers
   - tapeId: field-frame-change
     title: field frame change
 presets:

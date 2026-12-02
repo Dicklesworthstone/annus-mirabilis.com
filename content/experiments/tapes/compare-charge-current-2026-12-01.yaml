@@ -1,0 +1,185 @@
+tapeVersion: 2
+tapeId: compare-charge-current-2026-12-01
+experimentId: sr-12
+mode: sr-12:default
+title: Can a neutral wire look charged?
+description: Keep a neutral current-carrying wire fixed and change only the observer. Compare the sign of its charge density, its current density and the invariant built from both.
+isTeachingSequence: true
+modelIdentity:
+  modelId: charge-current-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:9a316e5b3ac5163dfa9df8d8eaf20a10ed41938422796b1ab0dd7127c455ff52
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  mode: neutral-conductor
+  unitLayer: si
+  descriptionFrame: stationary
+  chargeDensity: 0
+  currentDensityX: 1
+  currentDensityY: 0
+  currentDensityZ: 0
+  boost: 0
+  carrierVelocityX: 149896229
+  carrierVelocityY: 0
+  carrierVelocityZ: 0
+  sphereRadius: 1
+  sphereCharge: 4.1887902047863905
+  loopCurrent: 1
+  loopLengthX: 1
+  loopLengthY: 0.5
+  pulseWidth: 1
+  pulseAmplitude: 1
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: observer-change
+    commandId: compare-charge-current-2026-12-01-step-1
+    parameterId: boost
+    value: 179875474.79999998
+    previousValue: 0
+  - kind: control
+    actionIndex: 2
+    commandClass: observer-change
+    commandId: compare-charge-current-2026-12-01-step-2
+    parameterId: descriptionFrame
+    value: moving
+    previousValue: stationary
+  - kind: control
+    actionIndex: 3
+    commandClass: observer-change
+    commandId: compare-charge-current-2026-12-01-step-3
+    parameterId: boost
+    value: -179875474.79999998
+    previousValue: 179875474.79999998
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:4ae8d1117d5598cb
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: A neutral wire carrying a current
+    teachingNote: In the stationary frame the net charge density is zero, while the current density is 1 A/m² along x. Oppositely signed charge populations can cancel in density without canceling the current; a neutral conductor is not a single charged fluid.
+    expectedDisplayValues:
+      - label: Charge density in the stationary frame
+        outputId: chargeDensityStationary
+        value: 0
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Charge density in the moving frame
+        outputId: chargeDensityMoving
+        value: 0
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: c squared times charge density squared minus current density squared
+        outputId: fourCurrentInvariant
+        value: -1
+        unit: A^2/m^4
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:824802905e029fac
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Move along the current at 0.6c
+    teachingNote: The same wire now has negative net charge density, about −2.50 × 10⁻⁹ C/m³, and current density 1.25 A/m². Changing the observer did not add charge to the wire. Density and simultaneity change together; total charge conservation does not require equal densities in different frames.
+    expectedDisplayValues:
+      - label: Charge density in the stationary frame
+        outputId: chargeDensityStationary
+        value: 0
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Charge density in the moving frame
+        outputId: chargeDensityMoving
+        value: -2.5017307139861402e-9
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: c squared times charge density squared minus current density squared
+        outputId: fourCurrentInvariant
+        value: -1
+        unit: A^2/m^4
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:7b8ef1fe517ec2f5
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Inspect the moving-frame description
+    teachingNote: Select the moving frame while keeping the source and the boost fixed. The accepted charge and current densities remain the same. The ratio of net current density to net charge density here is not one carrier's velocity, so it must not be constrained as though this neutral conductor were a single charged fluid.
+    expectedDisplayValues:
+      - label: Charge density in the stationary frame
+        outputId: chargeDensityStationary
+        value: 0
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Charge density in the moving frame
+        outputId: chargeDensityMoving
+        value: -2.5017307139861402e-9
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: c squared times charge density squared minus current density squared
+        outputId: fourCurrentInvariant
+        value: -1
+        unit: A^2/m^4
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:285653a1bf34a8df
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Reverse the observer, not the current
+    teachingNote: The described charge density becomes positive, about +2.50 × 10⁻⁹ C/m³, while the current still points along positive x and has magnitude 1.25 A/m². The combination (cρ)² − |J|² stays −1 A²/m⁴. This four-current invariant is a modern check; the paper's §9 derives the density and velocity transformations in its own notation.
+    expectedDisplayValues:
+      - label: Charge density in the stationary frame
+        outputId: chargeDensityStationary
+        value: 0
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Charge density in the moving frame
+        outputId: chargeDensityMoving
+        value: 2.5017307139861402e-9
+        unit: C/m^3
+        constantSetId: modern-si-2019
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: c squared times charge density squared minus current density squared
+        outputId: fourCurrentInvariant
+        value: -1
+        unit: A^2/m^4
+        constantSetId: modern-si-2019

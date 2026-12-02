@@ -1,0 +1,242 @@
+tapeVersion: 2
+tapeId: compare-electron-conventions-2026-12-01
+experimentId: sr-13
+mode: sr-13:default
+title: Two transverse masses, one electron path
+description: Compare the work needed for three electron speeds, then change the force convention while holding the physical trajectory fixed. Distinguish a new trial from a new description of the same motion.
+isTeachingSequence: true
+modelIdentity:
+  modelId: electron-dynamics-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:486b796ddb875d73c3936fe54cb28d20578855b2da5ba09b49ed0a4076916407
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  electricFieldX: 0
+  electricFieldY: 100000
+  electricFieldZ: 0
+  magneticFieldX: 0
+  magneticFieldY: 0
+  magneticFieldZ: 0
+  initialSpeed: 0.1
+  initialDirectionDeg: 0
+  integrationInterval: 2.0e-9
+  forceConvention: source
+  massLanguage: "1905"
+  particle: electron
+  customCharge: -1.602176634e-19
+  customMass: 9.1093837139e-31
+  datasetOverlay: none
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: compare-electron-conventions-2026-12-01-step-1
+    parameterId: initialSpeed
+    value: 0.6
+    previousValue: 0.1
+  - kind: control
+    actionIndex: 2
+    commandClass: presentation-change
+    commandId: compare-electron-conventions-2026-12-01-step-2
+    parameterId: forceConvention
+    value: laboratory
+    previousValue: source
+  - kind: control
+    actionIndex: 3
+    commandClass: setup-change
+    commandId: compare-electron-conventions-2026-12-01-step-3
+    parameterId: initialSpeed
+    value: 0.9
+    previousValue: 0.6
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:7bf17499c492667c
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Start at one tenth of light's speed
+    teachingNote: At 0.1c the two transverse-mass coefficients and the Newtonian and relativistic kinetic energies are close, but not equal. The prescribed electric field is 100 000 V/m along y, with no magnetic field. The plotted curve is this model's trajectory, not a historical measurement.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.005037815259212
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Transverse mass using force measured with the electron
+        outputId: transverseMassComoving
+        value: 9.20139769080808e-31
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Transverse mass using laboratory force
+        outputId: transverseMassLaboratory
+        value: 9.155275106175903e-31
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Relativistic kinetic energy
+        outputId: kineticEnergy
+        value: 4.1245126467410977e-16
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Newtonian kinetic energy approximation
+        outputId: kineticEnergyNewtonian
+        value: 4.0935528939842263e-16
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Accelerating potential from rest
+        outputId: acceleratingPotential
+        value: 2574.318311236274
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Initial electric deflection radius
+        outputId: radiusCurvatureElectric
+        value: 0.051357326900298955
+        unit: m
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:91659ebe2fe3bda6
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Prepare a faster electron at 0.6c
+    teachingNote: This is a new physical trial. At γ = 1.25 the transverse coefficient is 1.5625 times the rest mass when force is measured with the electron, and 1.25 times the rest mass when force is measured in the laboratory. The kinetic energy is mc²/4, exceeding the Newtonian approximation at the same speed.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Transverse mass using force measured with the electron
+        outputId: transverseMassComoving
+        value: 1.423341205296875e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Transverse mass using laboratory force
+        outputId: transverseMassLaboratory
+        value: 1.1386729642375e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Relativistic kinetic energy
+        outputId: kineticEnergy
+        value: 2.0467764469921127e-14
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Newtonian kinetic energy approximation
+        outputId: kineticEnergyNewtonian
+        value: 1.473679041834321e-14
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Accelerating potential from rest
+        outputId: acceleratingPotential
+        value: 127749.7376729383
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Initial electric deflection radius
+        outputId: radiusCurvatureElectric
+        value: 2.299495278112889
+        unit: m
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:df6354bdcc54b5b3
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Change the force convention, keep the motion
+    teachingNote: Select laboratory force, the convention associated with Planck's 1906 treatment. This changes which transverse coefficient is highlighted. It does not change the electron, its field, its energy, its deflection radius or any plotted point. The two mass coefficients divide different forces by the same laboratory acceleration; they are not rival trajectory predictions.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Transverse mass using force measured with the electron
+        outputId: transverseMassComoving
+        value: 1.423341205296875e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Transverse mass using laboratory force
+        outputId: transverseMassLaboratory
+        value: 1.1386729642375e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Relativistic kinetic energy
+        outputId: kineticEnergy
+        value: 2.0467764469921127e-14
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Newtonian kinetic energy approximation
+        outputId: kineticEnergyNewtonian
+        value: 1.473679041834321e-14
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Accelerating potential from rest
+        outputId: acceleratingPotential
+        value: 127749.7376729383
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Initial electric deflection radius
+        outputId: radiusCurvatureElectric
+        value: 2.299495278112889
+        unit: m
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:2f72fccf7ded6bed
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Prepare another trial at 0.9c
+    teachingNote: Keep the field and particle fixed and increase the initial speed again. The relativistic energy separates strongly from the Newtonian approximation, and more accelerating voltage is needed than the low-speed law predicts. These are consequences of the stated ideal model; no Kaufmann or Bucherer measurement points have been supplied here.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 2.294157338705618
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Transverse mass using force measured with the electron
+        outputId: transverseMassComoving
+        value: 4.794412481000001e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Transverse mass using laboratory force
+        outputId: transverseMassLaboratory
+        value: 2.089835949832912e-30
+        unit: kg
+        constantSetId: modern-si-2019
+      - label: Relativistic kinetic energy
+        outputId: kineticEnergy
+        value: 1.0595403038258612e-13
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Newtonian kinetic energy approximation
+        outputId: kineticEnergyNewtonian
+        value: 3.315777844127223e-14
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Accelerating potential from rest
+        outputId: acceleratingPotential
+        value: 661313.0421086026
+        unit: V
+        constantSetId: modern-si-2019
+      - label: Initial electric deflection radius
+        outputId: radiusCurvatureElectric
+        value: 9.49572714168288
+        unit: m
+        constantSetId: modern-si-2019

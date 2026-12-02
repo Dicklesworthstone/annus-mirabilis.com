@@ -451,6 +451,8 @@ tapeModel:
   modelId: charge-current-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: compare-charge-current-2026-12-01
+    title: Can a neutral wire look charged?
   - tapeId: charge-current
     title: charge and current transformation
 presets:

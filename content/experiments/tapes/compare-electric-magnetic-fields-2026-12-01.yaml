@@ -1,0 +1,183 @@
+tapeVersion: 2
+tapeId: compare-electric-magnetic-fields-2026-12-01
+experimentId: sr-08
+mode: sr-08:default
+title: One electric field, two observers
+description: Keep a transverse electric field and a resting test charge fixed. Change the observer, compare the electric and magnetic contributions to the force, and reverse the observer's direction.
+isTeachingSequence: true
+modelIdentity:
+  modelId: field-frame-change-host
+  modelVersion: "1"
+  artifactDigest: host:sha256:e2a393d60bf7b770f106e4a75dfe83f8a6043fb13fef64548b9e1edb21ae416a
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  unitLayer: si
+  descriptionFrame: stationary
+  electricFieldX: 0
+  electricFieldY: 1
+  electricFieldZ: 0
+  magneticFieldX: 0
+  magneticFieldY: 0
+  magneticFieldZ: 0
+  boost: 0
+  testCharge: 1.602176634e-19
+  chargeVelocityX: 0
+  chargeVelocityY: 0
+  chargeVelocityZ: 0
+  decomposeComponents: "true"
+  detectorMotion: "false"
+  detectorSpeed: 0
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: observer-change
+    commandId: compare-electric-magnetic-fields-2026-12-01-step-1
+    parameterId: boost
+    value: 179875474.79999998
+    previousValue: 0
+  - kind: control
+    actionIndex: 2
+    commandClass: observer-change
+    commandId: compare-electric-magnetic-fields-2026-12-01-step-2
+    parameterId: descriptionFrame
+    value: moving
+    previousValue: stationary
+  - kind: control
+    actionIndex: 3
+    commandClass: observer-change
+    commandId: compare-electric-magnetic-fields-2026-12-01-step-3
+    parameterId: boost
+    value: -179875474.79999998
+    previousValue: 179875474.79999998
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:57e2300d1a4785e5
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Begin beside the resting charge
+    teachingNote: Both observers are at rest relative to the source. The field is purely electric, 1 V/m along y, and the force on the positive test charge is entirely electric. The two time readings agree.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Moving-frame time per stationary-frame time along the charge
+        outputId: particleTimeJacobian
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Squared electric field minus c squared times squared magnetic field, in the stationary frame
+        outputId: fieldInvariantE2MinusC2B2
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+      - label: The same field combination in the moving frame
+        outputId: fieldInvariantE2MinusC2B2Moving
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:c4452faa89b3baae
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Describe that same charge from 0.6c
+    teachingNote: The source field and charge have not changed. The moving observer assigns an electric field of 1.25 V/m along y and a magnetic field along negative z. The charge moves at −0.6c in this frame, so the magnetic force opposes part of the electric force. Their sum is 0.8 times the stationary-frame force, not the same numerical force in both frames. The time factor 1.25 accounts for that difference.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Moving-frame time per stationary-frame time along the charge
+        outputId: particleTimeJacobian
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Squared electric field minus c squared times squared magnetic field, in the stationary frame
+        outputId: fieldInvariantE2MinusC2B2
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+      - label: The same field combination in the moving frame
+        outputId: fieldInvariantE2MinusC2B2Moving
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:ebb6bbb1f90ed2c3
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Read the moving observer's ledger
+    teachingNote: Switch the highlighted description without changing the field, the charge's motion or either observer's speed. The force components and both field-invariant readings are unchanged. This selection creates no new physical trial.
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Moving-frame time per stationary-frame time along the charge
+        outputId: particleTimeJacobian
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Squared electric field minus c squared times squared magnetic field, in the stationary frame
+        outputId: fieldInvariantE2MinusC2B2
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+      - label: The same field combination in the moving frame
+        outputId: fieldInvariantE2MinusC2B2Moving
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:eca48f2f4704d131
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Move the observer the other way
+    teachingNote: "The magnetic field and the charge's described velocity both reverse. Their contribution to the transverse force does not reverse: the total remains 0.8 times the stationary-frame force. The source stays purely electric in its original frame. The invariant comparison is a modern check on the transformation, not a premise Einstein used in §6."
+    expectedDisplayValues:
+      - label: Lorentz factor
+        outputId: lorentzFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Moving-frame time per stationary-frame time along the charge
+        outputId: particleTimeJacobian
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Squared electric field minus c squared times squared magnetic field, in the stationary frame
+        outputId: fieldInvariantE2MinusC2B2
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
+      - label: The same field combination in the moving frame
+        outputId: fieldInvariantE2MinusC2B2Moving
+        value: 1
+        unit: V^2/m^2
+        constantSetId: modern-si-2019
