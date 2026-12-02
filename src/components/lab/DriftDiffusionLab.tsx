@@ -1,5 +1,5 @@
 "use client";
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { getKernelListingsForInstrument } from "../../content/kernel/listings.ts";
 import { useInvestigationWitness } from "../../discovery/investigation/context.tsx";
 import { createBm04BrowserChannel } from "../../experiments/bm04/browser.ts";
@@ -11,14 +11,14 @@ import {
   BM04_PRESETS,
   type Bm04Parameters,
 } from "../../experiments/bm04/definition.ts";
-import { BM04_DRAFT_TAPE } from "../../experiments/bm04/draftTape.ts";
 import { decodeBm04Settings } from "../../experiments/bm04/permalink.ts";
 import { createBm04Session, type PreparedBm04Example } from "../../experiments/bm04/session.ts";
+import { createBm04TapeBinding, createBm04WalkthroughTarget } from "../../experiments/bm04/tape.ts";
 import { ExecutionChrome } from "../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../experiments/labels/executionLabelFor.ts";
 import { labelRootAttributes } from "../../experiments/labels/resultAttributes.ts";
 import { useLaboratoryVisibility } from "../../experiments/lifecycle/useLaboratoryVisibility.ts";
-import { LabTapeLink, useDraftTapeLink } from "../../experiments/permalink/LabTapeLink.tsx";
+import { LabTapeLink, useWorkerTapeLink } from "../../experiments/permalink/LabTapeLink.tsx";
 import { deriveHostExecution } from "../../experiments/provenance/executionState.ts";
 import {
   type ApplyFailure,
@@ -29,9 +29,15 @@ import {
 import { instrumentRootAttributes } from "../../experiments/store/identityAttributes.ts";
 import { useRetainedSession } from "../../experiments/store/retainedSession.tsx";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import {
+  useWorkerReaderRecovery,
+  WorkerReaderRecoveryNotice,
+} from "../../experiments/store/useWorkerReaderRecovery.tsx";
+import { createWorkerReaderCheckpointBinding } from "../../experiments/store/workerReaderCheckpoint.ts";
 import { PREDICT_PROMPTS } from "../../generated/predict-prompts.ts";
 import { BM04_READER_WEAVE } from "../../reader/weave/driftPassages.ts";
 import { SessionResultWeave } from "../../reader/weave/SessionResultWeave.tsx";
+import type { WorkerChannel } from "../../workers/scheduler/bm04Scheduler.ts";
 import {
   DensityProfilePlot,
   FluxBalancePlot,
@@ -62,21 +68,33 @@ export function DriftDiffusionLab({
   instanceId,
   restoreFromLocation = true,
   highlightPaper = false,
+  workerFactory = createBm04BrowserChannel,
 }: {
   example: PreparedBm04Example;
   title?: string;
   instanceId?: string | undefined;
   restoreFromLocation?: boolean | undefined;
   highlightPaper?: boolean;
+  workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const id = useId();
+  const workerTape = useMemo(
+    () => createBm04TapeBinding(example, workerFactory),
+    [example, workerFactory],
+  );
+  const readerCheckpoint = useMemo(
+    () => createWorkerReaderCheckpointBinding(workerTape),
+    [workerTape],
+  );
+  const retainedIdentity = {
+    experimentId: "bm-04",
+    instanceId: instanceId ?? `bm04-${id}`,
+    sourceDigest: example.sourceDigest,
+  };
   const session = useRetainedSession(
-    {
-      experimentId: "bm-04",
-      instanceId: instanceId ?? `bm04-${id}`,
-      sourceDigest: example.sourceDigest,
-    },
-    (retainedId) => createBm04Session(retainedId, example, createBm04BrowserChannel),
+    retainedIdentity,
+    (retainedId) => createBm04Session(retainedId, example, workerFactory),
+    readerCheckpoint,
   );
   const region = useLaboratoryVisibility(session);
   const view = useInstrumentView(session);
@@ -88,6 +106,7 @@ export function DriftDiffusionLab({
 
   const [draft, setDraftState] = useState(() => toBm04Draft(session.acceptedParameters()));
   const draftRevision = useRef(0);
+  const walkthroughDraftRevision = useRef(0);
   const setDraft = useCallback((next: Parameters<typeof setDraftState>[0]) => {
     draftRevision.current++;
     setDraftState(next);
@@ -102,17 +121,50 @@ export function DriftDiffusionLab({
   const [exportNote, setExportNote] = useState("");
   useInvestigationWitness("bm-04", session, example.sourceDigest, failure !== null);
 
-  // A shared ?tape= link puts its settings in the form and starts no worker; Apply runs them.
-  const tapeLink = useDraftTapeLink(
-    BM04_DRAFT_TAPE,
+  const workerWalkthrough = useMemo(
+    () =>
+      createBm04WalkthroughTarget(
+        workerTape,
+        session,
+        (parameters) => {
+          // A checkpoint may finish after the reader has typed a new, unapplied setting.
+          if (draftRevision.current !== walkthroughDraftRevision.current) {
+            setLinkNote(
+              "The checkpoint result is ready. Your newer entries are still in the form; apply them when ready.",
+            );
+            return;
+          }
+          setDraftState(toBm04Draft(parameters));
+          setDirty(false);
+          setFailure(null);
+          setLinkNote("");
+          setExportNote("");
+        },
+        () => {
+          walkthroughDraftRevision.current = draftRevision.current;
+        },
+      ),
+    [workerTape, session],
+  );
+  const readerRecovery = useWorkerReaderRecovery(
+    retainedIdentity,
+    readerCheckpoint,
+    session,
+    workerWalkthrough,
+  );
+  // Ordinary links load the form. Scientific recordings wait for explicit, verified restoration.
+  const tapeLink = useWorkerTapeLink(
+    workerTape,
+    session,
     p,
-    restoreFromLocation,
+    true,
     (settings) => {
       setDraft(toBm04Draft(settings as unknown as Bm04Parameters));
       setDirty(true);
     },
-    undefined,
-    { draftRevision, session },
+    workerWalkthrough,
+    draftRevision,
+    { restoreFromLocation },
   );
   useEffect(() => {
     setReady(true);
@@ -259,6 +311,7 @@ export function DriftDiffusionLab({
           <h2 id={`${id}-title`}>{title}</h2>
         </div>
       </header>
+      <WorkerReaderRecoveryNotice recovery={readerRecovery} />
       <div className="lab-status-row">
         <ExecutionChrome
           state={executionKind}
@@ -459,7 +512,11 @@ export function DriftDiffusionLab({
               </div>
             )}
             {linkNote && <p className="form-note">{linkNote}</p>}
-            <LabTapeLink link={withPredictions(tapeLink, gate)} />
+            <LabTapeLink
+              link={withPredictions(tapeLink, gate)}
+              sharePath="/lab/bm-04/"
+              workerWalkthrough={workerWalkthrough}
+            />
           </fieldset>
         </form>
         <div className="lab-results" {...gate.response}>

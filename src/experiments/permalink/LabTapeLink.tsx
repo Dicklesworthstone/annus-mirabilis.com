@@ -293,7 +293,8 @@ export function useLabTapeLink<P extends object>(
 /**
  * A worker laboratory's ?tape= link (draftTape.ts): a shared link's settings go into the form through
  * `onLoaded`, and no calculation starts until the reader applies them, as the lab's own settings links
- * already behave. The share control offers the tape for the accepted settings.
+ * already behave. The share control offers the tape for the accepted settings. Inline laboratories
+ * can decline the page's incoming URL without disabling their own recording and sharing controls.
  */
 export function useDraftTapeLink(
   binding: DraftTapeBinding,
@@ -305,6 +306,7 @@ export function useDraftTapeLink(
   ) => void,
   worker?: WorkerLinkOwner,
   activity?: DraftTapeLinkActivity,
+  options: Readonly<{ restoreFromLocation?: boolean }> = {},
 ): LabTapeLinkState {
   const [notice, setNotice] = useState("");
   const [note, setNote] = useState("");
@@ -338,6 +340,7 @@ export function useDraftTapeLink(
   activityRef.current = activity;
   const acceptedParametersRef = useRef(acceptedParameters);
   acceptedParametersRef.current = acceptedParameters;
+  const restoreFromLocation = enabled && (options.restoreFromLocation ?? true);
   useEffect(() => {
     const current = ++generation.current;
     operation.current?.abort();
@@ -348,7 +351,7 @@ export function useDraftTapeLink(
     setVerifiedShare(null);
     setNote("");
     setNotice("");
-    if (!enabled) return;
+    if (!restoreFromLocation) return;
     let live = true;
     function currentActivity() {
       const current = activityRef.current;
@@ -418,7 +421,7 @@ export function useDraftTapeLink(
       operation.current?.abort();
       operation.current = null;
     };
-  }, [binding, enabled, worker]);
+  }, [binding, restoreFromLocation, worker]);
   const recordingTape = useMemo(
     () =>
       enabled && acceptedParameters ? draftTapeForSettings(binding, acceptedParameters) : null,
@@ -637,6 +640,7 @@ export function useWorkerTapeLink(
   ) => void,
   target: WorkerWalkthroughTarget,
   draftRevision?: Readonly<{ current: number }>,
+  options: Readonly<{ restoreFromLocation?: boolean }> = {},
 ): LabTapeLinkState {
   const worker = useMemo(() => ({ session, target }), [session, target]);
   const link = useDraftTapeLink(
@@ -646,6 +650,7 @@ export function useWorkerTapeLink(
     onLoaded,
     worker,
     draftRevision ? { draftRevision, session } : undefined,
+    options,
   );
   const captured = useWorkerTapeCapture(binding, session, enabled);
   if (!binding.capture) return link;

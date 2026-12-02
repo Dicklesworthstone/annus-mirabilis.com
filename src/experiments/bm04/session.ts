@@ -1,7 +1,14 @@
-import { BM04_PROTOCOL, decodeLabResponse } from "../../workers/protocol/bm04.ts";
-import { createBm04Scheduler, type WorkerChannel } from "../../workers/scheduler/bm04Scheduler.ts";
+import { BM04_PROTOCOL, decodeLabHello, decodeLabResponse } from "../../workers/protocol/bm04.ts";
+import { createAcceptedPublicationReader } from "../../workers/scheduler/acceptedPublication.ts";
+import { createHostScheduler, type WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
+import {
+  createVerifiedWorkerChannel,
+  type PublicationVerifier,
+} from "../../workers/scheduler/verifiedChannel.ts";
+import { createSchedulingPause } from "../lifecycle/schedulingPause.ts";
 import { parseResult } from "../results/codec.ts";
-import { createInstanceStore } from "../store/instanceStore.ts";
+import { executionOutcomeRegistry } from "../results/outcomes.ts";
+import { createInstanceStore, type RequestToken } from "../store/instanceStore.ts";
 import { BM04_OUTPUTS, BM04_PARAMETER_CLASSES, type Bm04Parameters } from "./definition.ts";
 import { validateBm04Parameters } from "./parameters.ts";
 
@@ -53,38 +60,81 @@ export function createBm04Session(
     throw new Error("Invalid prepared laboratory example.");
   }
   const serverSnapshot = store.getSnapshot();
-  let scheduler: ReturnType<typeof createBm04Scheduler> | null = null;
-  let schedulingPaused = false;
+  let scheduler: ReturnType<typeof createHostScheduler> | null = null;
+  const schedulingPause = createSchedulingPause((paused) => scheduler?.setSchedulingPaused(paused));
+  const verifiers = new WeakMap<RequestToken, PublicationVerifier>();
+  const publication = createAcceptedPublicationReader(
+    store.getSnapshot,
+    "bm-04",
+    Object.keys(BM04_OUTPUTS),
+  );
+  const ownerProtocol = {
+    version: BM04_PROTOCOL,
+    decodeHello: decodeLabHello,
+    decodeResponse: decodeLabResponse,
+  };
+  function apply(input: unknown, newRun = false, verify?: PublicationVerifier) {
+    const validated = validateBm04Parameters(input);
+    if (validated.kind !== "accepted") return validated;
+    const parameters = validated.data;
+    const previous = store.getSnapshot().requested?.parameters ?? example.parameters;
+    const setup: Record<string, number | string | boolean> = {};
+    const intervention: Record<string, number | string | boolean> = {};
+    for (const key of Object.keys(parameters) as (keyof Bm04Parameters)[]) {
+      if (Object.is(parameters[key], previous[key])) continue;
+      if (key === "F") intervention[key] = parameters[key];
+      else setup[key] = parameters[key];
+    }
+    const superseded = () => ({
+      kind: "outcome" as const,
+      outcome: { outcome: "superseded" as const, ...executionOutcomeRegistry.superseded },
+    });
+    let request = newRun ? store.issue("setup-change", parameters) : null;
+    if (request && store.getSnapshot().requested !== request) return superseded();
+    if (!newRun) {
+      if (Object.keys(intervention).length) {
+        request = store.issue("physical-intervention", intervention, { atSimulatedTime: 0 });
+        if (store.getSnapshot().requested !== request) return superseded();
+      }
+      if (Object.keys(setup).length) {
+        request = store.issue("setup-change", setup);
+        if (store.getSnapshot().requested !== request) return superseded();
+      }
+    }
+    request ??= store.issue("continue");
+    if (store.getSnapshot().requested !== request) return superseded();
+    if (verify) verifiers.set(request, verify);
+    scheduler ??= createHostScheduler(
+      store,
+      () =>
+        createVerifiedWorkerChannel(workerFactory(), ownerProtocol, example.sourceDigest, (token) =>
+          verifiers.get(token),
+        ),
+      example.sourceDigest,
+      {
+        ...ownerProtocol,
+        decodeResponse(message, token, digest) {
+          const response = decodeLabResponse(message, token, digest);
+          if (response.result.kind === "accepted")
+            publication.remember(token, response.result.data);
+          return response;
+        },
+      },
+    );
+    scheduler.setSchedulingPaused(schedulingPause.getSchedulingPaused());
+    scheduler.request(request);
+    return { kind: "accepted" as const, data: request };
+  }
   return Object.freeze({
     getSnapshot: store.getSnapshot,
+    acceptedPublication: publication.read,
     getServerSnapshot: () => serverSnapshot,
     subscribe: store.subscribe,
-    apply(input: unknown) {
-      const validated = validateBm04Parameters(input);
-      if (validated.kind !== "accepted") return validated;
-      const parameters = validated.data;
-      const previous = store.getSnapshot().requested?.parameters ?? example.parameters;
-      const setup: Record<string, number | string | boolean> = {};
-      const intervention: Record<string, number | string | boolean> = {};
-      for (const key of Object.keys(parameters) as (keyof Bm04Parameters)[]) {
-        if (Object.is(parameters[key], previous[key])) continue;
-        if (key === "F") intervention[key] = parameters[key];
-        else setup[key] = parameters[key];
-      }
-      let request = Object.keys(intervention).length
-        ? store.issue("physical-intervention", intervention, { atSimulatedTime: 0 })
-        : null;
-      if (Object.keys(setup).length) request = store.issue("setup-change", setup);
-      request ??= store.issue("continue");
-      scheduler ??= createBm04Scheduler(store, workerFactory, example.sourceDigest);
-      scheduler.setSchedulingPaused(schedulingPaused);
-      scheduler.request(request);
-      return { kind: "accepted" as const, data: request };
-    },
-    setSchedulingPaused(paused: boolean) {
-      schedulingPaused = paused;
-      scheduler?.setSchedulingPaused(paused);
-    },
+    apply: (input: unknown) => apply(input),
+    applyVerified: (input: unknown, verify: PublicationVerifier) => apply(input, false, verify),
+    /** An explicit new calculation gets its own identity even when only the force changes. */
+    startNewRun: (input: unknown) => apply(input, true),
+    ...schedulingPause,
     stop() {
       scheduler?.cancel();
     },
