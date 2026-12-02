@@ -30,7 +30,10 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   const explanation = root.querySelector<HTMLElement>("[data-split-explanation]");
   const results = root.querySelector<HTMLElement>("[data-split-results]");
   const sourceText = root.querySelector<HTMLElement>("[data-split-source-content]");
-  const readingOption = companionChoice?.querySelector<HTMLOptionElement>('option[value="reading"]');
+  const readingOption =
+    companionChoice?.querySelector<HTMLOptionElement>('option[value="reading"]');
+  const resultsOption =
+    companionChoice?.querySelector<HTMLOptionElement>('option[value="results"]');
   const columns = root.querySelector<HTMLElement>("[data-split-columns]");
   if (
     !sourcePane ||
@@ -56,7 +59,13 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
 
   const explanationNext = explanation.nextSibling;
   const restoreExplanation = () => {
-    if (explanation.parentNode !== companionPane) companionPane.insertBefore(explanation, explanationNext);
+    if (explanation.parentNode !== companionPane)
+      companionPane.insertBefore(explanation, explanationNext);
+  };
+
+  const resultsNext = results.nextSibling;
+  const restoreResults = () => {
+    if (results.parentNode !== companionPane) companionPane.insertBefore(results, resultsNext);
   };
 
   const render = () => {
@@ -94,13 +103,18 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     // Move the existing reading, including its open disclosures and clarification anchors.
     // Rendering another copy would give the same passage two fragment destinations.
     const primaryReading = selection.source === "reading";
-    if (sourceText) sourceText.hidden = primaryReading;
-    if (readingOption) readingOption.disabled = primaryReading;
+    const primaryResults = selection.source === "results";
+    if (sourceText) sourceText.hidden = primaryReading || primaryResults;
+    if (readingOption) readingOption.disabled = primaryReading || primaryResults;
+    if (resultsOption) resultsOption.disabled = primaryResults;
     if (primaryReading) {
       if (explanation.parentNode !== sourcePane) sourcePane.append(explanation);
     } else restoreExplanation();
+    if (primaryResults) {
+      if (results.parentNode !== sourcePane) sourcePane.append(results);
+    } else restoreResults();
     explanation.hidden = !primaryReading && selection.companion !== "reading";
-    results.hidden = selection.companion !== "results";
+    results.hidden = !primaryResults && selection.companion !== "results";
     // Match DOM and visual order, including keyboard traversal and the screen-reader sequence.
     const order: readonly SplitPane[] = selection.reversed
       ? ["companion", "source"]
@@ -136,7 +150,11 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     const sourceLink = root.querySelector<HTMLAnchorElement>("[data-split-source-face-link]");
     if (sourceLink) {
       sourceLink.href = scope.faceHrefs[selection.source];
-      sourceLink.textContent = primaryReading ? "Open this explanation on its own" : "Open this source on its own";
+      sourceLink.textContent = primaryReading
+        ? "Open this explanation on its own"
+        : primaryResults
+          ? "Open these results on their own"
+          : "Open this source on its own";
     }
     const companionLink = root.querySelector<HTMLAnchorElement>("[data-split-companion-face-link]");
     if (companionLink) {
@@ -189,6 +207,12 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     }
     if (!target || !root.contains(target)) return;
     const original = target;
+    const incomingSelection = selection;
+    // Keep the result beside a requested explanation and preserve the result's screen position.
+    if (selection.source === "results" && explanation.contains(target)) {
+      selection = { source: "reading", companion: "results", reversed: !selection.reversed };
+      render();
+    }
     if (companionPane.contains(target)) {
       active = "companion";
       // Pane and heading hashes are shared by both choices. Only an actual content target
@@ -197,8 +221,12 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
       else if (explanation.contains(target)) selection = { ...selection, companion: "reading" };
     } else if (sourcePane.contains(target)) {
       active = "source";
-      if (selection.source === "reading" && sourceText?.contains(target)) {
-        selection = { ...selection, source: "parallel" };
+      if (sourceText?.contains(target)) {
+        if (selection.source === "reading") {
+          selection = { ...selection, source: "parallel" };
+        } else if (selection.source === "results") {
+          selection = { source: "parallel", companion: "results", reversed: !selection.reversed };
+        }
       }
       const language = target.closest<HTMLElement>("[data-split-language]");
       if (
@@ -213,7 +241,8 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
           target;
       }
     }
-    render();
+    if (selection !== incomingSelection) write("replace");
+    else render();
     for (
       let parent = original.parentElement;
       parent && parent !== root;
@@ -254,9 +283,12 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   const onChange = (event: Event) => {
     if (event.target === sourceChoice) {
       const source = sourceChoice.value as SplitSource;
-      const companion = source === "reading" && selection.companion === "reading"
-        ? "results"
-        : selection.companion;
+      const companion =
+        source === "results"
+          ? "facsimile"
+          : source === "reading" && selection.companion === "reading"
+            ? "results"
+            : selection.companion;
       selection = { ...selection, source, companion };
       active = "source";
     } else if (event.target === companionChoice) {
@@ -284,8 +316,19 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     const scan = target?.closest<HTMLAnchorElement>("a[data-split-scan]")?.dataset.splitScan;
     if (scan) {
       event.preventDefault();
-      const source = explanation.contains(target) ? "reading" : selection.source;
-      selection = { ...selection, source, companion: "facsimile" };
+      const fromResults = results.contains(target);
+      const source = fromResults
+        ? "results"
+        : explanation.contains(target)
+          ? "reading"
+          : selection.source;
+      selection = {
+        ...selection,
+        source,
+        companion: "facsimile",
+        reversed:
+          fromResults && selection.source !== "results" ? !selection.reversed : selection.reversed,
+      };
       active = "companion";
       write("push", companionPane.id, scan);
       revealHash(true);
@@ -296,7 +339,11 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
       event.preventDefault();
       if (crossLink.dataset.splitGo === "source") {
         active = "source";
-        if (selection.source === "reading") selection = { ...selection, source: "parallel", companion: "reading" };
+        if (selection.source === "reading")
+          selection = { ...selection, source: "parallel", companion: "reading" };
+      } else if (selection.source === "results") {
+        selection = { source: "reading", companion: "results", reversed: !selection.reversed };
+        active = "source";
       } else if (selection.source === "reading") {
         active = "source";
       } else {
@@ -338,8 +385,12 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   };
   const pageSelected = (event: Event) => {
     const anchor: unknown = (event as CustomEvent).detail;
-    if (selection.companion !== "facsimile" || typeof anchor !== "string" ||
-        !/^facsimile-page-\d+$/.test(anchor)) return;
+    if (
+      selection.companion !== "facsimile" ||
+      typeof anchor !== "string" ||
+      !/^facsimile-page-\d+$/.test(anchor)
+    )
+      return;
     active = "companion";
     write("push", companionPane.id, anchor);
   };
@@ -369,8 +420,10 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     sourcePane.hidden = false;
     companionPane.hidden = false;
     restoreExplanation();
+    restoreResults();
     if (sourceText) sourceText.hidden = false;
     if (readingOption) readingOption.disabled = false;
+    if (resultsOption) resultsOption.disabled = false;
     explanation.hidden = false;
     results.hidden = true;
     for (const language of sourcePane.querySelectorAll<HTMLElement>("[data-split-language]"))

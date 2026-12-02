@@ -89,7 +89,7 @@ export function place(anchor: string): string {
  * called "Text on page 555 of the German source" with different destinations (am-jmma: one name,
  * one destination).
  */
-export function sourceLinkName(p: PrintedLayerEntry): string {
+export function sourceLinkName(p: PrintedLayerEntry, source = "German source"): string {
   // NAMED FROM THE DESTINATION, NOT FROM THE PARAGRAPH IT SITS IN (am-enpr). This read
   // `place(p.anchor)`, and `anchor` is the PARAGRAPH while `germanHref` carries the sentence: two
   // excerpts from one paragraph both had anchor `s5-p2` and hrefs `#s5-p2-s7` and `#s5-p2-s8`, so
@@ -100,7 +100,7 @@ export function sourceLinkName(p: PrintedLayerEntry): string {
   const fragment = p.germanHref.split("#")[1] ?? p.anchor;
   return `${p.kind === "display" ? "Display" : "Text"} ${
     p.lastPage ? `on pages ${p.page}–${p.lastPage}` : `on page ${p.page ?? "?"}`
-  } of the German source, ${place(fragment)}`;
+  } of the ${source}, ${place(fragment)}`;
 }
 
 /** The English edition's displays can fall between two parts of a single translated sentence. */
@@ -228,10 +228,13 @@ export function ProbeLink({ probe }: { probe: ResultCardData["probes"][number] }
 export function ResultCard({
   card,
   equations,
+  scanAlongside = false,
 }: {
   card: ResultCardData;
   /** The paper's compiled equations by id, for the modern layer. */
   equations?: ReadonlyMap<string, CompiledEquation> | undefined;
+  /** The split reader keeps this card beside its cited scan; ordinary links work without JS. */
+  scanAlongside?: boolean;
 }) {
   const translated = card.printed?.filter((entry) => entry.translation !== undefined) ?? [];
   const modern = card.printedEquationIds.flatMap((id) => {
@@ -312,6 +315,15 @@ export function ResultCard({
               <span key={`${p.germanHref}-${p.text}`}>
                 {i > 0 ? " · " : ""}
                 <a href={p.germanHref}>{sourceLinkName(p)}</a>
+                {" · "}
+                <a
+                  href={`/papers/${card.paper}/view/facsimile/#${p.germanHref.split("#")[1] ?? p.anchor}`}
+                  data-split-scan={
+                    scanAlongside ? (p.germanHref.split("#")[1] ?? p.anchor) : undefined
+                  }
+                >
+                  {sourceLinkName(p, "original journal scan")}
+                </a>
               </span>
             ))}
           </p>

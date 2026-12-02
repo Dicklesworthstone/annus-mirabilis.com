@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { installDom, uninstallDom } from "../../testing/reactDom.ts";
+import { frameForPassage } from "../notebook/lastFrame.ts";
+import { emptyNotebook, notebookFrameHref, parseNotebookDocument } from "../notebook/schema.ts";
 import { attachSplitReader } from "./controller.ts";
 
 let cleanup: (() => void) | undefined;
@@ -26,11 +28,13 @@ function comparison(width = 1280, search = "", hash = "") {
     `/papers/special-relativity/s1/view/split/${search}${hash}`,
   );
   const root = document.createElement("div");
+  root.dataset.splitComparison = "true";
+  root.dataset.splitSection = "s1";
   root.innerHTML = `
     <a data-split-section-link href="/papers/special-relativity/s0/view/split/">Introduction</a>
     <fieldset hidden disabled data-split-controls>
-      <select data-split-source-choice><option>parallel</option><option>german</option><option>english</option><option>gloss</option><option>reading</option></select>
-      <select data-split-companion-choice><option value="reading">reading</option><option>results</option><option>facsimile</option></select>
+      <select data-split-source-choice><option>parallel</option><option>german</option><option>english</option><option>gloss</option><option>reading</option><option>results</option></select>
+      <select data-split-companion-choice><option value="reading">reading</option><option value="results">results</option><option>facsimile</option></select>
       <button data-split-swap>Swap pane order</button>
     </fieldset>
     <p data-split-notice hidden role="status"></p>
@@ -40,7 +44,7 @@ function comparison(width = 1280, search = "", hash = "") {
         <div data-split-source-content><div data-split-gloss-tools hidden>Show reasoning words</div>
         <div id="split-row-s1-p1" data-split-source-row="s1-p1"><p data-split-language="german"><span id="s1-p1">Deutsch</span><span id="s1-p1-s1">Die Kraft.</span></p><p data-split-language="english"><span id="en-s1-p1-s1">English</span><a data-action="show-aligned-source" href="#s1-p1">Show source</a></p><div data-split-language="gloss" hidden><span id="split-gloss--s1-p1-s1">Die / the Kraft / force</span><details><summary>Read the sentence and its glosses together</summary><p lang="de">Die Kraft.</p></details></div><a data-split-go="companion" href="#pane-b--argument">Explanation of this paragraph</a></div></div>
       </section>
-      <section id="split-companion-pane" data-split-role="companion"><h2 id="split-companion-heading" data-split-companion-label>Explanation</h2><a data-split-companion-face-link href="/papers/special-relativity/s1/">Open explanation</a><a href="/papers/special-relativity/s1/view/facsimile/#s1-p1" data-split-scan="s1-p1">Printed passage</a><div data-split-explanation><article id="pane-b--argument"><span id="argument"></span><p>Actual explanation content.</p><a data-split-scan="s1-p1" href="#s1-p1">Open the scan for this argument</a><a href="#split-row-s1-p1" data-split-go="source">Read the source</a><details><summary>Steps</summary><p id="inside-step">An explained step</p></details></article></div><div data-split-results hidden><article id="result-energy">Actual result</article><a href="#pane-b--argument" data-split-go="explanation">Read this explanation</a></div></section>
+      <section id="split-companion-pane" data-split-role="companion"><h2 id="split-companion-heading" data-split-companion-label>Explanation</h2><a data-split-companion-face-link href="/papers/special-relativity/s1/">Open explanation</a><a href="/papers/special-relativity/s1/view/facsimile/#s1-p1" data-split-scan="s1-p1">Printed passage</a><div data-split-explanation><article id="pane-b--argument"><span id="argument"></span><p>Actual explanation content.</p><a data-split-scan="s1-p1" href="#s1-p1">Open the scan for this argument</a><a href="#split-row-s1-p1" data-split-go="source">Read the source</a><details><summary>Steps</summary><p id="inside-step">An explained step</p></details></article></div><div data-split-results hidden><article id="result-energy">Actual result<details><summary>Read the translation</summary><p>Translated result</p></details><a href="/papers/special-relativity/view/facsimile/#s1-p1-s1" data-split-scan="s1-p1-s1">Text on its original journal page</a></article><a href="#pane-b--argument" data-split-go="explanation">Read this explanation</a></div></section>
     </div>`;
   document.body.append(root);
   cleanup = attachSplitReader(root, {
@@ -214,7 +218,9 @@ describe("real split reader controller", () => {
     expect(root.dataset.splitScanTarget).toBe("facsimile-page-893");
     click(root, "[data-split-swap]");
     expect(new URL(window.location.href).searchParams.get("panes")).toBe("facsimile,english");
-    expect(q<HTMLAnchorElement>(root, "[data-split-section-link]").search).not.toContain("split-scan");
+    expect(q<HTMLAnchorElement>(root, "[data-split-section-link]").search).not.toContain(
+      "split-scan",
+    );
     window.history.replaceState(null, "", first.href);
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(root.dataset.splitScanTarget).toBe("s1-p1");
@@ -245,7 +251,9 @@ describe("real split reader controller", () => {
     const root = comparison(320);
     change(root, "[data-split-source-choice]", "reading");
     expect(new URL(window.location.href).searchParams.get("panes")).toBe("reading,results");
-    expect(q<HTMLOptionElement>(root, '[data-split-companion-choice] option[value="reading"]').disabled).toBe(true);
+    expect(
+      q<HTMLOptionElement>(root, '[data-split-companion-choice] option[value="reading"]').disabled,
+    ).toBe(true);
     click(root, '[data-split-tab="companion"]');
     click(root, '[data-split-go="explanation"]');
     expect(window.location.hash).toBe("#pane-b--argument");
@@ -257,8 +265,133 @@ describe("real split reader controller", () => {
     expect(q(root, "[data-split-results]").hidden).toBe(false);
   });
 
+  test("a result's citation keeps its card and open translation beside the exact scan through history", async () => {
+    const root = comparison(
+      320,
+      "?panes=english,results&detail=2&notation=modern",
+      "#result-energy",
+    );
+    const card = q(root, "#result-energy");
+    const translation = q<HTMLDetailsElement>(card, "details");
+    translation.open = true;
+    click(root, "#result-energy [data-split-scan]");
+    const recorded = new URL(window.location.href);
+    expect(recorded.searchParams.get("panes")).toBe("facsimile,results");
+    expect(recorded.searchParams.get("split-scan")).toBe("s1-p1-s1");
+    expect(recorded.searchParams.get("detail")).toBe("2");
+    expect(recorded.searchParams.get("notation")).toBe("modern");
+    expect(q(root, "[data-split-role=source]").contains(card)).toBe(true);
+    expect(q(root, "[data-split-source-content]").hidden).toBe(true);
+    expect(q(root, "[data-split-results]").hidden).toBe(false);
+    expect(q(root, "[data-split-role=companion]").hidden).toBe(false);
+    expect(q<HTMLAnchorElement>(root, "[data-split-companion-face-link]").hash).toBe("#s1-p1-s1");
+    click(root, '[data-split-tab="source"]');
+    expect(translation.open).toBe(true);
+    expect(root.querySelectorAll("#result-energy").length).toBe(1);
+    click(root, '[data-split-go="explanation"]');
+    await new Promise<number>((resolve) => window.requestAnimationFrame(resolve));
+    expect(document.activeElement?.id).toBe("pane-b--argument");
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("reading,results");
+    expect(q(root, "[data-split-results]").hidden).toBe(false);
+    expect(q(root, "[data-split-role=companion]").contains(card)).toBe(true);
+    window.history.replaceState(null, "", recorded.href);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(root.dataset.splitScanTarget).toBe("s1-p1-s1");
+    expect(q(root, "[data-split-role=source]").contains(card)).toBe(true);
+    expect(q(root, "[data-split-role=companion]").hidden).toBe(false);
+    expect(translation.open).toBe(true);
+    expect(root.querySelectorAll("#result-energy").length).toBe(1);
+  });
+
+  test("results and scan support keyboard tabs in either order and restore static content on teardown", () => {
+    const root = comparison(320, "?panes=results,facsimile&split-scan=s1-p1-s1", "#result-energy");
+    const results = q(root, "[data-split-results]");
+    expect(q(root, "[data-split-notice]").hidden).toBe(true);
+    expect(q(root, "[data-split-role=source]").contains(results)).toBe(true);
+    expect(q(root, "[data-split-role=source]").hidden).toBe(false);
+    const tab = q(root, '[data-split-tab="source"]');
+    tab.focus();
+    tab.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+    );
+    expect(document.activeElement).toBe(q(root, '[data-split-tab="companion"]'));
+    expect(q(root, "[data-split-role=companion]").hidden).toBe(false);
+    click(root, "[data-split-swap]");
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("facsimile,results");
+    expect(q(root, "[data-split-columns]").firstElementChild?.id).toBe("split-companion-pane");
+    expect(q<HTMLAnchorElement>(root, "[data-split-source-face-link]").pathname).toBe(
+      "/papers/special-relativity/s1/view/results/",
+    );
+    cleanup?.();
+    cleanup = undefined;
+    expect(q(root, "[data-split-role=companion]").contains(results)).toBe(true);
+    expect(q(root, "[data-split-source-content]").hidden).toBe(false);
+    expect(results.hidden).toBe(true);
+  });
+
+  test("choosing results opens a scan comparison and an explanation fragment updates the saved pair", () => {
+    const root = comparison();
+    change(root, "[data-split-source-choice]", "results");
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("results,facsimile");
+    expect(
+      q<HTMLOptionElement>(root, '[data-split-companion-choice] option[value="reading"]').disabled,
+    ).toBe(true);
+    expect(
+      q<HTMLOptionElement>(root, '[data-split-companion-choice] option[value="results"]').disabled,
+    ).toBe(true);
+    window.history.replaceState(null, "", "?panes=results,facsimile#pane-b--argument");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(new URL(window.location.href).searchParams.get("panes")).toBe("results,reading");
+    expect(q(root, "[data-split-explanation]").hidden).toBe(false);
+    expect(q(root, "[data-split-results]").hidden).toBe(false);
+  });
+
+  for (const panes of ["results,facsimile", "facsimile,results"]) {
+    test(`${panes}: a result note exports and reopens the exact card, scan, section and pane order`, () => {
+      const root = comparison(
+        320,
+        `?panes=${panes}&split-scan=s1-p1-s1&detail=2`,
+        "#result-energy",
+      );
+      const card = q(root, "#result-energy");
+      const frame = frameForPassage(card, window.location, root);
+      expect(frame).not.toBeNull();
+      if (!frame) throw new Error("The visible result must have a portable notebook frame");
+      expect(frame.split).toEqual({ section: "s1", panes, pane: "source", scan: "s1-p1-s1" });
+      const exported = JSON.stringify({
+        ...emptyNotebook(),
+        entries: [
+          {
+            id: "result-scan-note",
+            kind: "note",
+            frame,
+            title: "Compare with the original",
+            text: "Check the printed passage.",
+            createdAt: "2026-10-01T00:00:00.000Z",
+          },
+        ],
+      });
+      const reopened = parseNotebookDocument(JSON.parse(exported));
+      const saved = reopened.entries[0]?.frame;
+      if (!saved) throw new Error("The exported note must survive import");
+      const href = notebookFrameHref(saved);
+      expect(href).toBe(
+        `/papers/special-relativity/s1/view/split/?panes=${encodeURIComponent(panes)}&split-pane=source&split-scan=s1-p1-s1&detail=2#result-energy`,
+      );
+      change(root, "[data-split-source-choice]", "english");
+      window.history.replaceState(null, "", href);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      expect(q(root, "[data-split-role=source]").contains(card)).toBe(true);
+      expect(q(root, "[data-split-role=source]").hidden).toBe(false);
+      expect(q(root, "[data-split-results]").hidden).toBe(false);
+      expect(root.dataset.splitScanTarget).toBe("s1-p1-s1");
+      expect(new URL(window.location.href).searchParams.get("panes")).toBe(panes);
+      expect(root.querySelectorAll("#result-energy")).toHaveLength(1);
+    });
+  }
+
   test("unsupported pairs are disclosed and never represented by misleading selected labels", () => {
-    const root = comparison(390, "?panes=facsimile,results");
+    const root = comparison(390, "?panes=german,english");
     expect(q(root, "[data-split-notice]").hidden).toBe(false);
     expect(q(root, "[data-split-notice]").textContent).toContain("unavailable");
     expect(q<HTMLSelectElement>(root, "[data-split-source-choice]").value).toBe("parallel");

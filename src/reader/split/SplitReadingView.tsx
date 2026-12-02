@@ -2,7 +2,6 @@ import type { PaperPayload } from "../../content/compiler/compile.ts";
 import type { StructureIndex } from "../anchors/mapToFace.ts";
 import { paneDomId } from "../anchors/paneIds.ts";
 import { ReadingBlocks } from "../Blocks.tsx";
-import { InlineFacsimile } from "../facsimile/InlineFacsimile.tsx";
 import { FaceChooser } from "../FaceChooser.tsx";
 import type { FaceAvailability } from "../faceAvailability.ts";
 import type { BilingualEdition } from "../faces/bilingualLoader.ts";
@@ -10,6 +9,7 @@ import { ExplainerFragments } from "../faces/ExplainerFragments.tsx";
 import type { FaceId } from "../faces/registry.ts";
 import { resultCardsFor } from "../faces/results/fromRecords.ts";
 import { ResultCard } from "../faces/results/ResultCard.tsx";
+import { InlineFacsimile } from "../facsimile/InlineFacsimile.tsx";
 import { InlineMathText } from "../InlineMathText.tsx";
 import { paperEquations } from "../paperEquations.ts";
 import { faceLinkHref, paperPath } from "../paperRoutes.ts";
@@ -126,6 +126,7 @@ export async function SplitReadingView({
               <option value="english">English translation</option>
               <option value="gloss">Interlinear gloss</option>
               <option value="reading">Explanation</option>
+              <option value="results">Results beside the scan</option>
             </select>
           </label>
           <label htmlFor="split-companion-choice">
@@ -347,7 +348,7 @@ export async function SplitReadingView({
             <InlineFacsimile key={paper.id} paperId={paper.id} splitSection={selected.id} />
             <div data-split-results hidden>
               {cards.map((card) => (
-                <ResultCard key={card.resultId} card={card} equations={equations} />
+                <ResultCard key={card.resultId} card={card} equations={equations} scanAlongside />
               ))}
               <section className="split-result-recaps" aria-labelledby="split-recaps-heading">
                 <h3 id="split-recaps-heading">This section's argument</h3>

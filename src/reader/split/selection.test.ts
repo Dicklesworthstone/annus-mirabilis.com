@@ -27,16 +27,37 @@ describe("split face choices", () => {
       for (const reversed of [true, false]) {
         const panes = reversed ? companion + ",reading" : "reading," + companion;
         expect(splitSelectionFromSearch("?panes=" + panes)).toEqual({
-          selection: { source: "reading", companion, reversed }, notice: "",
+          selection: { source: "reading", companion, reversed },
+          notice: "",
         });
       }
     }
+  });
+  test("results compare with their scan in either order without changing saved pane roles", () => {
+    for (const reversed of [true, false]) {
+      const panes = reversed ? "facsimile,results" : "results,facsimile";
+      expect(splitSelectionFromSearch(`?panes=${panes}`)).toEqual({
+        selection: { source: "results", companion: "facsimile", reversed },
+        notice: "",
+      });
+    }
+    expect(splitSelectionFromSearch("?panes=results,reading").selection).toEqual({
+      source: "reading",
+      companion: "results",
+      reversed: true,
+    });
+    expect(splitSelectionFromSearch("?panes=results,english").selection).toEqual({
+      source: "english",
+      companion: "results",
+      reversed: true,
+    });
   });
   test("missing settings use the documented default; unsupported or malformed pairs say so", () => {
     expect(splitSelectionFromSearch("")).toEqual({ selection: DEFAULT_SELECTION, notice: "" });
     for (const query of [
       "?panes=german,english",
       "?panes=reading,reading",
+      "?panes=results,results",
       "?panes=wat,results",
       "?panes=german,reading&panes=english,results",
       `?${"x".repeat(4096)}`,
@@ -107,7 +128,10 @@ describe("section-sized split deep links", () => {
   });
   test("recorded placements carry printed equation names and result links into the section that renders them", () => {
     const recordedSections = splitRecordedSections(
-      new Map([["eq-A", "s10"], ["eq-s10-d1", "s10"]]),
+      new Map([
+        ["eq-A", "s10"],
+        ["eq-s10-d1", "s10"],
+      ]),
       [{ resultId: "relativistic-work", sectionAnchors: ["s1", "s10"] }],
     );
     expect(Object.keys(recordedSections)).toEqual(["eq-A", "result-relativistic-work"]);

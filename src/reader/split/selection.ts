@@ -2,7 +2,7 @@ import { sectionAnchorOf } from "../../content/anchors.ts";
 import { contentIdFromDomId } from "../anchors/paneIds.ts";
 import { parseSplitPanesFromSearch } from "../viewMode.ts";
 
-export type SplitSource = "parallel" | "german" | "english" | "gloss" | "reading";
+export type SplitSource = "parallel" | "german" | "english" | "gloss" | "reading" | "results";
 export type SplitCompanion = "reading" | "results" | "facsimile";
 export type SplitPane = "source" | "companion";
 export const SPLIT_GLOSS_PREFIX = "split-gloss--";
@@ -24,6 +24,7 @@ export const SOURCE_LABELS: Readonly<Record<SplitSource, string>> = {
   english: "English translation",
   gloss: "Interlinear gloss",
   reading: "Explanation",
+  results: "Results",
 };
 export const COMPANION_LABELS: Readonly<Record<SplitCompanion, string>> = {
   reading: "Explanation",
@@ -32,7 +33,11 @@ export const COMPANION_LABELS: Readonly<Record<SplitCompanion, string>> = {
 };
 
 const isSource = (face: string): face is SplitSource =>
-  face === "parallel" || face === "german" || face === "english" || face === "gloss" || face === "reading";
+  face === "parallel" ||
+  face === "german" ||
+  face === "english" ||
+  face === "gloss" ||
+  face === "reading";
 const isCompanion = (face: string): face is SplitCompanion =>
   face === "reading" || face === "results" || face === "facsimile";
 
@@ -56,6 +61,21 @@ export function splitSelectionFromSearch(search: string): {
       notice: "The split settings could not be read. Showing the bilingual source and explanation.",
     };
   }
+  // Results keeps its established companion role beside a source or explanation. Only its
+  // scan comparison moves it into the primary role, so saved reading/results links retain
+  // their pane identities, including when the displayed order is reversed.
+  if (left === "results" && right === "facsimile") {
+    return {
+      selection: { source: "results", companion: "facsimile", reversed: false },
+      notice: "",
+    };
+  }
+  if (left === "facsimile" && right === "results") {
+    return {
+      selection: { source: "results", companion: "facsimile", reversed: true },
+      notice: "",
+    };
+  }
   if (isSource(left) && isCompanion(right)) {
     return { selection: { source: left, companion: right, reversed: false }, notice: "" };
   }
@@ -65,7 +85,7 @@ export function splitSelectionFromSearch(search: string): {
   return {
     selection: DEFAULT_SELECTION,
     notice:
-      "This pair is unavailable. Choose a source face beside the explanation, results, or scan, or compare the explanation with results or the scan. Showing the bilingual source and explanation.",
+      "This pair is unavailable. Choose a source face beside the explanation, results, or scan, or compare the explanation, results, and scan in pairs. Showing the bilingual source and explanation.",
   };
 }
 
