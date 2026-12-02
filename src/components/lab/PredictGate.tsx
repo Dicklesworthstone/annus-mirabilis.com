@@ -227,12 +227,25 @@ export function PredictGatePanels({
   );
 }
 
-/** Add current choices to a fresh state share; verified records retain their original answers. */
+/** Fresh shares and saved stops carry current choices; source records keep their original answers. */
 export function withPredictions(
   link: LabTapeLinkState,
   gate: Pick<PredictGateState, "predictions">,
 ): LabTapeLinkState {
-  if (!link.shareTape || gate.predictions.length === 0 || link.shareTapeIsRecorded === true)
-    return link;
-  return { ...link, shareTape: { ...link.shareTape, predictions: gate.predictions } };
+  if (gate.predictions.length === 0) return link;
+  const recordingTape = link.recordingTape
+    ? { ...link.recordingTape, predictions: gate.predictions }
+    : link.recordingTape;
+  const shareTape =
+    link.shareTape && link.shareTapeIsRecorded !== true
+      ? link.shareTape === link.recordingTape && recordingTape
+        ? recordingTape
+        : { ...link.shareTape, predictions: gate.predictions }
+      : link.shareTape;
+  if (shareTape === link.shareTape && recordingTape === link.recordingTape) return link;
+  return {
+    ...link,
+    shareTape,
+    ...(recordingTape === undefined ? {} : { recordingTape }),
+  };
 }
