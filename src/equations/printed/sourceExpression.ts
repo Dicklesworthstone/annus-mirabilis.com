@@ -269,9 +269,19 @@ class RowParser {
       next &&
       (next.term ||
         /^[0-9]$/.test(next.value) ||
-        ["{", "(", "[", "\\left", "\\frac", "\\sqrt", "\\cos", "\\sin", "\\lg", "\\pi", "\\operatorname"].includes(
-          next.value,
-        ) ||
+        [
+          "{",
+          "(",
+          "[",
+          "\\left",
+          "\\frac",
+          "\\sqrt",
+          "\\cos",
+          "\\sin",
+          "\\lg",
+          "\\pi",
+          "\\operatorname",
+        ].includes(next.value) ||
         (this.options.allowCalculus && next.value === "\\int") ||
         (this.options.allowExponentials && next.value === "e"))
     );
@@ -583,8 +593,18 @@ class RowParser {
       );
     }
     if (token.value === "\\cos" || token.value === "\\sin" || token.value === "\\lg") {
+      // The printed mirror law squares the cosine value, not its angle. Only the
+      // unambiguous square is admitted; inverse-function notation is never guessed.
+      const squared = token.value !== "\\lg" && this.peek()?.value === "^";
+      if (squared) {
+        this.take("^");
+        const braced = this.peek()?.value === "{";
+        if (braced) this.take("{");
+        this.take("2");
+        if (braced) this.take("}");
+      }
       const argument = this.unary();
-      return this.operation(
+      const applied = this.operation(
         {
           kind: "function",
           name: token.value === "\\lg" ? "ln" : token.value === "\\sin" ? "sin" : "cos",
@@ -593,7 +613,16 @@ class RowParser {
         token.start,
         argument.end,
         [{ name: "argument", node: argument }],
+        squared ? token : { start: token.start, end: argument.end },
       );
+      return squared
+        ? this.operation(
+            { kind: "power", base: applied.tree, exponent: { num: 2, den: 1 } },
+            token.start,
+            argument.end,
+            [{ name: "base", node: applied }],
+          )
+        : applied;
     }
     const sized = token.value === "\\left";
     const open = sized ? this.take() : token;
