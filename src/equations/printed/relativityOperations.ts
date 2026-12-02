@@ -13,6 +13,7 @@ import { RELATIVITY_ELECTRODYNAMICS_GUIDES } from "./relativityElectrodynamics.t
 import { RELATIVITY_FIELD_GUIDES } from "./relativityFields.ts";
 import { RELATIVITY_KINEMATICS_GUIDES } from "./relativityKinematics.ts";
 import { RELATIVITY_LIGHT_COMPLEX_GUIDES } from "./relativityLightComplex.ts";
+import { RELATIVITY_MIRROR_GUIDES } from "./relativityMirrorOperations.ts";
 import { RELATIVITY_OBLIQUE_SPEED_GUIDE } from "./relativityObliqueSpeed.ts";
 import { RELATIVITY_PLANAR_VELOCITY_GUIDES } from "./relativityPlanarVelocity.ts";
 import { RELATIVITY_SPEED_MAGNITUDES_GUIDE } from "./relativitySpeedMagnitudes.ts";
@@ -186,6 +187,7 @@ export const RELATIVITY_OPERATION_GUIDES: Readonly<Record<string, RelativityOper
   ...RELATIVITY_FIELD_GUIDES,
   ...RELATIVITY_KINEMATICS_GUIDES,
   ...RELATIVITY_LIGHT_COMPLEX_GUIDES,
+  ...RELATIVITY_MIRROR_GUIDES,
   ...RELATIVITY_PLANAR_VELOCITY_GUIDES,
   "eq-s5-d3": RELATIVITY_SPEED_MAGNITUDES_GUIDE,
   "eq-s5-d4": RELATIVITY_DIRECTION_ANGLE_GUIDE,

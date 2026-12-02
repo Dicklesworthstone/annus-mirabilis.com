@@ -502,7 +502,7 @@ describe("source meaning cannot be exchanged for dimensionally plausible alterna
     refuses(() => parse(chain), "printed-expression-unsupported");
     refuses(() => compile(chain), "printed-expression-unsupported");
     expect(() => compile(volume)).not.toThrow();
-    for (const id of ["eq-s7-d1", "eq-s7-d2", "eq-s8-d6"])
+    for (const id of ["eq-s7-d1", "eq-s7-d2"])
       expect(
         compilePrintedSourceSemantics(display(id), compilePrintedDisplay(display(id)), quantities),
       ).toBeUndefined();
