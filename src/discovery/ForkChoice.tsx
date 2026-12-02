@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { createStorageContext, type StorageContext } from "../platform/storage/store.ts";
+import type { StorageContext } from "../platform/storage/store.ts";
+import {
+  acquireJourneyContext,
+  JOURNEY_CHOICE_CHANGE as CHANGE_EVENT,
+  type JourneyChoiceChange as ChoiceChange,
+} from "./journeyClientContext.ts";
 import {
   clearJourneyChoice,
   JOURNEY_STORAGE_NAMESPACE,
-  type JourneyWriteStatus,
   notifyJourneyStorageClear,
   readJourneyState,
   retryJourneyChoices,
@@ -13,22 +17,6 @@ import {
 } from "./journeyStorage.ts";
 
 type Choice = Readonly<{ id: string; label: string }>;
-type ChoiceChange = Readonly<{ forkId: string; status: JourneyWriteStatus; cleared: boolean }>;
-const CHANGE_EVENT = "am:journey-choice-change";
-
-// Forks on the same page share fallback memory as well as durable storage. Release it when the
-// last island leaves: "while this page is open" is the lifetime the fallback note promises.
-const pageContexts = new WeakMap<Window, { context: StorageContext; users: number }>();
-function acquireContext() {
-  let entry = pageContexts.get(window);
-  if (!entry) {
-    entry = { context: createStorageContext(), users: 0 };
-    pageContexts.set(window, entry);
-  }
-  entry.users += 1;
-  return entry;
-}
-
 interface ChoiceView {
   ready: boolean;
   selected: string | undefined;
@@ -64,7 +52,7 @@ export function ForkChoice({
   });
 
   useEffect(() => {
-    const entry = acquireContext();
+    const entry = acquireJourneyContext(window);
     const ctx = entry.context;
     context.current = ctx;
     function restore(change?: ChoiceChange) {
@@ -130,8 +118,7 @@ export function ForkChoice({
       window.removeEventListener(CHANGE_EVENT, changed);
       window.removeEventListener("storage", storageChanged);
       context.current = null;
-      entry.users -= 1;
-      if (entry.users === 0) pageContexts.delete(window);
+      entry.release();
     };
   }, [forkId, choices]);
 

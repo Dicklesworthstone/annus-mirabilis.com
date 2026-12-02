@@ -1,4 +1,6 @@
+import { ResumeJourneyPlace } from "./JourneyPlaceControls.tsx";
 import type { DiscoveryPaperSlug } from "./journeyRegistry.ts";
+import { JOURNEY_PLACE_MANIFESTS } from "./journeys/placeManifests.ts";
 import { ROUTE_INDEX } from "./routeIndex.ts";
 import "./routeMap.css";
 
@@ -19,9 +21,11 @@ export function stepAnchor(n: number): string {
 export function RouteMap({ slug }: { slug: DiscoveryPaperSlug }) {
   const route = ROUTE_INDEX.find((r) => r.slug === slug);
   if (!route) throw new Error("route-index-missing", { cause: slug });
+  const manifest = JOURNEY_PLACE_MANIFESTS.find((item) => item.paper === slug);
   return (
     <nav className="route-map" aria-label="Steps on this route">
       <p className="route-map-title">The route</p>
+      {manifest && <ResumeJourneyPlace manifest={manifest} />}
       <ol>
         {route.steps.map((label, i) => (
           <li key={label}>

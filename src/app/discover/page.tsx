@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { dayAndMonth, firstPagePlate, loadFirstPages } from "../../components/home/firstPages.ts";
 import "../../components/home/firstPages.css";
+import { ResumeJourneyPlace } from "../../discovery/JourneyPlaceControls.tsx";
 import {
   isWrittenDiscoveryRoute,
   UNWRITTEN_DISCOVERY_ROUTES,
   WRITTEN_DISCOVERY_ROUTES,
 } from "../../discovery/journeyRegistry.ts";
+import { JOURNEY_PLACE_MANIFESTS } from "../../discovery/journeys/placeManifests.ts";
 import { ROUTE_INDEX as ROUTES } from "../../discovery/routeIndex.ts";
 import { journeyFactsFor } from "./journeyFacts.ts";
 import "../papers/papersIndex.css";
@@ -82,6 +84,7 @@ export default function DiscoverIndex() {
       <ol className="paper-index route-index">
         {ROUTES.map((route) => {
           const plate = plates.find((p) => p.slug === route.slug);
+          const place = JOURNEY_PLACE_MANIFESTS.find((item) => item.paper === route.slug);
           return (
             <li key={route.slug} className="paper-entry">
               {plate && (
@@ -131,6 +134,7 @@ export default function DiscoverIndex() {
                     </p>
                   </>
                 ) : null}
+                {place && <ResumeJourneyPlace manifest={place} />}
                 <p>{route.blurb}</p>
                 {journeyFactsFor(route.slug) ? (
                   <p className="fine journey-shape">

@@ -1,0 +1,41 @@
+.journey-place {
+  margin-block: 1rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--rule);
+}
+.journey-place p {
+  margin-block: 0.5rem;
+}
+.journey-place-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block: 0.75rem;
+}
+.journey-place-actions > p,
+.journey-place-actions > noscript {
+  flex-basis: 100%;
+  margin: 0;
+}
+.journey-place-actions button {
+  min-height: 44px;
+  font-size: var(--type-small);
+}
+.route-map .journey-place a {
+  display: block;
+  padding: 0.4rem 0;
+  margin: 0;
+  border: none;
+  text-decoration: underline;
+}
+/* A saved question can make the map taller than the screen. Keep every link in page flow. */
+.encounter > .route-map:has([data-journey-place]) {
+  position: static;
+}
+@media print {
+  .journey-place,
+  .journey-place-actions {
+    display: none;
+  }
+}

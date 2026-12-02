@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { Stage } from "../content/schemas/journey.ts";
 import type { KnowledgeCard } from "./cards/types.ts";
+import { SaveJourneyPlace } from "./JourneyPlaceControls.tsx";
 import { DiscoveryStageNotes } from "./notes/StageNotes.tsx";
 
 /** The route's prose, premises and worked guidance read the same stage as its compiler record. */
@@ -24,11 +25,17 @@ export function AuthoredJourneyStage({
 }>) {
   const { support } = stage;
   return (
-    <section id={stage.id} data-stage-id={stage.id} aria-labelledby={`${stage.id}-question`}>
+    <section
+      id={stage.id}
+      data-stage-id={stage.id}
+      aria-labelledby={`${stage.id}-question`}
+      tabIndex={-1}
+    >
       <p className="step-number">
         {stage.id.replace("step-", "")} / {stage.title}
       </p>
       <h2 id={`${stage.id}-question`}>{stage.question}</h2>
+      <SaveJourneyPlace stageId={stage.id} />
       {/* Optional private notes appear only when the route provides a shared notebook. */}
       <DiscoveryStageNotes
         stageId={stage.id}
