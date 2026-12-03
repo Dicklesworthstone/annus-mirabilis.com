@@ -341,14 +341,19 @@ export function compilePrintedSourceSemantics(
       "This mass-energy display has no authored operation guide.",
     );
   const indices =
-    relativity?.symbolIndices ?? brownian?.symbolIndices ?? lightQuanta?.symbolIndices ?? {};
+    relativity?.symbolIndices ??
+    brownian?.symbolIndices ??
+    spectralEntropy?.symbolIndices ??
+    lightQuanta?.symbolIndices ??
+    {};
   const calculusGuide = brownian ?? spectralEntropy;
   const parsed = parseSourceExpression(
     display,
     indices,
     relativity?.allowChainedRelations ??
       brownian?.allowChainedRelations ??
-      radiation?.allowChainedRelations,
+      radiation?.allowChainedRelations ??
+      spectralEntropy?.allowChainedRelations,
     {
       allowAlignedColumns: relativity?.allowAlignedColumns ?? false,
       allowExpressionList: relativity?.allowExpressionList ?? false,

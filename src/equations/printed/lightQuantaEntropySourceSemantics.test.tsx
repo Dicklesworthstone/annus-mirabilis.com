@@ -18,7 +18,19 @@ import { checkPaperDisplays } from "./paperDisplays.ts";
 import { parseSourceExpression, sourceNodes } from "./sourceExpression.ts";
 import { compilePrintedSourceSemantics } from "./sourceSemantics.ts";
 
-const IDS = ["eq-s3-d1", "eq-s3-d8", "eq-s4-d1", "eq-s4-d2", "eq-s4-d3"];
+const IDS = [
+  "eq-s2-d1",
+  "eq-s3-d1",
+  "eq-s3-d8",
+  "eq-s4-d1",
+  "eq-s4-d2",
+  "eq-s4-d3",
+  "eq-s5-d1",
+  "eq-s5-d2",
+  "eq-s5-d4",
+  "eq-s5-d10",
+  "eq-s6-d5",
+];
 const checked = await checkPaperDisplays(process.cwd(), "light-quanta");
 assert(checked && checked.problems.length === 0, "The actual paper's source must check cleanly.");
 const quantities = getQuantityRegistry().quantities;
@@ -31,7 +43,7 @@ function display(id: string) {
 function parse(source: CheckedDisplay) {
   const guide = LIGHT_QUANTA_ENTROPY_GUIDES[source.display];
   assert(guide);
-  return parseSourceExpression(source, {}, false, {
+  return parseSourceExpression(source, guide.symbolIndices ?? {}, guide.allowChainedRelations, {
     ...(guide.functionArities ? { functionArities: guide.functionArities } : {}),
     allowCalculus: guide.allowCalculus ?? false,
     allowExponentials: guide.allowExponentials ?? false,

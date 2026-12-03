@@ -3,6 +3,7 @@
  * The spectrum is an admitted limiting law; integrating it does not prove the quantum hypothesis.
  */
 import type { Expression } from "../ast.ts";
+import { LIGHT_QUANTA_STATISTICAL_GUIDES } from "./lightQuantaStatisticalOperations.ts";
 import type { MassEnergyOperationGuide, OperationReading } from "./massEnergyOperations.ts";
 
 type PrimaryReading = MassEnergyOperationGuide["primary"][string] &
@@ -18,6 +19,8 @@ type PrimaryReading = MassEnergyOperationGuide["primary"][string] &
 export type LightQuantaEntropyGuide = MassEnergyOperationGuide &
   Readonly<{
     expectedDimension: readonly string[];
+    symbolIndices?: Readonly<Record<string, string>>;
+    allowChainedRelations?: boolean;
     functionArities?: Readonly<Record<string, readonly number[]>>;
     allowCalculus?: boolean;
     allowExponentials?: boolean;
@@ -131,6 +134,7 @@ const inverseTemperature: PrimaryReading = {
 };
 
 export const LIGHT_QUANTA_ENTROPY_GUIDES: Readonly<Record<string, LightQuantaEntropyGuide>> = {
+  ...LIGHT_QUANTA_STATISTICAL_GUIDES,
   "eq-s3-d1": {
     expectedDimension: ENTROPY,
     allowCalculus: true,
