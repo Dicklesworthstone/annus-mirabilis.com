@@ -122,7 +122,7 @@ function sameAcceptedTapeState(
 
 /**
  * A laboratory's ?tape= link (am-inst-permalink-tape-s677): restores a shared link into the
- * laboratory's session once, on mount, and gives the tape for its accepted settings to share.
+ * laboratory's session on mount and history navigation, and gives its accepted settings to share.
  * `enabled` disables the entire sharing and playback feature. An independent or inline laboratory
  * can keep those controls while opting out of the page's incoming URL with `restoreFromLocation`.
  *
@@ -155,38 +155,55 @@ export function useLabTapeLink<P extends object>(
   restoredRef.current = onRestored;
   const restoreFromLocation = enabled && (options.restoreFromLocation ?? true);
   useEffect(() => {
-    setPendingNewRun(null);
-    setNote("");
-    setNotice("");
-    if (!restoreFromLocation) return;
-    const controller = new AbortController();
-    void restoreTapeFromUrl(binding, session, window.location.href, controller.signal).then(
-      (restored) => {
-        if (controller.signal.aborted) return;
-        if (restored.kind === "not-restored") {
-          setNotice(restored.notice);
-          if (restored.newRun) setPendingNewRun({ binding, session, request: restored.newRun });
-        } else if (restored.kind === "restored") {
-          if (!sameTapeSessionState(restored.state, tapeSessionState(session))) {
-            setNote(
-              "The laboratory changed after the shared state was restored. Your current experiment has been kept.",
-            );
-            return;
+    let pending: AbortController | undefined;
+    let previousTape: string | undefined;
+    function restoreLocation() {
+      const tape = JSON.stringify(new URLSearchParams(window.location.search).getAll("tape"));
+      // Passage anchors and unrelated history entries do not ask to replay the same recording
+      // over laboratory work performed since it was opened.
+      if (tape === previousTape) return;
+      previousTape = tape;
+      // A later history entry retires the old decoder even when no accepted setting changed,
+      // including navigation to an ordinary URL with no recording to restore.
+      pending?.abort();
+      setPendingNewRun(null);
+      setNote("");
+      setNotice("");
+      if (!restoreFromLocation) return;
+      const controller = new AbortController();
+      pending = controller;
+      void restoreTapeFromUrl(binding, session, window.location.href, controller.signal).then(
+        (restored) => {
+          if (controller.signal.aborted) return;
+          if (restored.kind === "not-restored") {
+            setNotice(restored.notice);
+            if (restored.newRun) setPendingNewRun({ binding, session, request: restored.newRun });
+          } else if (restored.kind === "restored") {
+            if (!sameTapeSessionState(restored.state, tapeSessionState(session))) {
+              setNote(
+                "The laboratory changed after the shared state was restored. Your current experiment has been kept.",
+              );
+              return;
+            }
+            const parameters = session.acceptedParameters();
+            setCheckpointShare({
+              binding,
+              session,
+              parameters: { ...parameters },
+              tape: restored.tape,
+              state: restored.state,
+            });
+            restoredRef.current?.(parameters, restored.predictions);
           }
-          const parameters = session.acceptedParameters();
-          setCheckpointShare({
-            binding,
-            session,
-            parameters: { ...parameters },
-            tape: restored.tape,
-            state: restored.state,
-          });
-          restoredRef.current?.(parameters, restored.predictions);
-        }
-      },
-    );
+        },
+      );
+    }
+    restoreLocation();
+    if (!restoreFromLocation) return;
+    window.addEventListener("popstate", restoreLocation);
     return () => {
-      controller.abort();
+      pending?.abort();
+      window.removeEventListener("popstate", restoreLocation);
     };
   }, [binding, session, restoreFromLocation]);
   const sharedCheckpoint =
