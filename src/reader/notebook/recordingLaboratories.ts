@@ -20,6 +20,12 @@ function paperLaboratory<
 }
 
 const laboratories = Object.freeze({
+  "avogadro-lab": paperLaboratory(
+    "avogadro-lab",
+    "brownian-motion",
+    "arg-bm-inference",
+    "Three routes toward a molecular number",
+  ),
   "bm-01": Object.freeze({
     experimentId: "bm-01",
     paper: "brownian-motion",

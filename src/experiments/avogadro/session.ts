@@ -306,6 +306,9 @@ export function createAvogadroSession(
     subscribe: store.subscribe,
     exportCheckpoint: store.exportCheckpoint,
     restoreCheckpoint: store.restoreCheckpoint,
+    acceptedParameters: (): AvogadroParameters =>
+      (store.getSnapshot().accepted?.parameters as AvogadroParameters | undefined) ??
+      acceptedInitialParameters,
     apply: (input: unknown) => apply(input),
     startNewRun: (input: unknown) => apply(input, true),
     /** The contract this store enforces, for deriving the execution label (am-inst-execution-labels-5ywv). */

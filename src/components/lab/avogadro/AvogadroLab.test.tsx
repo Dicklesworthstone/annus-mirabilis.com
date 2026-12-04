@@ -38,6 +38,9 @@ import {
   decodeAvogadroParameters,
   encodeAvogadroParameters,
 } from "../../../experiments/avogadro/definition.ts";
+import { AVOGADRO_TAPE } from "../../../experiments/avogadro/tape.ts";
+import { encodeTapePermalink } from "../../../experiments/permalink/codec.ts";
+import { tapeForSettings } from "../../../experiments/permalink/sessionTape.ts";
 import { executionOutcomeRegistry } from "../../../experiments/results/outcomes.ts";
 import * as intervalOwner from "../../../physics/reference/inference/identifiability.ts";
 import { installDom, uninstallDom } from "../../../testing/reactDom.ts";
@@ -138,6 +141,15 @@ describe("declared radius uncertainty in the mounted comparison", () => {
     return link;
   }
 
+  async function until(ready: () => boolean) {
+    const deadline = Date.now() + 5000;
+    while (!ready() && Date.now() < deadline)
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    expect(ready()).toBe(true);
+  }
+
   test("a submitted interval becomes readable and shareable; an insufficient-coverage draft leaves all accepted routes intact", async () => {
     await show();
     const exact = table().innerHTML;
@@ -202,6 +214,70 @@ describe("declared radius uncertainty in the mounted comparison", () => {
     expect(bookmark().href).toBe(link);
   });
 
+  test("a recorded permalink restores its full comparison and form ahead of a competing legacy bookmark", async () => {
+    const parameters = {
+      ...AVOGADRO_DEFAULTS,
+      constantBasis: 1,
+      radiusInterval: 1,
+      radiusCoveragePercent: 99,
+      alphaScale: 1.4,
+      coefficient: 1,
+    };
+    const tape = tapeForSettings(AVOGADRO_TAPE, parameters);
+    if (!tape) throw new Error("The real comparison owner refused the test settings.");
+    history.replaceState(
+      null,
+      "",
+      `/lab/avogadro-lab/?tape=${encodeTapePermalink(tape)}&${encodeAvogadroParameters(AVOGADRO_DEFAULTS)}`,
+    );
+    await show();
+    await until(() => element<HTMLInputElement>('[name="alphaScale"]').value === "1.4");
+    const accepted = decodeAvogadroParameters(new URL(bookmark().href).search);
+    expect(accepted.kind === "accepted" && accepted.parameters).toEqual(parameters);
+    expect(table().textContent).toContain("Independent estimate");
+    expect(table().textContent).toContain("At least 96.5% coverage (Bonferroni)");
+    const before = table().innerHTML;
+    await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(table().innerHTML).toBe(before);
+    expect(element<HTMLInputElement>('[name="alphaScale"]').value).toBe("1.4");
+    await submit();
+    expect(table().innerHTML).toBe(before);
+  });
+
+  test("inline comparisons keep their accepted settings when the page has an incoming tape", async () => {
+    const parameters = { ...AVOGADRO_DEFAULTS, alphaScale: 1.4, constantBasis: 1 };
+    const tape = tapeForSettings(AVOGADRO_TAPE, parameters);
+    if (!tape) throw new Error("The real comparison owner refused the test settings.");
+    history.replaceState(
+      null,
+      "",
+      `/papers/brownian-motion/?tape=${encodeTapePermalink(tape)}&${encodeAvogadroParameters(parameters)}`,
+    );
+    await act(async () => root.render(<AvogadroLab restoreFromLocation={false} />));
+    const accepted = decodeAvogadroParameters(new URL(bookmark().href).search);
+    expect(accepted.kind === "accepted" && accepted.parameters).toEqual(AVOGADRO_DEFAULTS);
+    expect(element<HTMLInputElement>('[name="alphaScale"]').value).toBe("1");
+    expect(container.textContent).toContain("Save starting point");
+  });
+
+  test("leaving a legacy bookmark for an unrelated query preserves the current comparison", async () => {
+    const parameters = { ...AVOGADRO_DEFAULTS, alphaScale: 1.4, constantBasis: 1 };
+    history.replaceState(null, "", `/lab/avogadro-lab/?${encodeAvogadroParameters(parameters)}`);
+    await show();
+    const before = table().innerHTML;
+    const version = element<HTMLElement>("[data-instrument-id='avogadro-lab']").dataset
+      .snapshotVersion;
+    for (const destination of ["/lab/avogadro-lab/?theme=dark", "/lab/avogadro-lab/"]) {
+      history.replaceState(null, "", destination);
+      await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
+      expect(table().innerHTML).toBe(before);
+      expect(element<HTMLInputElement>('[name="alphaScale"]').value).toBe("1.4");
+      expect(
+        element<HTMLElement>("[data-instrument-id='avogadro-lab']").dataset.snapshotVersion,
+      ).toBe(version);
+    }
+  });
+
   test("a controlled study labels exact and conservative intervals using each frozen row's settings", async () => {
     await show();
     const original = table().innerHTML;
@@ -259,11 +335,12 @@ describe("declared radius uncertainty in the mounted comparison", () => {
       const studyFailure = element<HTMLElement>('[data-avogadro-sensitivity] [role="alert"]');
       expect(studyFailure.dataset.executionOutcome).toBe("invariant-violation");
       expect(studyFailure.textContent).toContain("previous completed study is unchanged");
-      expect(element('[aria-label="Three-route sensitivity results"]').innerHTML).toBe(acceptedStudy);
+      expect(element('[aria-label="Three-route sensitivity results"]').innerHTML).toBe(
+        acceptedStudy,
+      );
       expect(table().innerHTML).toBe(acceptedTable);
     } finally {
       owner.mockRestore();
     }
   });
-
 });

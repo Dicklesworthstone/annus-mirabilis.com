@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { strictParse } from "../../content/schemas/strictParse.ts";
+import { AVOGADRO_TAPE } from "../../experiments/avogadro/tape.ts";
 import { BM03_TAPE } from "../../experiments/bm03/tape.ts";
 import { LQ08_TAPE } from "../../experiments/lq08/tape.ts";
 import { ME01_TAPE } from "../../experiments/me01/tape.ts";
@@ -42,6 +43,10 @@ import { appendRecordingView } from "./recordingView.ts";
 import { makeRecordingEntry } from "./saveRecording.ts";
 
 const families = [
+  {
+    binding: AVOGADRO_TAPE,
+    changes: { constantBasis: 1, radiusInterval: 1, radiusLowerUm: 0.4, radiusUpperUm: 0.6 },
+  },
   { binding: BM03_TAPE, changes: { Np: 5, volumeRatio: 3, step: "derivative" } },
   { binding: LQ08_TAPE, changes: { frequency: 8e14, incidentPower: 0.002 } },
   { binding: SR01_TAPE, changes: { stationSeparationLs: 12, frameBeta: 0.3 } },
@@ -132,7 +137,6 @@ test("every core recorder has a source-backed notebook destination", () => {
     "sr-99",
     "lq-99",
     "me-99",
-    "avogadro-lab",
     "light-thread",
     "constructor",
     "__proto__",
@@ -153,6 +157,26 @@ test("every shelf recorder has a real laboratory and a related source-backed arg
     expect(argument.paper).toBe(destination.paper);
     expect(existsSync(`src/app/lab/${id}/page.tsx`)).toBe(true);
   }
+});
+
+test("the molecular-number recorder returns to its laboratory and a source-backed inference", () => {
+  const id = "avogadro-lab";
+  const manifest = strictParse(
+    readFileSync(`content/experiments/${id}.yaml`, "utf8"),
+    "yaml",
+    id,
+  ) as { argumentIds: string[]; sourceRefs: { paper: string }[] };
+  const destination = recordingLaboratory(id);
+  assert.ok(destination);
+  expect(destination.href).toBe(`/lab/${id}/`);
+  expect(manifest.argumentIds).toContain(destination.anchor);
+  expect(manifest.sourceRefs.some((source) => source.paper === destination.paper)).toBe(true);
+  const argument = JSON.parse(
+    readFileSync(`content/arguments/${destination.paper}/${destination.anchor}.json`, "utf8"),
+  );
+  expect(argument.id).toBe(destination.anchor);
+  expect(argument.paper).toBe(destination.paper);
+  expect(existsSync(`src/app/lab/${id}/page.tsx`)).toBe(true);
 });
 
 for (const { binding, changes } of families) {
@@ -188,7 +212,10 @@ for (const { binding, changes } of families) {
       " refuses foreign papers, foreign stops and malformed identities without importing a prefix",
     () => {
       const original = recording(tapeFor(binding, changes));
-      const foreignPaper = id.startsWith("bm-") ? "special-relativity" : "brownian-motion";
+      const destination = recordingLaboratory(id);
+      assert.ok(destination);
+      const foreignPaper =
+        destination.paper === "brownian-motion" ? "special-relativity" : "brownian-motion";
       assert.throws(() => parseNotebookRecording(original, foreignPaper), {
         code: "notebook-recording-paper",
       });

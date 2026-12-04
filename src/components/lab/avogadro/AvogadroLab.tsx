@@ -14,9 +14,11 @@ import {
 } from "../../../experiments/avogadro/definition.ts";
 import { AVOGADRO_READER_CHECKPOINT } from "../../../experiments/avogadro/readerCheckpoint.ts";
 import { createAvogadroSession } from "../../../experiments/avogadro/session.ts";
+import { AVOGADRO_TAPE } from "../../../experiments/avogadro/tape.ts";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
 import { labelRootAttributes } from "../../../experiments/labels/resultAttributes.ts";
+import { LabTapeLink, useLabTapeLink } from "../../../experiments/permalink/LabTapeLink.tsx";
 import { deriveHostExecution } from "../../../experiments/provenance/executionState.ts";
 import { ExperimentRuntimeError } from "../../../experiments/refusal.ts";
 import {
@@ -101,6 +103,17 @@ export function AvogadroLab({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<ApplyFailure | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const tapeLink = useLabTapeLink(
+    AVOGADRO_TAPE,
+    session,
+    session.acceptedParameters(),
+    ready,
+    (restored) => {
+      setDraft(draftOf(restored));
+      setError(null);
+    },
+    { restoreFromLocation },
+  );
   const snapshot = view.accepted;
   if (!snapshot)
     throw new ExperimentRuntimeError(
@@ -115,6 +128,10 @@ export function AvogadroLab({
     setReady(true);
     if (!restoreFromLocation) return;
     function restore() {
+      // Tape replay owns its complete versioned identity. A legacy bookmark must not reset the
+      // accepted experiment while the tape codec is loading, or after it has restored a state.
+      const query = new URLSearchParams(window.location.search);
+      if (query.has("tape") || !query.has("av")) return;
       const decoded = decodeAvogadroParameters(window.location.search);
       if (decoded.kind !== "accepted") {
         setError(applyFailure(decoded));
@@ -529,6 +546,7 @@ export function AvogadroLab({
         Not modeled: solvation, molecular shape, concentrated-solution interactions, measurement
         error beyond the declared Brownian and radius intervals, and historical data fitting.
       </p>
+      <LabTapeLink link={tapeLink} sharePath="/lab/avogadro-lab/" />
       <details>
         <summary>Assumptions, provenance and the code behind the numbers</summary>
         <p>
