@@ -22,7 +22,9 @@ import {
   createLightThreadSession,
   LIGHT_THREAD_OUTPUTS,
 } from "../../../experiments/lightThread/session.ts";
+import { LIGHT_THREAD_TAPE } from "../../../experiments/lightThread/tape.ts";
 import { exportLightThreadEvidence } from "../../../experiments/lightThread/transfer.ts";
+import { LabTapeLink, useLabTapeLink } from "../../../experiments/permalink/LabTapeLink.tsx";
 import { deriveHostExecution } from "../../../experiments/provenance/executionState.ts";
 import { ExperimentRuntimeError } from "../../../experiments/refusal.ts";
 import { instrumentRootAttributes } from "../../../experiments/store/identityAttributes.ts";
@@ -130,6 +132,18 @@ export function LightThreadLab({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState("");
+  const tapeLink = useLabTapeLink(
+    LIGHT_THREAD_TAPE,
+    session,
+    view.accepted?.parameters,
+    ready,
+    (parameters) => {
+      setDraft(draftOf(parameters));
+      setError("");
+      setAnnouncement("All three paper comparisons now use the restored settings.");
+    },
+    { restoreFromLocation },
+  );
   const snapshot = view.accepted;
   if (!snapshot)
     throw new ExperimentRuntimeError(
@@ -146,9 +160,11 @@ export function LightThreadLab({
     if (!restoreFromLocation) return;
     function restore() {
       const query = window.location.search;
-      const state = query
-        ? decodeLightThreadParameters(query)
-        : { kind: "accepted" as const, parameters: LIGHT_THREAD_DEFAULTS };
+      const parameters = new URLSearchParams(query);
+      // Tapes have their own verified restore. An ordinary visit or notebook preview must
+      // leave a retained comparison intact rather than silently apply the default example.
+      if (parameters.has("tape") || !parameters.has("lt")) return;
+      const state = decodeLightThreadParameters(query);
       if (state.kind !== "accepted") {
         setError(`${state.reason} The last accepted worked example remains displayed.`);
         return;
@@ -404,6 +420,7 @@ export function LightThreadLab({
               </>
             )}
           </p>
+          <LabTapeLink sharePath="/lab/light-thread/" link={tapeLink} />
         </div>
         <div className="lab-results">
           <section aria-labelledby={`${id}-quantum`}>

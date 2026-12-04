@@ -26,6 +26,12 @@ const laboratories = Object.freeze({
     "arg-bm-inference",
     "Three routes toward a molecular number",
   ),
+  "light-thread": paperLaboratory(
+    "light-thread",
+    "light-quanta",
+    "arg-lq-entropy-correspondence",
+    "One pulse, three questions",
+  ),
   "bm-01": Object.freeze({
     experimentId: "bm-01",
     paper: "brownian-motion",

@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { strictParse } from "../../content/schemas/strictParse.ts";
 import { AVOGADRO_TAPE } from "../../experiments/avogadro/tape.ts";
 import { BM03_TAPE } from "../../experiments/bm03/tape.ts";
+import { LIGHT_THREAD_TAPE } from "../../experiments/lightThread/tape.ts";
 import { LQ08_TAPE } from "../../experiments/lq08/tape.ts";
 import { ME01_TAPE } from "../../experiments/me01/tape.ts";
 import { ExperimentRecorder } from "../../experiments/permalink/ExperimentRecorder.tsx";
@@ -46,6 +47,14 @@ const families = [
   {
     binding: AVOGADRO_TAPE,
     changes: { constantBasis: 1, radiusInterval: 1, radiusLowerUm: 0.4, radiusUpperUm: 0.6 },
+  },
+  {
+    binding: LIGHT_THREAD_TAPE,
+    changes: {
+      constantSetId: "einstein-1905-light-quanta-printed",
+      pulseEnergyJ: 3,
+      beta: -0.4,
+    },
   },
   { binding: BM03_TAPE, changes: { Np: 5, volumeRatio: 3, step: "derivative" } },
   { binding: LQ08_TAPE, changes: { frequency: 8e14, incidentPower: 0.002 } },
@@ -132,15 +141,7 @@ test("every core recorder has a source-backed notebook destination", () => {
   console.info(
     `[notebook destinations] ${files.length} laboratories; ${papers.size} papers; every source anchor resolves`,
   );
-  for (const unknown of [
-    "bm-99",
-    "sr-99",
-    "lq-99",
-    "me-99",
-    "light-thread",
-    "constructor",
-    "__proto__",
-  ])
+  for (const unknown of ["bm-99", "sr-99", "lq-99", "me-99", "constructor", "__proto__"])
     expect(recordingLaboratory(unknown)).toBeNull();
 });
 
@@ -177,6 +178,21 @@ test("the molecular-number recorder returns to its laboratory and a source-backe
   expect(argument.id).toBe(destination.anchor);
   expect(argument.paper).toBe(destination.paper);
   expect(existsSync(`src/app/lab/${id}/page.tsx`)).toBe(true);
+});
+
+test("the light-thread recorder returns to its laboratory and the quantum-energy argument", () => {
+  const destination = recordingLaboratory("light-thread");
+  assert.ok(destination);
+  expect(destination.href).toBe("/lab/light-thread/");
+  const argument = JSON.parse(
+    readFileSync(`content/arguments/${destination.paper}/${destination.anchor}.json`, "utf8"),
+  );
+  expect(argument.id).toBe("arg-lq-entropy-correspondence");
+  expect(argument.paper).toBe("light-quanta");
+  expect(readFileSync("src/components/lab/lightThread/LightThreadLab.tsx", "utf8")).toContain(
+    `href="/papers/${argument.paper}/#${argument.section}"`,
+  );
+  expect(existsSync("src/app/lab/light-thread/page.tsx")).toBe(true);
 });
 
 for (const { binding, changes } of families) {

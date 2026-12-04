@@ -202,6 +202,9 @@ export function createLightThreadSession(
     getSnapshot: store.getSnapshot,
     getServerSnapshot: () => serverSnapshot,
     subscribe: store.subscribe,
+    acceptedParameters: (): LightThreadParameters =>
+      (store.getSnapshot().accepted?.parameters ??
+        initialSnapshot.parameters) as LightThreadParameters,
     exportCheckpoint: store.exportCheckpoint,
     restoreCheckpoint,
     apply: (input: unknown) => apply(input),
