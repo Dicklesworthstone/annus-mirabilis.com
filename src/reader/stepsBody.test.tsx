@@ -186,10 +186,15 @@ describe("loadStepsBody", () => {
           .getElementById(article?.id ?? "")
           ?.querySelector('details[data-reading="2"]');
         expect(stepsText(details)).toBe(stepsText(source as Element));
-        for (const c of source?.querySelectorAll(CONSTRUCTION_SELECTOR) ?? [])
-          expectedMounts.push(
-            `${c.getAttribute("data-foundation-construction")}@${c.querySelector("h2, h3, h4, h5")?.tagName.slice(1)}`,
-          );
+        // One mount owns every construction/extension of this particular lesson occurrence.
+        // Two lessons with the same id still have different wrappers and independent controls.
+        for (const lesson of source?.querySelectorAll(".foundation-lesson") ?? []) {
+          const c = lesson.querySelector("[data-foundation-construction]");
+          if (c)
+            expectedMounts.push(
+              `${c.getAttribute("data-foundation-construction")}@${c.querySelector("h2, h3, h4, h5")?.tagName.slice(1)}`,
+            );
+        }
       }
       // The constructions the section page runs are the ones mounted here, at the same depth.
       expect(expectedMounts.length).toBeGreaterThan(0);

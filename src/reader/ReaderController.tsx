@@ -15,7 +15,11 @@ import { faceTabList } from "./faceTabs.ts";
 import { InlineFacsimile } from "./facsimile/InlineFacsimile.tsx";
 import { createPlaceHold, landingPlace, readingPlace } from "./holdPlace.ts";
 import { placeOf, scrollToKeep } from "./keepPlace.ts";
-import { loadLessonBody, unmountLessonConstructions } from "./lessonBody.ts";
+import {
+  loadLessonBody,
+  type MountedConstruction,
+  unmountLessonConstructions,
+} from "./lessonBody.ts";
 import {
   DETAIL_STORAGE_KEY,
   type Detail,
@@ -38,7 +42,7 @@ import {
   discardSupersededPassageProjectionReturn,
   mountPassageProjectionNavigation,
 } from "./passageProjectionNavigation.ts";
-import { loadStepsBody, unmountStepsConstructions } from "./stepsBody.ts";
+import { loadStepsBody } from "./stepsBody.ts";
 import "./actions/kindRegistration.ts";
 import "../equations/missingStep/register.ts";
 import { resolveOpenParam } from "./stack/history.ts";
@@ -215,8 +219,12 @@ export function ReaderController(props: Props) {
         [...root.querySelectorAll("article.reader-passage[data-unit]")],
         window.innerHeight,
       );
+    const stepsLifetime = new AbortController();
+    const stepsConstructions = new Set<MountedConstruction>();
     const loadSteps = (placeholder: HTMLElement) =>
       loadStepsBody(placeholder, {
+        signal: stepsLifetime.signal,
+        onMount: (construction) => stepsConstructions.add(construction),
         insert: (change) => placeHold.across(passageInView, change),
       });
     const unitOf = (steps: Element) => steps.closest("article[data-unit]")?.id ?? "";
@@ -877,7 +885,9 @@ export function ReaderController(props: Props) {
       closeDirectOpenDialog(document);
       releaseLabSessions();
       unmountLessonConstructions();
-      unmountStepsConstructions();
+      stepsLifetime.abort();
+      for (const construction of stepsConstructions) construction.unmount();
+      stepsConstructions.clear();
       placeApply(null);
       stopProjectionNavigation();
       placeHold.release();

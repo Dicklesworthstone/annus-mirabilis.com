@@ -74,6 +74,7 @@ function page(src: string, fetcher: typeof fetch): Promise<string | null> {
 }
 
 const mounted = new Set<MountedConstruction>();
+const requests = new WeakMap<HTMLDetailsElement, symbol>();
 
 async function defaultMount(
   slot: HTMLElement,
@@ -90,6 +91,40 @@ function headingLevelOf(construction: Element): HeadingLevel {
   return tag ? (Number(tag.slice(1)) as HeadingLevel) : 5;
 }
 
+/** A lesson's dispatcher can return several sections; replace that instance as a whole. */
+function constructionSlots(nodes: readonly Node[], target: Document) {
+  const groups = new Map<Element, HTMLElement[]>();
+  for (const node of nodes) {
+    if (node.nodeType !== 1) continue;
+    const element = node as HTMLElement;
+    const found = element.matches(CONSTRUCTION_SELECTOR)
+      ? [element]
+      : [...element.querySelectorAll<HTMLElement>(CONSTRUCTION_SELECTOR)];
+    for (const construction of found) {
+      const lesson = construction.closest(".foundation-lesson") ?? construction;
+      const group = groups.get(lesson) ?? [];
+      group.push(construction);
+      groups.set(lesson, group);
+    }
+  }
+  const slots: { slot: HTMLElement; id: string; level: HeadingLevel }[] = [];
+  for (const group of groups.values()) {
+    const first = group.find((construction) =>
+      construction.hasAttribute("data-foundation-construction"),
+    );
+    const id = first?.getAttribute("data-foundation-construction");
+    if (!first || !id) continue;
+    const slot = target.createElement("div");
+    slot.setAttribute("data-construction-slot", id);
+    slots.push({ slot, id, level: headingLevelOf(first) });
+    first.replaceWith(slot);
+    // These are copied section-page nodes. The one dispatcher restores every section live,
+    // including extension roots with no data-foundation-construction attribute of their own.
+    for (const other of group) if (other !== first) other.remove();
+  }
+  return slots;
+}
+
 /**
  * Fill one passage's steps disclosure from its placeholder. Idempotent while loading or loaded; a
  * failed load keeps the placeholder's link and tries again the next time the passage opens.
@@ -99,6 +134,9 @@ export async function loadStepsBody(
   options: Readonly<{
     fetch?: typeof fetch;
     mount?: Mount;
+    signal?: AbortSignal;
+    /** The mounted reading route owns its constructions independently of other readers. */
+    onMount?: (construction: MountedConstruction) => void;
     /** Runs the insertion; the reader passes one that keeps the reader's place (holdPlace.ts). */
     insert?: (change: () => void) => void;
   }> = {},
@@ -107,60 +145,76 @@ export async function loadStepsBody(
   const src = placeholder.dataset.stepsSrc ?? "";
   const details = placeholder.closest("details");
   const state = details?.dataset.stepsState;
-  if (!details || !placeholder.isConnected || state === "loading" || state === "loaded")
+  if (
+    !details ||
+    !placeholder.isConnected ||
+    state === "loading" ||
+    state === "loaded" ||
+    options.signal?.aborted
+  )
     return "skipped";
   if (!ARGUMENT_ID.test(argumentId) || !SECTION_PAGE.test(src)) return "failed";
   const target = placeholder.ownerDocument;
+  const request = Symbol();
+  requests.set(details, request);
+  const active = () =>
+    requests.get(details) === request && details.isConnected && !options.signal?.aborted;
+  const cancel = () => {
+    if (requests.get(details) !== request) return;
+    requests.delete(details);
+    if (details.dataset.stepsState === "loading") delete details.dataset.stepsState;
+    details.removeAttribute("aria-busy");
+  };
   details.dataset.stepsState = "loading";
   details.setAttribute("aria-busy", "true");
-  const html = await page(src, options.fetch ?? fetch);
-  const nodes = html === null ? null : extractSteps(html, argumentId, target);
-  details.removeAttribute("aria-busy");
-  if (!nodes) {
-    details.dataset.stepsState = "failed";
-    if (!placeholder.querySelector("[data-steps-failed]")) {
-      const note = target.createElement("span");
-      note.setAttribute("data-steps-failed", "");
-      note.textContent = "The steps did not load here. ";
-      placeholder.prepend(note);
+  options.signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    // The cached fetch can serve other passages and readers. Cancel this consumer, not their
+    // shared request; a new owner may use the same response after the old route has departed.
+    const html = await page(src, options.fetch ?? fetch);
+    if (!active() || !placeholder.isConnected) return "skipped";
+    const nodes = html === null ? null : extractSteps(html, argumentId, target);
+    details.removeAttribute("aria-busy");
+    if (!nodes) {
+      details.dataset.stepsState = "failed";
+      if (!placeholder.querySelector("[data-steps-failed]")) {
+        const note = target.createElement("span");
+        note.setAttribute("data-steps-failed", "");
+        note.textContent = "The steps did not load here. ";
+        placeholder.prepend(note);
+      }
+      return "failed";
     }
-    return "failed";
-  }
-  const slots: { slot: HTMLElement; id: string; level: HeadingLevel }[] = [];
-  for (const node of nodes) {
-    if (node.nodeType !== 1) continue;
-    const element = node as HTMLElement;
-    const found = element.matches(CONSTRUCTION_SELECTOR)
-      ? [element]
-      : [...element.querySelectorAll<HTMLElement>(CONSTRUCTION_SELECTOR)];
-    for (const construction of found) {
-      const id = construction.getAttribute("data-foundation-construction");
-      if (!id) continue;
-      const slot = target.createElement("div");
-      slot.setAttribute("data-construction-slot", id);
-      slots.push({ slot, id, level: headingLevelOf(construction) });
-      construction.replaceWith(slot);
+    const slots = constructionSlots(nodes, target);
+    (options.insert ?? ((change) => change()))(() => placeholder.replaceWith(...nodes));
+    if (!active()) return "skipped";
+    details.dataset.stepsState = "loaded";
+    for (const { slot, id, level } of slots) {
+      if (!active() || !slot.isConnected) return "skipped";
+      try {
+        const construction = await (options.mount ?? defaultMount)(slot, id, level);
+        if (!active() || !slot.isConnected) construction.unmount();
+        else if (options.onMount) options.onMount(construction);
+        else mounted.add(construction);
+      } catch {
+        if (!active() || !slot.isConnected) return "skipped";
+        const note = target.createElement("p");
+        note.className = "fine";
+        const link = target.createElement("a");
+        link.href = `/foundations/${encodeURIComponent(id)}/`;
+        link.textContent = "Open its lesson page";
+        note.append("This construction did not load here. ", link, ".");
+        slot.replaceChildren(note);
+      }
     }
+    return active() ? "loaded" : "skipped";
+  } finally {
+    options.signal?.removeEventListener("abort", cancel);
+    cancel();
   }
-  (options.insert ?? ((change) => change()))(() => placeholder.replaceWith(...nodes));
-  details.dataset.stepsState = "loaded";
-  for (const { slot, id, level } of slots) {
-    try {
-      mounted.add(await (options.mount ?? defaultMount)(slot, id, level));
-    } catch {
-      const note = target.createElement("p");
-      note.className = "fine";
-      const link = target.createElement("a");
-      link.href = `/foundations/${encodeURIComponent(id)}/`;
-      link.textContent = "Open its lesson page";
-      note.append("This construction did not load here. ", link, ".");
-      slot.replaceChildren(note);
-    }
-  }
-  return "loaded";
 }
 
-/** Unmount every construction this module mounted; the reader calls it when it unmounts. */
+/** Release fallback mounts from callers that did not supply their own construction owner. */
 export function unmountStepsConstructions(): void {
   for (const root of mounted) root.unmount();
   mounted.clear();
