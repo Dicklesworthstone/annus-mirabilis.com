@@ -309,9 +309,10 @@ export function useLabTapeLink<P extends object>(
 
 /**
  * A worker laboratory's ?tape= link (draftTape.ts): a shared link's settings go into the form through
- * `onLoaded`, and no calculation starts until the reader applies them, as the lab's own settings links
- * already behave. The share control offers the tape for the accepted settings. Inline laboratories
- * can decline the page's incoming URL without disabling their own recording and sharing controls.
+ * `onLoaded`, on arrival and history navigation. No calculation starts until the reader applies
+ * them, as the lab's own settings links already behave. The share control offers the tape for the
+ * accepted settings. Inline laboratories can decline the page's incoming URL without disabling
+ * their own recording and sharing controls.
  */
 export function useDraftTapeLink(
   binding: DraftTapeBinding,
@@ -359,17 +360,8 @@ export function useDraftTapeLink(
   acceptedParametersRef.current = acceptedParameters;
   const restoreFromLocation = enabled && (options.restoreFromLocation ?? true);
   useEffect(() => {
-    const current = ++generation.current;
-    operation.current?.abort();
-    operation.current = null;
-    setPendingSettings(null);
-    setDeferredLoad(null);
-    setIncoming(null);
-    setVerifiedShare(null);
-    setNote("");
-    setNotice("");
-    if (!restoreFromLocation) return;
     let live = true;
+    let previousTape: string | undefined;
     function currentActivity() {
       const current = activityRef.current;
       const view = (current?.session ?? worker?.session)?.getSnapshot();
@@ -392,51 +384,73 @@ export function useDraftTapeLink(
         parameters: { ...(view?.accepted?.parameters ?? acceptedParametersRef.current ?? {}) },
       };
     }
-    const initial = currentActivity();
-    const loading = worker
-      ? loadWorkerTapeFromUrl(binding, window.location.href)
-      : loadDraftTapeFromUrl(binding, window.location.href);
-    void loading.then((loaded) => {
-      if (!live || generation.current !== current) return;
-      if (loaded.kind === "absent") return;
-      const latest = currentActivity();
-      if (
-        latest.identity.pending ||
-        !sameWalkthroughSettings(initial.identity, latest.identity) ||
-        !sameWalkthroughSettings(initial.acceptedRevisions, latest.acceptedRevisions) ||
-        !sameWalkthroughSettings(initial.requestedRevisions, latest.requestedRevisions) ||
-        !sameWalkthroughSettings(initial.parameters, latest.parameters)
-      ) {
-        // A valid incoming link remains usable, but only after another explicit choice.
-        // Do not replace newer work with either its settings or an outdated failure/recovery offer.
-        if (loaded.kind === "loaded" || (loaded.kind === "checkpoint" && worker))
-          setDeferredLoad({ binding, owner: worker, loaded });
-        setNote(
-          "You changed this laboratory while the shared link was loading. Your current form and results have been kept.",
-        );
-        return;
-      }
-      if (loaded.kind === "not-restored") {
-        setNotice(loaded.notice);
-        if (loaded.newSettings) setPendingSettings({ binding, tape: loaded.newSettings });
-      } else if (loaded.kind === "loaded") {
-        loadedRef.current(loaded.settings, loaded.predictions);
-        setNote("The shared link's settings are in the form. Apply them to calculate.");
-      } else if (loaded.kind === "checkpoint" && worker) {
-        setIncoming({
-          binding,
-          owner: worker,
-          checkpoint: loaded,
-          phase: loaded.compatibilityNotice ? "not-restored" : "ready",
-        });
-        setNotice(loaded.compatibilityNotice ?? "");
-      }
-    });
+    function loadLocation() {
+      const tape = JSON.stringify(new URLSearchParams(window.location.search).getAll("tape"));
+      // A passage anchor or unrelated query does not replace a draft or interrupt its calculation.
+      if (tape === previousTape) return;
+      previousTape = tape;
+      const current = ++generation.current;
+      // This operation belongs to the old URL. Cancel it even when the new entry has no tape;
+      // its isolated worker and any delayed decoder must not publish after Back or Forward.
+      operation.current?.abort();
+      operation.current = null;
+      setPendingSettings(null);
+      setDeferredLoad(null);
+      setIncoming(null);
+      setVerifiedShare(null);
+      setNote("");
+      setNotice("");
+      if (!restoreFromLocation) return;
+      const initial = currentActivity();
+      const loading = worker
+        ? loadWorkerTapeFromUrl(binding, window.location.href)
+        : loadDraftTapeFromUrl(binding, window.location.href);
+      void loading.then((loaded) => {
+        if (!live || generation.current !== current) return;
+        if (loaded.kind === "absent") return;
+        const latest = currentActivity();
+        if (
+          latest.identity.pending ||
+          !sameWalkthroughSettings(initial.identity, latest.identity) ||
+          !sameWalkthroughSettings(initial.acceptedRevisions, latest.acceptedRevisions) ||
+          !sameWalkthroughSettings(initial.requestedRevisions, latest.requestedRevisions) ||
+          !sameWalkthroughSettings(initial.parameters, latest.parameters)
+        ) {
+          // A valid incoming link remains usable, but only after another explicit choice.
+          // Do not replace newer work with either its settings or an outdated failure/recovery offer.
+          if (loaded.kind === "loaded" || (loaded.kind === "checkpoint" && worker))
+            setDeferredLoad({ binding, owner: worker, loaded });
+          setNote(
+            "You changed this laboratory while the shared link was loading. Your current form and results have been kept.",
+          );
+          return;
+        }
+        if (loaded.kind === "not-restored") {
+          setNotice(loaded.notice);
+          if (loaded.newSettings) setPendingSettings({ binding, tape: loaded.newSettings });
+        } else if (loaded.kind === "loaded") {
+          loadedRef.current(loaded.settings, loaded.predictions);
+          setNote("The shared link's settings are in the form. Apply them to calculate.");
+        } else if (loaded.kind === "checkpoint" && worker) {
+          setIncoming({
+            binding,
+            owner: worker,
+            checkpoint: loaded,
+            phase: loaded.compatibilityNotice ? "not-restored" : "ready",
+          });
+          setNotice(loaded.compatibilityNotice ?? "");
+        }
+      });
+    }
+    loadLocation();
+    if (!restoreFromLocation) return;
+    window.addEventListener("popstate", loadLocation);
     return () => {
       live = false;
       generation.current++;
       operation.current?.abort();
       operation.current = null;
+      window.removeEventListener("popstate", loadLocation);
     };
   }, [binding, restoreFromLocation, worker]);
   const recordingTape = useMemo(
