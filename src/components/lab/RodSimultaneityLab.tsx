@@ -203,10 +203,11 @@ export function RodSimultaneityLab({
     workerTape,
     session,
     p,
-    restoreFromLocation,
+    true,
     (settings) => setDraft(toSr03Draft(settings as unknown as Sr03Parameters)),
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
 
   useEffect(() => {
@@ -775,7 +776,11 @@ export function RodSimultaneityLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} workerWalkthrough={workerWalkthrough} />
+        <LabTapeLink
+          link={withPredictions(tapeLink, gate)}
+          workerWalkthrough={workerWalkthrough}
+          sharePath="/lab/sr-03/"
+        />
       </div>
 
       <div {...gate.response}>

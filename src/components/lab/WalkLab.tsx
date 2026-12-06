@@ -236,7 +236,7 @@ export function WalkLab({
     workerTape,
     session,
     p,
-    restoreFromLocation,
+    true,
     (settings, predictions) => {
       setDraft(toWalkDraft(settings as unknown as Bm05Parameters));
       setDirty(true);
@@ -244,6 +244,7 @@ export function WalkLab({
     },
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
   const growthPrompt = BM05_GROWTH_PROMPTS[0];
   const growthRecord = growthGate.records.get(BM05_GROWTH_PROMPT);
@@ -536,6 +537,7 @@ export function WalkLab({
               predictions: [...gate.predictions, ...growthGate.predictions],
             })}
             workerWalkthrough={workerWalkthrough}
+            sharePath="/lab/bm-05/"
           />
           <p className="fine">
             Keeping a seed across step-law changes is a reproducible comparison, not a claim of

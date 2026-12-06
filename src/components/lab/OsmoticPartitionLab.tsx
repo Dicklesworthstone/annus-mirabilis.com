@@ -224,12 +224,13 @@ export function OsmoticPartitionLab({
   const tapeLink = useDraftTapeLink(
     BM02_DRAFT_TAPE,
     accepted,
-    restoreFromLocation,
+    true,
     (settings) => {
       setDraft(toDraft(settings as unknown as Bm02Inputs));
     },
     undefined,
     { draftRevision, session },
+    { restoreFromLocation },
   );
 
   // One sentence for the status line: the pressure on the partition, its force and its water column.
@@ -457,7 +458,7 @@ export function OsmoticPartitionLab({
             </p>
           )}
         </form>
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink link={withPredictions(tapeLink, gate)} sharePath="/lab/bm-02/" />
         <AcceptedStatus
           worked={executionKind === "static-example"}
           summary={statusSummary}

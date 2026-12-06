@@ -173,13 +173,14 @@ export function InferenceLab({
     workerTape,
     session,
     shareable,
-    restoreFromLocation,
+    true,
     (settings) => {
       setDraft(toInferenceDraft(settings as unknown as Bm07Parameters));
       setDirty(true);
     },
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
   useEffect(() => {
     setReady(true);
@@ -602,6 +603,7 @@ export function InferenceLab({
           <LabTapeLink
             link={withPredictions(tapeLink, gate)}
             workerWalkthrough={workerWalkthrough}
+            sharePath="/lab/bm-07/"
           />
           <p className="fine">
             The CSV contains every selected position and displacement in SI units with generator

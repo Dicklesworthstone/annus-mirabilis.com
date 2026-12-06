@@ -223,10 +223,11 @@ export function WaveDescriptionLab({
     workerTape,
     session,
     p,
-    restoreFromLocation,
+    true,
     (settings) => setDraft(toLq01Draft(settings as unknown as Lq01Parameters)),
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
 
   useEffect(() => {
@@ -591,7 +592,11 @@ export function WaveDescriptionLab({
           summary={statusSummary}
           response={gate.response}
         />
-        <LabTapeLink link={withPredictions(tapeLink, gate)} workerWalkthrough={workerWalkthrough} />
+        <LabTapeLink
+          link={withPredictions(tapeLink, gate)}
+          workerWalkthrough={workerWalkthrough}
+          sharePath="/lab/lq-01/"
+        />
 
         <div className="lab-results">
           {interference ? (

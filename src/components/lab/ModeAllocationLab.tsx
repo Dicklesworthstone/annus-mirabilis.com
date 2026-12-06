@@ -140,12 +140,13 @@ export function ModeAllocationLab({
   const tapeLink = useDraftTapeLink(
     LQ02_DRAFT_TAPE,
     accepted,
-    restoreFromLocation,
+    true,
     (settings) => {
       setDraft(toDraft(settings as unknown as Lq02Inputs));
     },
     undefined,
     { draftRevision, session },
+    { restoreFromLocation },
   );
 
   // One sentence for the status line: the energy the classical allocation holds up to the cutoff,
@@ -265,7 +266,7 @@ export function ModeAllocationLab({
             </p>
           )}
         </form>
-        <LabTapeLink link={withPredictions(tapeLink, gate)} />
+        <LabTapeLink link={withPredictions(tapeLink, gate)} sharePath="/lab/lq-02/" />
         <AcceptedStatus
           worked={executionKind === "static-example"}
           summary={statusSummary}
@@ -451,12 +452,12 @@ export function ModeAllocationLab({
               src/physics/reference/radiation/classical.ts (classicalCutoffEnergyDensity,
               classicalTotalEnergy, meanResonatorEnergy),
               src/physics/reference/radiation/classicalRelative.ts (classicalShareAboveProbe and
-              classicalCutoffGrowth),
-              src/physics/reference/radiation/avogadro.ts (avogadroFromPlanckConstants),
-              src/physics/reference/radiation/spectra.ts (regimeRelativeErrors),
-              src/physics/reference/radiation/bandIntegration.ts (planckCutoffEnergyDensity and
-              planckTotalEnergyDensity), and src/experiments/lq02/session.ts (which gathers these
-              results for the page; this component never recomputes any of them).
+              classicalCutoffGrowth), src/physics/reference/radiation/avogadro.ts
+              (avogadroFromPlanckConstants), src/physics/reference/radiation/spectra.ts
+              (regimeRelativeErrors), src/physics/reference/radiation/bandIntegration.ts
+              (planckCutoffEnergyDensity and planckTotalEnergyDensity), and
+              src/experiments/lq02/session.ts (which gathers these results for the page; this
+              component never recomputes any of them).
             </p>
           </details>
         </div>

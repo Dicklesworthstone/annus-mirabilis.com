@@ -205,7 +205,7 @@ export function BrownianLab({
     workerTape,
     session,
     p,
-    restoreFromLocation,
+    true,
     (settings, predictions) => {
       setDraft(toDraft(settings as Bm06Parameters));
       setDirty(true);
@@ -213,6 +213,7 @@ export function BrownianLab({
     },
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
   const curvePrompt = BM06_CURVE_PROMPTS[0];
   const curveRecord = gate.records.get(BM06_CURVE_PROMPT);

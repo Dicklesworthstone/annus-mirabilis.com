@@ -157,13 +157,14 @@ export function CameraLab({
     workerTape,
     session,
     shareable,
-    restoreFromLocation,
+    true,
     (settings) => {
       setDraft(toCameraDraft(settings as unknown as Bm08Parameters));
       setDirty(true);
     },
     workerWalkthrough,
     draftRevision,
+    { restoreFromLocation },
   );
   useEffect(() => {
     setReady(true);
@@ -538,6 +539,7 @@ export function CameraLab({
           <LabTapeLink
             link={withPredictions(tapeLink, gate)}
             workerWalkthrough={workerWalkthrough}
+            sharePath="/lab/bm-08/"
           />
         </div>
         {/*
