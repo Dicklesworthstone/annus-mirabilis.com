@@ -14,6 +14,7 @@ import {
   type Bm05Parameters,
 } from "../../experiments/bm05/definition.ts";
 import { decodeBm05Settings } from "../../experiments/bm05/permalink.ts";
+import { BM05_GROWTH_PROMPT } from "../../experiments/bm05/prediction.ts";
 import { createBm05Session, type PreparedBm05Example } from "../../experiments/bm05/session.ts";
 import { createBm05TapeBinding, createBm05WalkthroughTarget } from "../../experiments/bm05/tape.ts";
 import { walkExecutionKind } from "../../experiments/bm05/walkExecution.ts";
@@ -23,6 +24,7 @@ import { modelNoteFromView } from "../../experiments/labels/modelNoteData.ts";
 import { labelRootAttributes } from "../../experiments/labels/resultAttributes.ts";
 import { useLaboratoryVisibility } from "../../experiments/lifecycle/useLaboratoryVisibility.ts";
 import { LabTapeLink, useWorkerTapeLink } from "../../experiments/permalink/LabTapeLink.tsx";
+import type { TapePredictionEvent } from "../../experiments/permalink/types.ts";
 import { deriveHostExecution } from "../../experiments/provenance/executionState.ts";
 import { FRANKENSIM_NORMALS_ENGINE_SENTENCE } from "../../experiments/provenance/pinnedFrankenSim.ts";
 import {
@@ -55,6 +57,7 @@ import { ShowTheCode } from "./ShowTheCode.tsx";
 import { withScripts } from "./subscripts.tsx";
 import { WalkPlayback } from "./WalkPlayback.tsx";
 import { WalkConvergence, WalkHistogram } from "./WalkPlots.tsx";
+import { WalkPrediction } from "./WalkPrediction.tsx";
 
 const names = {
   coin: "Equal left/right jumps",
@@ -87,7 +90,12 @@ function Reading({
 }
 // The manifest's prompt (scripts/generate-predict-prompts.mjs), one stable array for the gate. It
 // replaces the lab's use of BM05_PROMPT, which bm05Manifest.test still compares with the manifest.
-const BM05_PROMPTS = PREDICT_PROMPTS["bm-05"] ?? [];
+const BM05_PROMPTS = (PREDICT_PROMPTS["bm-05"] ?? []).filter(
+  (prompt) => prompt.promptId !== BM05_GROWTH_PROMPT,
+);
+const BM05_GROWTH_PROMPTS = (PREDICT_PROMPTS["bm-05"] ?? []).filter(
+  (prompt) => prompt.promptId === BM05_GROWTH_PROMPT,
+);
 
 export function WalkLab({
   instanceId,
@@ -167,6 +175,20 @@ export function WalkLab({
   }, []);
   // Predict mode (am-inst-predict-mode-ti7m): the result waits for the reader's answer.
   const gate = usePredictGate("bm-05", BM05_PROMPTS);
+  // The growth comparison has its own question: answering the step-law question must not reveal
+  // these numbers before the reader has had the chance to predict their trend or skip.
+  const growthGate = usePredictGate("bm-05", BM05_GROWTH_PROMPTS);
+  const restorePredictions = useRef((predictions: readonly TapePredictionEvent[]) => {
+    gate.restore(predictions);
+    growthGate.restore(predictions);
+  });
+  restorePredictions.current = (predictions) => {
+    gate.restore(predictions);
+    growthGate.restore(predictions);
+  };
+  const predictionRecords = useRef({ stepLaw: gate.records, growth: growthGate.records });
+  predictionRecords.current = { stepLaw: gate.records, growth: growthGate.records };
+  const walkthroughPredictions = useRef(predictionRecords.current);
   const workerWalkthrough = useMemo(
     () =>
       createBm05WalkthroughTarget(
@@ -186,6 +208,19 @@ export function WalkLab({
         },
         () => {
           walkthroughDraftRevision.current = draftRevision.current;
+          walkthroughPredictions.current = predictionRecords.current;
+        },
+        (predictions) => {
+          const previous = walkthroughPredictions.current;
+          const current = predictionRecords.current;
+          // Restore only questions the reader has not changed while the worker was calculating.
+          restorePredictions.current(
+            predictions.filter((prediction) =>
+              prediction.promptId === BM05_GROWTH_PROMPT
+                ? previous.growth === current.growth
+                : previous.stepLaw === current.stepLaw,
+            ),
+          );
         },
       ),
     [workerTape, session],
@@ -202,13 +237,17 @@ export function WalkLab({
     session,
     p,
     restoreFromLocation,
-    (settings) => {
+    (settings, predictions) => {
       setDraft(toWalkDraft(settings as unknown as Bm05Parameters));
       setDirty(true);
+      if (predictions) restorePredictions.current(predictions);
     },
     workerWalkthrough,
     draftRevision,
   );
+  const growthPrompt = BM05_GROWTH_PROMPTS[0];
+  const growthRecord = growthGate.records.get(BM05_GROWTH_PROMPT);
+  const growthChoice = growthRecord?.state === "revealed" ? growthRecord.choice : null;
   useEffect(() => {
     setReady(true);
     const shared = decodeBm05Settings(restoreFromLocation ? window.location.search : "");
@@ -493,7 +532,9 @@ export function WalkLab({
           </div>
           {note && <p className="notice">{note}</p>}
           <LabTapeLink
-            link={withPredictions(tapeLink, gate)}
+            link={withPredictions(tapeLink, {
+              predictions: [...gate.predictions, ...growthGate.predictions],
+            })}
             workerWalkthrough={workerWalkthrough}
           />
           <p className="fine">
@@ -770,7 +811,18 @@ export function WalkLab({
             </div>
           </details>
           <WalkPlayback snapshot={snapshot} />
-          <WalkConvergence snapshot={snapshot} />
+          <PredictGatePanels gate={growthGate} />
+          <div {...growthGate.response} data-predict-response-for={BM05_GROWTH_PROMPT}>
+            {growthChoice && growthPrompt?.curvePrediction && (
+              <WalkPrediction
+                snapshot={snapshot}
+                choice={growthChoice}
+                axes={growthPrompt.curvePrediction}
+                onClear={() => growthGate.clear(BM05_GROWTH_PROMPT)}
+              />
+            )}
+            <WalkConvergence snapshot={snapshot} />
+          </div>
         </div>
       </div>
       <div {...gate.response}>

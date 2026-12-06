@@ -386,6 +386,31 @@ function responses(container: HTMLElement): string[] {
   );
 }
 
+/** BM-05 asks a second independent question before its growth comparison, even after step law. */
+function expectAnsweredResponseShown(container: HTMLElement, lab: string): void {
+  const regions = [...container.querySelectorAll("[data-predict-response]")];
+  const independent = container.querySelectorAll(
+    '[data-predict-response-for="bm-05-predict-mean-square-growth"]',
+  );
+  if (lab === "bm-05") {
+    expect(independent.length).toBe(1);
+    expect(independent[0]?.getAttribute("data-predict-response")).toBe("awaiting");
+    expect(
+      container
+        .querySelector('[data-predict-prompt="bm-05-predict-mean-square-growth"]')
+        ?.getAttribute("data-predict-state"),
+    ).toBe("hidden");
+  } else expect(independent.length).toBe(0);
+  const answered = regions.filter((region) => ![...independent].includes(region));
+  expect(answered.length).toBeGreaterThan(0);
+  expect(answered.every((region) => region.getAttribute("data-predict-response") === "shown")).toBe(
+    true,
+  );
+  expect(container.querySelector("[data-predict-gate]")?.getAttribute("data-predict-gate")).toBe(
+    "open",
+  );
+}
+
 /** Prompt text as the page shows it: a braced script's letters stand inline in textContent. */
 function shownText(text: string): string {
   return text.replace(/[_^]\{([^{}]*)\}/g, "$1");
@@ -477,8 +502,10 @@ describe("with JavaScript, a first-time reader answers before the result shows",
           handlers(radio).onChange?.();
         });
         await settle();
-        expect(responses(container).every((s) => s === "shown")).toBe(true);
-        expect(container.querySelector("[data-predict-waiting]")).toBeNull();
+        expectAnsweredResponseShown(container, lab);
+        expect(
+          container.querySelector("[data-predict-gate]")?.querySelector("[data-predict-waiting]"),
+        ).toBeNull();
         expect(
           container
             .querySelector("[data-predict-adjudication]")
@@ -530,7 +557,7 @@ describe("with JavaScript, a first-time reader answers before the result shows",
           handlers(radio).onChange?.();
         });
         await settle();
-        expect(responses(container).every((s) => s === "shown")).toBe(true);
+        expectAnsweredResponseShown(container, lab);
         const verdict = container.querySelector("[data-predict-adjudication]");
         expect(verdict?.getAttribute("data-predict-adjudication")).toBe("not-close");
         expect(verdict?.textContent).toContain(shownText(other?.separatingAssumption ?? "missing"));
@@ -547,7 +574,7 @@ describe("with JavaScript, a first-time reader answers before the result shows",
           handlers(skip).onClick?.();
         });
         await settle();
-        expect(responses(container).every((s) => s === "shown")).toBe(true);
+        expectAnsweredResponseShown(container, lab);
         expect(container.querySelector("[data-predict-adjudication]")).toBeNull();
         if (prompt?.explanation)
           expect(container.textContent).toContain(shownText(prompt.explanation));
@@ -567,7 +594,7 @@ describe("with JavaScript, a first-time reader answers before the result shows",
           handlers(button(container, "I have one in mind")).onClick?.();
         });
         await settle();
-        expect(responses(container).every((s) => s === "shown")).toBe(true);
+        expectAnsweredResponseShown(container, lab);
         expect(container.textContent).toContain(
           "Nothing was stored. Compare the one you have in mind with the result.",
         );
@@ -588,7 +615,7 @@ describe("with JavaScript, a first-time reader answers before the result shows",
         markVisited(readPredictionsDocument(ctx), lab, prompt?.promptId ?? ""),
       );
       await mounted(element(), async (container) => {
-        expect(responses(container).every((s) => s === "shown")).toBe(true);
+        expectAnsweredResponseShown(container, lab);
       });
     });
 

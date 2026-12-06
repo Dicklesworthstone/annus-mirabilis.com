@@ -1,4 +1,5 @@
 import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
+import type { TapePredictionEvent } from "../permalink/types.ts";
 import type { WorkerWalkthroughTarget } from "../permalink/walkthroughActions.ts";
 import type { WorkerTapeBinding, WorkerTapeSession } from "../permalink/workerSessionTape.ts";
 import { createWorkerWalkthroughTarget } from "../permalink/workerWalkthrough.ts";
@@ -36,6 +37,16 @@ export function createBm05WalkthroughTarget(
   session: WorkerTapeSession,
   onAccepted: (parameters: Bm05Parameters) => void,
   onStarting?: () => void,
+  onPredictions?: (predictions: readonly TapePredictionEvent[]) => void,
 ): WorkerWalkthroughTarget {
-  return createWorkerWalkthroughTarget(binding, session, onAccepted, onStarting);
+  const target = createWorkerWalkthroughTarget(binding, session, onAccepted, onStarting);
+  return {
+    ...target,
+    async restore(tape, signal) {
+      const outcome = await target.restore(tape, signal);
+      if (outcome.kind === "restored" && !signal?.aborted && tape.predictions)
+        onPredictions?.(tape.predictions);
+      return outcome;
+    },
+  };
 }

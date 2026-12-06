@@ -101,9 +101,10 @@ describe("BM-05 manifest (content/experiments/bm-05.yaml)", () => {
     const experiment = loadManifest();
     const predictMode = experiment.predictMode;
     if (!("prompts" in predictMode)) throw new Error("predictMode must be enabled.");
-    const prompts = predictMode.prompts;
-    expect(prompts).toHaveLength(1);
-    const prompt = must(prompts[0], "predictMode.prompts is empty");
+    const prompt = must(
+      predictMode.prompts.find((entry) => entry.promptId === BM05_PROMPT.promptId),
+      "predictMode.prompts is missing the step-law question",
+    );
     expect(prompt.promptId).toBe(BM05_PROMPT.promptId);
     expect(prompt.controlId).toBe(BM05_PROMPT.controlId);
     expect(prompt.question).toBe(BM05_PROMPT.question);

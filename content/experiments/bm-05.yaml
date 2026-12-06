@@ -572,6 +572,69 @@ predictMode:
           label: "Make a wider bell despite the same variance"
           description: "The resulting spread is wider than the coin-step case even though the per-step variance matches."
           separatingAssumption: "That would hold if the resulting spread depended on some property of the step law beyond its variance, such as a heavier tail inflating the typical size. Holding the variance fixed already fixes the limiting Gaussian's width; a different step shape with the same variance converges to the identical spread, not a wider one."
+    - promptId: bm-05-predict-mean-square-growth
+      supportedCandidateId: proportional-to-steps
+      controlId: n
+      question: "How does mean-square displacement grow with the number of independent, unbiased steps? Predict the trend before opening the comparison. Both axes express a fraction of the final comparison step and its model mean square."
+      explanation: "The cross terms in the squared sum average to zero for independent, unbiased steps. Each step therefore contributes the same variance, and mean-square displacement grows in direct proportion to the number of steps. The RMS displacement, which is its square root, grows more slowly. A finite ensemble fluctuates around the model mean square; it is not forced onto the model curve. The normalized numerical targets describe the trend, while the comparison reports only the whole-step samples the accepted recording actually contains."
+      candidates:
+        - id: proportional-to-steps
+          label: "In direct proportion to the number of steps"
+          description: "Each further step adds the same amount to the expected squared displacement."
+          separatingAssumption: "Independence and zero mean make the cross terms vanish on averaging. The variances add, giving mean-square displacement equal to step count times the one-step variance."
+        - id: square-root-of-steps
+          label: "As the square root of the number of steps"
+          description: "Growth slows as more steps are taken."
+          separatingAssumption: "Square-root growth describes RMS displacement, not its square. Squaring that RMS returns the directly proportional mean-square law."
+        - id: square-of-steps
+          label: "As the square of the number of steps"
+          description: "Growth accelerates as more steps are taken."
+          separatingAssumption: "A persistent direction gives a mean displacement proportional to step count and a squared contribution proportional to its square. The three sampled step laws here are unbiased and independent; the separate bias example does not change them."
+      curvePrediction:
+        x:
+          label: "Step count"
+          min: 0
+          max: 1
+          unit: "fraction of final comparison step"
+        y:
+          label: "Mean-square displacement"
+          min: 0
+          max: 1.5
+          unit: "fraction of final model mean square"
+        valueTargets:
+          - targetId: quarter-way
+            label: "A quarter of the way through the step-count range"
+            x: 0.25
+            unit: "fraction of final model mean square"
+            min: 0
+            max: 1.5
+          - targetId: halfway
+            label: "Halfway through the step-count range"
+            x: 0.5
+            unit: "fraction of final model mean square"
+            min: 0
+            max: 1.5
+          - targetId: three-quarters
+            label: "Three quarters of the way through the step-count range"
+            x: 0.75
+            unit: "fraction of final model mean square"
+            min: 0
+            max: 1.5
+        verbalChoices:
+          directionChoices:
+            - id: increasing
+              label: "Increasing"
+            - id: decreasing
+              label: "Decreasing"
+            - id: constant
+              label: "Constant"
+          shapeChoices:
+            - id: straight
+              label: "A straight line"
+            - id: bends-down
+              label: "Bending downward as growth slows"
+            - id: bends-up
+              label: "Bending upward as growth accelerates"
 # provenance is a free-form escape hatch (Experiment.provenance?: any); the Experiment schema has
 # no dedicated field for a per-distribution export-kernel-id map, but the bead requires one:
 # "The manifest records the export kernel id for each distribution and the audit record's
