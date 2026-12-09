@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { loadPaperPayload } from "../../content/compiler/serverLoaders.ts";
 import { OFFLINE_CHAPTER_VERSION, type OfflineChapterEntry, offlineDigest } from "./chapter.ts";
 import {
   assertOfflineSourceInputs,
@@ -186,4 +187,32 @@ export async function loadOfflineChapterList(
   ) ?? [];
   for (const entry of chapters) await readCheckedChapter(root, entry);
   return chapters;
+}
+
+/** Match the complete compiled paper in its editorial order, including the introduction. */
+export async function offlineEditionSelection(
+  paper: string,
+  entries: readonly OfflineChapterEntry[],
+  root = process.cwd(),
+) {
+  const chapters = entries.filter((entry) => entry.paper === paper);
+  if (chapters.length === 0) return null;
+  const { paper: record } = await loadPaperPayload(paper, root);
+  if (chapters.length !== record.sections.length) return null;
+  const bySection = new Map(chapters.map((entry) => [entry.section, entry]));
+  const ordered: OfflineChapterEntry[] = [];
+  for (const section of record.sections) {
+    const entry = bySection.get(section.id);
+    if (!entry) return null;
+    ordered.push(entry);
+  }
+  return { title: record.title, chapters: ordered };
+}
+
+export async function loadOfflineEdition(paper: string, root = process.cwd()) {
+  const manifest = await loadOfflineManifest(root);
+  const selection = await offlineEditionSelection(paper, manifest?.chapters ?? [], root);
+  if (!selection) return null;
+  const chapters = await Promise.all(selection.chapters.map((entry) => readCheckedChapter(root, entry)));
+  return { title: selection.title, chapters };
 }

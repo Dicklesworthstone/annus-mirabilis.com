@@ -1,4 +1,4 @@
-import { loadOfflineChapterList } from "./server.ts";
+import { loadOfflineChapterList, offlineEditionSelection } from "./server.ts";
 import "./offline.css";
 
 /**
@@ -40,6 +40,7 @@ export async function OfflineChapterLinks({
 }) {
   const chapters = await loadOfflineChapterList(paperId, section);
   if (chapters.length === 0) return null;
+  const edition = section === undefined && await offlineEditionSelection(paperId, chapters);
   const onIndex = heading !== undefined;
   // On /offline/ each list sits under the page's own introduction, so it takes the page's left
   // edge (page-flush, globals.css). Centred, the lists started 280px right of the introduction at
@@ -59,6 +60,12 @@ export async function OfflineChapterLinks({
           the numbers worked out when the site was built. Where the section has result cards, it also includes their conclusions and source links. The label beside each download says whether
           German source text and English translation are included. It has no notes of yours and no
           running simulations.
+        </p>
+      )}
+      {edition && (
+        <p>
+          <a href={`/offline/${paperId}/edition.zip`} download={`${paperId}.zip`}>Download all {chapters.length} chapters of {edition.title}</a>{" "}
+          <span className="fine">ZIP. Extract the folder and open <code>index.html</code> to read the paper in order.</span>
         </p>
       )}
       <ul className="offline-chapter-list">
