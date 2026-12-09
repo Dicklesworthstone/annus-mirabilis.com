@@ -16,7 +16,7 @@
 # of bm-06's prompts were registered in fbc2a7640, with every number recomputed against the owner
 # first, which is what made this record writable. Measured 2026-10-13, all three prompts resolve:
 #   bm-01-predict-observation-interval   control interval  preset bm-01-radius-probe      sets it
-#   bm-05-predict-step-shape             control kernel    tape   coin-to-bell            commands it
+#   bm-05-predict-step-shape             control kernel    tape   bm-05-coin-to-bell-2026-12-09            commands it
 #   bm-06-predict-within-one-typical-distance  control upper  preset bm-06-modern-one-second  sets it
 #
 # STEP 3 CITES A PRESET THE BEAD DOES NOT NAME, because it has to. The bead's step 3 cell says
@@ -97,7 +97,7 @@ steps:
     kind: instrument
     instrument: bm-05
     promptId: bm-05-predict-step-shape
-    tape: coin-to-bell
+    tape: bm-05-coin-to-bell-2026-12-09
     minutes: 2
     purpose: "Why the result does not depend on the details of a single kick. Change the shape of one step and keep its typical size, and after enough steps the picture is the same."
     tourPrediction:

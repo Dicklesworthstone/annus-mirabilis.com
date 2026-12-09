@@ -52,7 +52,7 @@ function expectedValues(publication, checkpoint, constantSetId) {
 export async function recordCoinToBell(record) {
   assert.equal(process.versions.bun, undefined, "The authored recorder requires Node, not Bun.");
   assert.equal(process.versions.node, "22.13.1", "Use the declared Node 22.13.1 / V8 recorder.");
-  assert.equal(record.tapeId, "coin-to-bell");
+  assert.ok(["coin-to-bell", "bm-05-coin-to-bell-2026-12-09"].includes(record.tapeId));
   assert.equal(record.experimentId, "bm-05");
   assert.equal(record.mode, "bm-05:default");
   assert.equal(record.modelIdentity.modelId, "bm05-host-preview-v1");
@@ -221,7 +221,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const record = validateControlTape(
     parseYaml(
       await readFile(
-        new URL("../content/experiments/tapes/coin-to-bell.yaml", import.meta.url),
+        new URL("../content/experiments/tapes/bm-05-coin-to-bell-2026-12-09.yaml", import.meta.url),
         "utf8",
       ),
     ),

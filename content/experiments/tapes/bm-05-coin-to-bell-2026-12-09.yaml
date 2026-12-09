@@ -1,0 +1,266 @@
+# Coin to bell: six checkpoints recorded through BM-05's real worker session.
+# The first four observe one fixed coin trial; kernel changes retain the seed and variance
+# for a common-random-numbers comparison. Gaussian draws use the pinned FrankenSim engine.
+# Each SHA-256 digest binds every position in every walk, including unplotted steps, to the
+# exact source, draw engine and stream allocation, plus the accepted scientific outputs.
+# Execution cache counters are excluded. Restore verifies both isolated and live publications.
+# Stream-position ranges are lossless: one registered Philox tile per walker, 0 through 1999.
+tapeVersion: 2
+tapeId: bm-05-coin-to-bell-2026-12-09
+experimentId: "bm-05"
+mode: "bm-05:default"
+title: "From coin steps to a bell curve"
+description: "Follow 2,000 walkers from four coin flips to 400. Then compare coin, uniform and Gaussian steps with the same variance. The model predicts the same spread, while the measured histograms retain their sampling differences."
+isTeachingSequence: true
+modelIdentity:
+  modelId: "bm05-host-preview-v1"
+  modelVersion: "1"
+  artifactDigest: "host:sha256:0c4f604cd5aeb34f5f39327e6703baa3769cbb991bfe957b422b2c771bd19a3e"
+constantSetId: "not-applicable"
+seed: "1905"
+streamVersion: 1
+allocationId: "bm-05.walk.v1"
+initialConditions:
+  stepRms: 5.0e-7
+  tau: 0.1
+  walkers: 2000
+  runSteps: 400
+  "n": 0
+  bias: 0.6
+  kernel: "coin"
+  seed: "1905"
+events:
+  - kind: "control"
+    actionIndex: 1
+    commandClass: "measurement-change"
+    commandId: "advance-steps-shown"
+    parameterId: "n"
+    value: 4
+  - kind: "control"
+    actionIndex: 2
+    commandClass: "measurement-change"
+    commandId: "advance-steps-shown"
+    parameterId: "n"
+    value: 16
+  - kind: "control"
+    actionIndex: 3
+    commandClass: "measurement-change"
+    commandId: "advance-steps-shown"
+    parameterId: "n"
+    value: 64
+  - kind: "control"
+    actionIndex: 4
+    commandClass: "measurement-change"
+    commandId: "advance-steps-shown"
+    parameterId: "n"
+    value: 400
+  - kind: "control"
+    actionIndex: 5
+    commandClass: "setup-change"
+    commandId: "select-kernel"
+    parameterId: "kernel"
+    value: "uniform"
+    previousValue: "coin"
+  - kind: "control"
+    actionIndex: 6
+    commandClass: "setup-change"
+    commandId: "select-kernel"
+    parameterId: "kernel"
+    value: "gaussian"
+    previousValue: "uniform"
+checkpoints:
+  - actionIndex: 1
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:cd4ddc3cccacf8ca971c8e2d09f55f9d26759af6d99c04f75dfa78bd6a192bf7"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "400"
+    label: "Coin steps: four jumps retain the step law"
+    teachingNote: "Read the accepted histogram and exact binomial law after four jumps. The discreteness is visible, while the predicted spread is already fixed by the step variance."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000001
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 9.932270636667127e-7
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.192
+        unit: "1"
+        constantSetId: "not-applicable"
+  - actionIndex: 2
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:e4b4f6a5bdade55c75f331e14558cdf3ae97fa2fa0c73e9b2bad3bca88beeb0a"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "400"
+    label: "Coin steps: sixteen jumps begin to fill the bell"
+    teachingNote: "Observe the same recorded coin walkers later. Their random streams are unchanged; only the selected step advances."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000002
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 0.000001999249859322241
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.10399999999999993
+        unit: "1"
+        constantSetId: "not-applicable"
+  - actionIndex: 3
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:3858323d13ebafc221b9a39216f883f162ba7d618a9b3e74c82f4d19474f4379"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "400"
+    label: "Coin steps: sixty-four jumps narrow the shape difference"
+    teachingNote: "Observe the same trial after sixty-four jumps. Compare the measured distance to the Gaussian with the declared shape and sampling bounds."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000004
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 0.0000040026241392366585
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.051462461274012994
+        unit: "1"
+        constantSetId: "not-applicable"
+  - actionIndex: 4
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:e8e1e6a0b00fc8b201e31a749d1334684567954adc6f3fdf22c7d69403f4424d"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "400"
+    label: "Coin steps: four hundred jumps settle the prediction"
+    teachingNote: "This accepted histogram and second moment settle bm-05-predict-step-shape (same-bell-shape). The recorded trial, rather than stored explanatory text, supplies the result."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000009999999999999999
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 0.000009881927949545067
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.03841142218895255
+        unit: "1"
+        constantSetId: "not-applicable"
+  - actionIndex: 5
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:8a829db419ffa4be62ff338fa1d70d38e5424f6421cabdaa8ed28ddd903d413f"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "400"
+    label: "Uniform steps: the same variance and number of steps"
+    teachingNote: "Common random numbers: retain the seed and per-step variance, then calculate a fresh uniform-step trial. Its broad shape approaches the same bell; this is not an independent trial."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000009999999999999999
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 0.000009813596088757777
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.02264109419358229
+        unit: "1"
+        constantSetId: "not-applicable"
+  - actionIndex: 6
+    stepIndex: 400
+    simulatedTime: 40
+    digest: "host:sha256:2c6a4dcd634fca9f9271ae6c5ed840e8ea15f081f9b9da90ac739685c4ed7656"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-05.walk.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2000
+        index: "800"
+    label: "Gaussian steps: compare the same variance and number of steps"
+    teachingNote: "Retain the seed and per-step variance with the pinned Gaussian normal engine. The recorded stream uses two Philox draws per step; the measured spread and histogram are verified before the checkpoint is shown."
+    expectedDisplayValues:
+      - label: "Model RMS displacement"
+        outputId: "modelRms"
+        value: 0.000009999999999999999
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Measured RMS displacement"
+        outputId: "sampleRms"
+        value: 0.000010133860388685759
+        unit: "m"
+        constantSetId: "not-applicable"
+      - label: "Distance to Gaussian"
+        outputId: "kolmogorovDistance"
+        value: 0.018816427876406472
+        unit: "1"
+        constantSetId: "not-applicable"
+replayGrid:
+  baseSpacing: 0.1
+  horizon: 40

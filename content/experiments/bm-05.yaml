@@ -19,9 +19,6 @@
 #     description -- on the order of dozens of authored texts, not a mechanical transcription.
 #   - predictMode's runtime wiring (am-inst-predict-mode-ti7m is still open); this manifest
 #     declares the registered prompt bm-05-predict-step-shape so the shape exists to wire to.
-#   - End-to-end tape replay through BM-05's session (am-inst-permalink-tape-s677 not built);
-#     the coin-to-bell tape is schema-valid only (src/testing/bm05Tape.test.ts), per PlumHawk's
-#     own note in content/experiments/tapes/coin-to-bell.yaml.
 #   - Real §4 sentence ids for the weave predicate's targets (am-edn-inventory-brownian-slg
 #     hasn't frozen them yet); the placeholder id "s4-second-moment" is reused verbatim from
 #     src/experiments/bm05/definition.ts's BM05_WEAVE_PREDICATES, not invented here.
@@ -517,6 +514,8 @@ tapeModel:
   modelId: bm05-host-preview-v1
   modelVersion: 1
 teachingTapes:
+  - tapeId: bm-05-coin-to-bell-2026-12-09
+    title: "From coin steps to a bell curve"
   - tapeId: coin-to-bell
     title: "coin to bell"
 presets:

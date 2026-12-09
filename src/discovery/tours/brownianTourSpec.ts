@@ -29,10 +29,13 @@ import type { Computation } from "../../physics/reference/diffusion/ftcs.ts";
 import { createBm01Recording, measureBm01 } from "../../workers/operations/bm01.ts";
 import { createBm05Recording, measureBm05 } from "../../workers/operations/bm05.ts";
 import { evaluateBm06 } from "../../workers/operations/bm06.ts";
+import { tapePath } from "../../reader/sitePaths.ts";
 import { brownianHistogram, type BrownianHistogram } from "./brownianTourPresentation.ts";
 import type { TourAction, TourColumn, TourResultRow } from "./massEnergyTourSpec.ts";
 
 export type BrownianTourStep = Extract<TourStep, { kind: "instrument" }>;
+const COIN_TO_BELL = "bm-05-coin-to-bell-2026-12-09";
+
 type Base = Readonly<{
   sourceDigest: string;
   revealId: string;
@@ -113,7 +116,7 @@ export function readBrownianTourPreset(instrumentId: string, presetId: string): 
 export function brownianKernelActions(
   catalogue: WalkthroughCatalogue,
 ): readonly TourAction<Bm05Parameters>[] {
-  const walkthrough = catalogue.walkthroughs.find((item) => item.tapeId === "coin-to-bell");
+  const walkthrough = catalogue.walkthroughs.find((item) => item.tapeId === COIN_TO_BELL);
   const fail = (message: string): never => {
     throw new BrownianTourBindingError("brownian-tour-tape", message);
   };
@@ -227,7 +230,7 @@ export async function brownianTourSpec(
 
   if (step.instrumentId === "bm-05") {
     if (step.promptId !== "bm-05-predict-step-shape" || step.controlId !== "kernel" ||
-        step.reveal.kind !== "tape" || step.reveal.id !== "coin-to-bell")
+        step.reveal.kind !== "tape" || step.reveal.id !== COIN_TO_BELL)
       throw new BrownianTourBindingError("brownian-tour-binding", "The shape lesson needs its authored step-rule prompt and walkthrough.");
     const actions = brownianKernelActions(catalogue);
     const examples: PreparedBm05Example[] = [];
@@ -269,7 +272,7 @@ export async function brownianTourSpec(
       reading: "The model predicts the same spread for all three rules. After many steps their broad shapes are close to the same bell. Equal left-or-right steps still land on a discrete set of positions, and a finite sample does not make identical bars.",
       limitation: "These are fresh calculations from the recorded walkthrough's settings. They do not replay or verify its scientific checkpoints. Changing the step rule starts a new identified run while keeping the seed; the walks are paired comparisons, not independent repetitions or identical paths.",
       sourceHref: "/papers/brownian-motion/view/parallel/#s5-p4",
-      walkthroughHref: "/tapes/coin-to-bell/",
+      walkthroughHref: tapePath(step.reveal.id),
     };
   }
 
