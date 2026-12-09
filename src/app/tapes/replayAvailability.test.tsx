@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import { renderToStaticMarkup } from "react-dom/server";
+import { LabTapes } from "../../components/lab/LabTapes.tsx";
 import sessionReplay from "../../generated/session-replay.json";
 import Page from "./[tape]/page.tsx";
+import TapesIndex from "./page.tsx";
 
 async function renderTape(id: string) {
   const { document } = new Window();
@@ -39,4 +41,22 @@ test("an older recording with no verified alternative still opens its instrument
   const page = await renderTape("charge-current");
   expect(page.querySelector("#recording-availability")).toBeTruthy();
   expect(page.querySelector('a[href^="/lab/sr-12/"]')).toBeTruthy();
+});
+
+test("the index and instrument navigation offer current walkthroughs before historical recordings", () => {
+  const { document } = new Window();
+  const current = "compare-mirror-motion-2026-12-01";
+  const historical = "moving-mirror";
+  const currentHref = `/tapes/${current}/`;
+  const historicalHref = `/tapes/${historical}/`;
+  const index = renderToStaticMarkup(TapesIndex());
+  for (const html of [index, renderToStaticMarkup(<LabTapes lab="sr-11" />)]) {
+    document.body.innerHTML = html;
+    const links = [...document.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    expect(links.indexOf(currentHref)).toBeGreaterThanOrEqual(0);
+    expect(links.indexOf(historicalHref)).toBeGreaterThan(links.indexOf(currentHref));
+  }
+  document.body.innerHTML = index;
+  expect(document.querySelector(`a[href="/lab/sr-11/?walkthrough=${current}"]`)).toBeTruthy();
+  expect(document.querySelector(`a[href="/lab/sr-11/?walkthrough=${historical}"]`)).toBeNull();
 });

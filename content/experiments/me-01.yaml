@@ -495,6 +495,8 @@ tapeModel:
   modelId: mass-energy-two-ledgers-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: me-01-opposite-pulses-2026-12-09
+    title: "The two pulses (9 December 2026)"
   - tapeId: me-01-opposite-pulses-2026-11-27
     title: "The two pulses (27 November 2026)"
   - tapeId: me-01-two-pulses-2026-11-13

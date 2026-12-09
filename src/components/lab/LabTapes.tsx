@@ -1,4 +1,6 @@
 import { tapesForExperiment } from "../../content/teachingTapes.ts";
+import { currentWalkthroughsFirst } from "../../experiments/tapes/replayOrder.ts";
+import sessionReplay from "../../generated/session-replay.json";
 import { tapePath } from "../../reader/sitePaths.ts";
 
 /**
@@ -20,7 +22,11 @@ import { tapePath } from "../../reader/sitePaths.ts";
  * It reads records at build time and computes nothing: a server component, no JavaScript shipped.
  */
 export function LabTapes({ lab }: { lab: string }) {
-  const tapes = tapesForExperiment(lab);
+  const tapes = currentWalkthroughsFirst(
+    tapesForExperiment(lab),
+    sessionReplay,
+    (tape) => tape.tapeId,
+  );
   if (tapes.length === 0) return null;
   return (
     <nav className="actions no-print" aria-label="Recorded walkthroughs of this instrument">

@@ -1,4 +1,7 @@
 import { loadTeachingTapes } from "../../content/teachingTapes.ts";
+import { withWalkthroughSelection } from "../../experiments/permalink/walkthroughLocation.ts";
+import { currentWalkthroughsFirst } from "../../experiments/tapes/replayOrder.ts";
+import sessionReplay from "../../generated/session-replay.json";
 import tapeLinks from "../../generated/tape-links.json";
 import { tapePath } from "../../reader/sitePaths.ts";
 import "./tapes.css";
@@ -26,8 +29,9 @@ export const metadata = {
 
 export default function Page() {
   const { tapes } = loadTeachingTapes();
+  const checked: Readonly<Record<string, boolean | undefined>> = sessionReplay;
   const byExperiment = new Map<string, typeof tapes>();
-  for (const tape of tapes)
+  for (const tape of currentWalkthroughsFirst(tapes, checked, (record) => record.tapeId))
     byExperiment.set(tape.experimentId, [...(byExperiment.get(tape.experimentId) ?? []), tape]);
   const experiments = [...byExperiment.keys()].sort();
   // DERIVED, because this sentence was wrong for four commits. It read "None of them runs the
@@ -85,25 +89,44 @@ export default function Page() {
               </p>
             ) : null}
             <ul className="tape-list">
-              {(byExperiment.get(experimentId) ?? []).map((tape) => (
-                <li key={tape.tapeId}>
-                  <a href={tapePath(tape.tapeId)}>{tape.title}</a>
-                  {tape.description ? <span className="tape-blurb">{tape.description}</span> : null}
-                  {/* Where it leads back to, which the walkthrough's own page has carried since
+              {(byExperiment.get(experimentId) ?? []).map((tape) => {
+                const launch =
+                  checked[tape.tapeId] === true
+                    ? withWalkthroughSelection(`/lab/${experimentId}/`, experimentId, tape.tapeId)
+                    : null;
+                return (
+                  <li key={tape.tapeId}>
+                    <a href={tapePath(tape.tapeId)}>{tape.title}</a>
+                    {launch ? (
+                      <span className="tape-passage-links">
+                        <a href={launch} aria-label={`Open ${tape.title} in its laboratory`}>
+                          Open walkthrough in the laboratory
+                        </a>
+                      </span>
+                    ) : checked[tape.tapeId] === false ? (
+                      <span className="tape-blurb">
+                        The current laboratory cannot reproduce every recorded stop.
+                      </span>
+                    ) : null}
+                    {tape.description ? (
+                      <span className="tape-blurb">{tape.description}</span>
+                    ) : null}
+                    {/* Where it leads back to, which the walkthrough's own page has carried since
                       it was written and the index did not. The paper is in the heading above, so
                       these name the section alone; three of the 22 lead to two sections. */}
-                  {tape.passages.length > 0 ? (
-                    <span className="tape-passage-links">
-                      {tape.passages.map((passage, index) => (
-                        <span key={passage.href}>
-                          {index > 0 ? ", " : null}
-                          <a href={passage.href}>{passage.sectionTitle}</a>
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
+                    {tape.passages.length > 0 ? (
+                      <span className="tape-passage-links">
+                        {tape.passages.map((passage, index) => (
+                          <span key={passage.href}>
+                            {index > 0 ? ", " : null}
+                            <a href={passage.href}>{passage.sectionTitle}</a>
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         );

@@ -413,7 +413,7 @@ describe("ME-01 verified links and personal recordings", () => {
   test("the first walkthrough replays the current two-pulse recording into the form", async () => {
     await mount();
     const button = required<HTMLButtonElement>("button[data-walkthrough]");
-    expect(button.getAttribute("data-walkthrough")).toBe("me-01-opposite-pulses-2026-11-27");
+    expect(button.getAttribute("data-walkthrough")).toBe("me-01-opposite-pulses-2026-12-09");
     await act(async () => button.click());
     const played = required('[data-walkthrough-result="played"]');
     expect(played.getAttribute("data-walkthrough-new-run")).toBe("false");

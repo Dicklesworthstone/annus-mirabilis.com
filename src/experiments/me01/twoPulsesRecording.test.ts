@@ -18,7 +18,7 @@ import { validateControlTape } from "../tapes/schema.ts";
 import { createMe01Session } from "./session.ts";
 import { ME01_TAPE } from "./tape.ts";
 
-const CURRENT_ID = "me-01-opposite-pulses-2026-11-27";
+const CURRENT_ID = "me-01-opposite-pulses-2026-12-09";
 const HISTORICAL_ID = "the-two-pulses";
 const historicalSource = readFileSync(
   new URL("../../../content/experiments/tapes/the-two-pulses.yaml", import.meta.url),
@@ -29,7 +29,7 @@ const record = validateControlTape(
   strictParse(
     readFileSync(
       new URL(
-        "../../../content/experiments/tapes/me-01-opposite-pulses-2026-11-27.yaml",
+        "../../../content/experiments/tapes/me-01-opposite-pulses-2026-12-09.yaml",
         import.meta.url,
       ),
       "utf8",
@@ -96,6 +96,7 @@ describe("the separately recorded ME-01 two-pulses walkthrough", () => {
     expect(played.steps).toBe(3);
     expect(owner.acceptedParameters().frameSpeed).toBe(0.1);
     expect(owner.acceptedParameters().emissionAngle).toBe(90);
+    expect(WALKTHROUGH_CATALOGUE.walkthroughs.find((entry) => entry.experimentId === "me-01")?.tapeId).toBe(CURRENT_ID);
     const walkthrough = WALKTHROUGH_CATALOGUE.walkthroughs.find(
       (entry) => entry.tapeId === CURRENT_ID,
     );
@@ -120,15 +121,15 @@ describe("the separately recorded ME-01 two-pulses walkthrough", () => {
     expect(owner.getSnapshot()).toBe(accepted);
   });
 
-  test("the November 13 recording retains its published identity", () => {
-    const previousId = "me-01-two-pulses-2026-11-13";
+  test.each([
+    ["me-01-two-pulses-2026-11-13", "69d12262d76350a01d9d96f9a1ec8342f25b925fc35fc49e58844da7945486c4"],
+    ["me-01-opposite-pulses-2026-11-27", "19b2f9e0ad84af7c0750cb00f437adb8e3dbcb36cda8bb2453658c29e3f7555c"],
+  ] as const)("%s retains its published identity", (previousId, digest) => {
     const source = readFileSync(
       new URL(`../../../content/experiments/tapes/${previousId}.yaml`, import.meta.url),
       "utf8",
     );
-    expect(createHash("sha256").update(source).digest("hex")).toBe(
-      "69d12262d76350a01d9d96f9a1ec8342f25b925fc35fc49e58844da7945486c4",
-    );
+    expect(createHash("sha256").update(source).digest("hex")).toBe(digest);
     const owner = createMe01Session("two-pulses-archives");
     const before = owner.getSnapshot();
     const previous = playWalkthrough(ME01_TAPE, owner, previousId);

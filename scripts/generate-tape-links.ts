@@ -33,6 +33,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { currentWalkthroughsFirst } from "../src/experiments/tapes/replayOrder.ts";
 import { loadTeachingTapes, loadWireTeachingTapes } from "../src/content/teachingTapes.ts";
 import { loadWalkthroughCatalogue } from "../src/content/walkthroughs.ts";
 import { BM01_DRAFT_TAPE } from "../src/experiments/bm01/draftTape.ts";
@@ -249,17 +250,7 @@ export const BOUND_LABORATORIES: readonly string[] = Object.freeze(
  */
 async function generateTeachingTapes(root: string) {
   const { tapes, problems } = loadWireTeachingTapes(root);
-  const byId: Record<string, unknown> = {};
-  for (const id of [...tapes.keys()].sort()) byId[id] = tapes.get(id);
-  await writeFile(
-    resolve(root, "src/generated/teaching-tapes.json"),
-    `${JSON.stringify({ tapes: byId, problems }, null, 2)}\n`,
-  );
   const catalogue = loadWalkthroughCatalogue(root);
-  await writeFile(
-    resolve(root, "src/generated/walkthroughs.json"),
-    `${JSON.stringify(catalogue, null, 2)}\n`,
-  );
   // The wire format alone cannot establish compatibility with today's evaluator. Restore
   // every authored stop in an isolated instance before offering a working alternative.
   const sessionReplay: Record<string, boolean> = {};
@@ -276,6 +267,25 @@ async function generateTeachingTapes(root: string) {
         return restoreTape(binding, session, checkpoint.tape).kind === "restored";
       });
   }
+  // Both laboratory controls use the first listed recording. Move known replay failures
+  // to the end while retaining every historical ID for links and manual selection.
+  const byId = Object.fromEntries(
+    currentWalkthroughsFirst([...tapes.keys()].sort(), sessionReplay, (id) => id)
+      .map((id) => [id, tapes.get(id)]),
+  );
+  const walkthroughs = currentWalkthroughsFirst(
+    catalogue.walkthroughs,
+    sessionReplay,
+    (entry) => entry.tapeId,
+  );
+  await writeFile(
+    resolve(root, "src/generated/teaching-tapes.json"),
+    `${JSON.stringify({ tapes: byId, problems }, null, 2)}\n`,
+  );
+  await writeFile(
+    resolve(root, "src/generated/walkthroughs.json"),
+    `${JSON.stringify({ ...catalogue, walkthroughs }, null, 2)}\n`,
+  );
   await writeFile(
     resolve(root, "src/generated/session-replay.json"),
     `${JSON.stringify(sessionReplay, null, 2)}\n`,
