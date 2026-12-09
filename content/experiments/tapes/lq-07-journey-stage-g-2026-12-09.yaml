@@ -1,0 +1,77 @@
+tapeVersion: 2
+tapeId: lq-07-journey-stage-g-2026-12-09
+experimentId: lq-07
+mode: lq-07:default
+title: Balance the fluorescence energy budget
+description: Journey I, stage G. Test the highest emitted frequency permitted by a single absorbed quantum when no other energy enters the budget.
+isTeachingSequence: true
+modelIdentity:
+  modelId: fluorescence-budget-reference
+  modelVersion: "1"
+  artifactDigest: host:sha256:b531058dc09a851d67c567c30a909ba4d3f7e41023b84c987e98dc710a68c280
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  nu1: 850
+  nu2: 850
+  regime: standard-stokes
+  multiQuantumK: 1
+  sourceTemperatureK: 5800
+  bodyTemperatureK: 300
+  absorbedPowerMicrowatts: 1
+  quantumYield: 0.5
+  channels: light-plus-heat
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: set-nu2
+    parameterId: nu2
+    value: 900
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:cb6e1d2c8f621565
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Balance one quantum at the boundary
+    teachingNote: At 850 THz the absorbed and emitted quanta have equal energy. The energy available for other channels is zero.
+    expectedDisplayValues:
+      - label: Highest permitted emitted frequency
+        outputId: nu2Max
+        value: 850
+        unit: THz
+        constantSetId: modern-si-2019
+      - label: Energy left for other channels
+        outputId: eOtherEv
+        value: 0
+        unit: eV
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:98b1f84ab839bee8
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Raise the emitted frequency to 900 THz
+    teachingNote: Keep the absorbed frequency at 850 THz. The recorded deficit measures the additional energy the emitted quantum would require.
+    expectedDisplayValues:
+      - label: Single-quantum energy deficit
+        outputId: energyDeficitEv
+        value: 0.206783384846193
+        unit: eV
+        constantSetId: modern-si-2019
+      - label: Highest permitted emitted frequency
+        outputId: nu2Max
+        value: 850
+        unit: THz
+        constantSetId: modern-si-2019

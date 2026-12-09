@@ -299,6 +299,8 @@ tapeModel:
   modelId: lq-06-coefficient-match
   modelVersion: 1
 teachingTapes:
+  - tapeId: lq-06-the-move-2026-12-09
+    title: "The Move from entropy to an energy quantum"
   - tapeId: lq-06-the-move-walkthrough
     title: "The Move: From Entropy Law to Energy Quanta"
   - tapeId: the-move

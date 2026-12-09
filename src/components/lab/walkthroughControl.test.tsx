@@ -33,7 +33,8 @@ const WIRED = [
     lab: "lq-05",
     module: "lq05/tape.ts",
     binding: "LQ05_TAPE",
-    tapes: ["lq-05-journey-stage-e", "the-locked-positions"],
+    tapes: ["lq-05-journey-stage-e-2026-12-09"],
+    archived: ["lq-05-journey-stage-e", "the-locked-positions"],
   },
   {
     lab: "me-03",
@@ -41,12 +42,19 @@ const WIRED = [
     binding: "ME03_TAPE",
     tapes: ["the-1906-box", "where-the-energy-went"],
   },
-  { lab: "lq-06", module: "lq06/tape.ts", binding: "LQ06_TAPE", tapes: ["the-move"] },
+  {
+    lab: "lq-06",
+    module: "lq06/tape.ts",
+    binding: "LQ06_TAPE",
+    tapes: ["lq-06-the-move-2026-12-09"],
+    archived: ["the-move"],
+  },
   {
     lab: "lq-07",
     module: "lq07/tape.ts",
     binding: "LQ07_TAPE",
-    tapes: ["lq-07-journey-stage-g", "stokes-rule-energy-budget"],
+    tapes: ["lq-07-journey-stage-g-2026-12-09"],
+    archived: ["lq-07-journey-stage-g", "stokes-rule-energy-budget"],
   },
   { lab: "lq-09", module: "lq09/tape.ts", binding: "LQ09_TAPE", tapes: ["ionization-bounds"] },
 ] as const;

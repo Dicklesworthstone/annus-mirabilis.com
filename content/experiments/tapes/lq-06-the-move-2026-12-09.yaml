@@ -1,0 +1,123 @@
+tapeVersion: 2
+tapeId: lq-06-the-move-2026-12-09
+experimentId: lq-06
+mode: lq-06:default
+title: The Move from entropy to an energy quantum
+description: Compare the logarithmic volume coefficients for a gas of independent points and for dilute monochromatic radiation, then identify the energy element suggested by their correspondence.
+isTeachingSequence: true
+modelIdentity:
+  modelId: lq-06-coefficient-match
+  modelVersion: "1"
+  artifactDigest: host:sha256:7b43a8415a228834dfac989757b3c28216f24dcee951fe72a339eb0331fc0a65
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  radiationEnergy: 9.055615e-9
+  frequency: 600000000000000
+  gasParticles: 10
+  volumeRatio: 0.5
+  temperature: 3000
+  selectedSubexpression: none
+  proposedEnergyElement: none
+  forkAChoice: none
+  constantSetId: modern-si-2019
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: set-gas-particles
+    parameterId: gasParticles
+    value: 20
+  - kind: control
+    actionIndex: 2
+    commandClass: presentation-change
+    commandId: match-the-radiation-count
+    parameterId: selectedSubexpression
+    value: N_E_over_R_beta_nu
+  - kind: control
+    actionIndex: 3
+    commandClass: presentation-change
+    commandId: read-the-energy-element
+    parameterId: proposedEnergyElement
+    value: R_beta_nu_over_N
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 1
+    simulatedTime: 0
+    digest: host:fc98838fd1fb99be
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Read the entropy of ten gas particles
+    teachingNote: At half the reference volume, read the entropy change and the coefficient multiplying the logarithm of the volume ratio.
+    expectedDisplayValues:
+      - label: Gas entropy change
+        outputId: gasEntropy
+        value: -9.56992961692908e-23
+        unit: J/K
+        constantSetId: modern-si-2019
+      - label: Gas volume coefficient
+        outputId: gasEntropyVolumeCoefficient
+        value: 1.380649e-22
+        unit: J/K
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 2
+    simulatedTime: 0
+    digest: host:7de022cda8c781ce
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Double the gas count
+    teachingNote: Keep both volumes fixed and increase the gas count from ten to twenty. The coefficient doubles, so the entropy change doubles too.
+    expectedDisplayValues:
+      - label: Gas entropy change
+        outputId: gasEntropy
+        value: -1.913985923385816e-22
+        unit: J/K
+        constantSetId: modern-si-2019
+      - label: Gas volume coefficient
+        outputId: gasEntropyVolumeCoefficient
+        value: 2.761298e-22
+        unit: J/K
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 3
+    simulatedTime: 0
+    digest: host:f506ec4f786e9492
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Find the radiation term that acts like a count
+    teachingNote: Compare the exponents of the same volume ratio. In Einstein’s notation the effective number for dilute radiation is NE/(Rβν).
+    expectedDisplayValues:
+      - label: Effective number of independent elements
+        outputId: effectiveIndependentCount
+        value: 22777742047.700275
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 4
+    simulatedTime: 0
+    digest: host:7cd5533ae36d182a
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Read the energy per element
+    teachingNote: Dividing the radiation energy by its effective count gives Rβν/N, or hν in modern notation. Einstein proposed that sufficiently dilute radiation behaves thermodynamically as if it consisted of independent quanta of this energy.
+    expectedDisplayValues:
+      - label: Energy per element at 600 THz
+        outputId: quantumEnergy
+        value: 3.9756420899999997e-19
+        unit: J
+        constantSetId: modern-si-2019

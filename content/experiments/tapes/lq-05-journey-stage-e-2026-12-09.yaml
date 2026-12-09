@@ -1,0 +1,110 @@
+tapeVersion: 2
+tapeId: lq-05-journey-stage-e-2026-12-09
+experimentId: lq-05
+mode: lq-05:default
+title: Count independent and locked positions
+description: Journey I, stage E. Compare the chance that all points occupy half the volume, then lock their positions together to test where the exponent comes from.
+isTeachingSequence: true
+modelIdentity:
+  modelId: lq05-independent-configurations-v1
+  modelVersion: "1"
+  artifactDigest: host:sha256:488ee461ced3ae11b141817649a171652aeacac473130a37017a32a9d78a06af
+constantSetId: modern-si-2019
+seed: "19050511"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  n: 3
+  f: 0.5
+  view: enumeration
+  locked: "false"
+  seed: "19050511"
+  trials: 10000
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: set-n60
+    parameterId: n
+    value: 60
+  - kind: control
+    actionIndex: 2
+    commandClass: presentation-change
+    commandId: read-log-probability
+    parameterId: view
+    value: logarithmic
+  - kind: control
+    actionIndex: 3
+    commandClass: setup-change
+    commandId: lock-particle-positions
+    parameterId: locked
+    value: "true"
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 1
+    simulatedTime: 1
+    digest: host:cf1f2872f3a9cb5f
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "19050511"
+    streamPositions: []
+    label: Three points in half the volume
+    teachingNote: With three independent points there are eight equally likely assignments to the two halves. Only one puts all three in the chosen half.
+    expectedDisplayValues:
+      - label: Probability all three are inside
+        outputId: configurationProbability
+        value: 0.12500000000000003
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 1
+    simulatedTime: 1
+    digest: host:4d6eae4ff1053ce5
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "19050511"
+    streamPositions: []
+    label: Increase the count to sixty
+    teachingNote: Each independent point contributes another factor of one half. The all-inside event now has probability 2⁻⁶⁰.
+    expectedDisplayValues:
+      - label: Probability all sixty are inside
+        outputId: configurationProbability
+        value: 8.67361737988405e-19
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 1
+    simulatedTime: 1
+    digest: host:a4a7538dfe6ca304
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "19050511"
+    streamPositions: []
+    label: Read the chance on a logarithmic scale
+    teachingNote: The base-ten logarithm stays readable when a sample of ten thousand placements is unlikely to contain even one all-inside event.
+    expectedDisplayValues:
+      - label: Base-ten logarithm of the probability
+        outputId: log10W
+        value: -18.061799739838868
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 1
+    simulatedTime: 1
+    digest: host:2541d86cb3ac9efe
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "19050511"
+    streamPositions: []
+    label: Lock the sixty points together
+    teachingNote: One placement now determines where all sixty points are. The group occupies the chosen half with probability one half.
+    expectedDisplayValues:
+      - label: Probability the locked group is inside
+        outputId: configurationProbability
+        value: 0.5
+        unit: "1"
+        constantSetId: modern-si-2019

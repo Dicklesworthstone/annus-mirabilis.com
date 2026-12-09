@@ -335,6 +335,8 @@ tapeModel:
   modelId: fluorescence-budget-reference
   modelVersion: 1
 teachingTapes:
+  - tapeId: lq-07-journey-stage-g-2026-12-09
+    title: "Balance the fluorescence energy budget"
   - tapeId: stokes-rule-energy-budget
     title: "Stokes's Rule Single-Quantum Energy Budget"
   - tapeId: lq-07-journey-stage-g
