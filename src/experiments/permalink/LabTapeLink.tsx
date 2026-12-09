@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ExperimentView } from "../store/instanceStore.ts";
 import type { CheckpointReadoutOwner } from "./checkpointReadings.ts";
 import {
@@ -11,6 +11,7 @@ import {
   loadDraftTapeFromUrl,
 } from "./draftTape.ts";
 import { ExperimentRecorder } from "./ExperimentRecorder.tsx";
+import { isScientificCheckpoint } from "./recordedExperiments.ts";
 import { ShareControl } from "./ShareControl.tsx";
 import {
   calculateNewRun,
@@ -24,10 +25,11 @@ import {
   settingsFromTape,
   type TapeNewRunRequest,
   type TapeSession,
-  tapeForSettings,
   tapeSessionState,
 } from "./sessionTape.ts";
+import { restoreSynchronousScientificTape } from "./synchronousScientificTape.ts";
 import type { TapePredictionEvent, TapeV2 } from "./types.ts";
+import { useSynchronousTapeCapture } from "./useSynchronousTapeCapture.ts";
 import { useWorkerTapeCapture } from "./useWorkerTapeCapture.ts";
 import { WalkthroughPlayer } from "./WalkthroughPlayer.tsx";
 import {
@@ -129,6 +131,18 @@ export function useLabTapeLink<P extends object>(
   // The latest callback, so a new closure on each render neither re-runs the restore nor goes stale.
   const restoredRef = useRef(onRestored);
   restoredRef.current = onRestored;
+  const publishRestored = useCallback((
+    tape: TapeV2,
+    state: ReturnType<typeof tapeSessionState>,
+    predictions?: readonly TapePredictionEvent[],
+  ) => {
+    const parameters = session.acceptedParameters();
+    setPendingNewRun(null);
+    setNote("");
+    setNotice("");
+    setCheckpointShare({ binding, session, parameters: { ...parameters }, tape, state });
+    restoredRef.current?.(parameters, predictions);
+  }, [binding, session]);
   const restoreFromLocation = enabled && (options.restoreFromLocation ?? true);
   useEffect(() => {
     let pending: AbortController | undefined;
@@ -161,15 +175,7 @@ export function useLabTapeLink<P extends object>(
               );
               return;
             }
-            const parameters = session.acceptedParameters();
-            setCheckpointShare({
-              binding,
-              session,
-              parameters: { ...parameters },
-              tape: restored.tape,
-              state: restored.state,
-            });
-            restoredRef.current?.(parameters, restored.predictions);
+            publishRestored(restored.tape, restored.state, restored.predictions);
           }
         },
       );
@@ -181,7 +187,7 @@ export function useLabTapeLink<P extends object>(
       pending?.abort();
       window.removeEventListener("popstate", restoreLocation);
     };
-  }, [binding, session, restoreFromLocation]);
+  }, [binding, session, restoreFromLocation, publishRestored]);
   const sharedCheckpoint =
     enabled &&
     acceptedParameters &&
@@ -192,10 +198,8 @@ export function useLabTapeLink<P extends object>(
   useEffect(() => {
     if (checkpointShare && !sharedCheckpoint) setCheckpointShare(null);
   }, [checkpointShare, sharedCheckpoint]);
-  const recordingTape = useMemo(
-    () => (enabled && acceptedParameters ? tapeForSettings(binding, acceptedParameters) : null),
-    [binding, acceptedParameters, enabled],
-  );
+  const captured = useSynchronousTapeCapture(binding, session, enabled && !!acceptedParameters);
+  const recordingTape = captured.tape;
   const shareTape = sharedCheckpoint ?? recordingTape;
   const recovery = useMemo<LabTapeLinkState["recovery"]>(
     () =>
@@ -231,18 +235,7 @@ export function useLabTapeLink<P extends object>(
             restore(tape) {
               const restored = restoreTape(binding, session, tape);
               if (restored.kind === "restored") {
-                setPendingNewRun(null);
-                setNote("");
-                setNotice("");
-                const parameters = session.acceptedParameters();
-                setCheckpointShare({
-                  binding,
-                  session,
-                  parameters: { ...parameters },
-                  tape,
-                  state: tapeSessionState(session),
-                });
-                restoredRef.current?.(parameters, restored.predictions);
+                publishRestored(tape, tapeSessionState(session), restored.predictions);
                 return { kind: "restored" };
               }
               return {
@@ -269,13 +262,41 @@ export function useLabTapeLink<P extends object>(
             },
           }
         : undefined,
-    [binding, session, enabled],
+    [binding, session, enabled, publishRestored],
   );
+  const recordingTarget = useMemo<WorkerWalkthroughTarget | undefined>(() => {
+    if (walkthrough?.kind !== "session" || !walkthrough.calculate) return undefined;
+    const calculate = walkthrough.calculate;
+    return {
+      kind: "worker",
+      experimentId: binding.environment.experimentId,
+      supportsSettingsReplay: true,
+      async restore(tape, signal) {
+        if (signal?.aborted) return { kind: "not-restored", notice: "Restore canceled." };
+        if (!isScientificCheckpoint(tape.acceptedCheckpoint)) return walkthrough.restore(tape);
+        const result = await restoreSynchronousScientificTape(binding, session, tape, { signal });
+        if (result.kind === "not-restored") return result;
+        if (result.kind !== "restored" || signal?.aborted ||
+          !sameTapeSessionState(result.state, tapeSessionState(session)))
+          return {
+            kind: "not-restored",
+            notice: "The laboratory changed while the checkpoint was being checked. Your current experiment has been kept.",
+          };
+        publishRestored(tape, result.state, result.predictions);
+        return { kind: "restored" };
+      },
+      async calculate(settings, signal) {
+        return signal?.aborted ? { kind: "not-restored", notice: "Calculation canceled." } : calculate(settings);
+      },
+    };
+  }, [binding, session, walkthrough, publishRestored]);
   return {
     notice,
     shareTape,
     shareTapeIsRecorded: sharedCheckpoint !== null,
     recordingTape,
+    recordingTarget,
+    recordingNotice: captured.notice,
     note,
     recovery,
     walkthrough,

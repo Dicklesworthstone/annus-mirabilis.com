@@ -65,7 +65,7 @@ export function ExperimentRecorder({
     : "Download the recording to keep it after leaving this page.";
   const stop = recording?.stops[index];
   const settingsOnlyWorkerStop =
-    scientific && stop && !isScientificCheckpoint(stop.tape.acceptedCheckpoint);
+    scientific && !target.supportsSettingsReplay && stop && !isScientificCheckpoint(stop.tape.acceptedCheckpoint);
   useEffect(
     () => () => {
       ++importGeneration.current;
@@ -374,7 +374,9 @@ export function ExperimentRecorder({
               : scientific
                 ? settingsOnlyWorkerStop
                   ? "This saved stop contains settings without a scientific checkpoint. Calculate them as a new run with the current model. Its original record stays unchanged."
-                  : "Restore recomputes the saved trial and verifies its scientific checkpoint before replacing the accepted result. You can cancel while it is being checked."
+                  : stop && !isScientificCheckpoint(stop.tape.acceptedCheckpoint)
+                    ? "This earlier stop records its settings. Restore checks those settings with the laboratory."
+                    : "Restore recomputes the saved calculation and verifies its scientific checkpoint before replacing the accepted result. You can cancel while it is being checked."
                 : "Restore verifies the stop through this laboratory before changing its accepted settings. Matching a settings checkpoint is not experimental evidence."}
           </p>
           <div className="recording-actions">

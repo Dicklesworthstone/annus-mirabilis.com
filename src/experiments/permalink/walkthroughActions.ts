@@ -36,6 +36,8 @@ export type WalkthroughAction = Readonly<{
 export type WorkerWalkthroughTarget = Readonly<{
   kind: "worker";
   experimentId: string;
+  /** The owner can also verify the older settings-only checkpoint format. */
+  supportsSettingsReplay?: boolean;
   restore(
     tape: TapeV2,
     signal?: AbortSignal,
