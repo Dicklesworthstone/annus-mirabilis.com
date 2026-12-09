@@ -111,9 +111,11 @@ export default function KitchenGuide() {
           practice data.” No worker starts merely because the page loaded. The radius is
           deliberately not supplied: observe the ambiguity before declaring an independent
           measurement. That ambiguity is what{" "}
-          <a href={tapePath("perrins-count")}>the recorded walkthrough “Perrin’s count”</a> opens
-          on: its first step is the displacements with no radius declared, where a count cannot be
-          pinned down, and its second is the declaration that makes one identifiable.
+          <a href={tapePath("perrins-count-2026-12-09")}>
+            the recorded walkthrough “Perrin’s count”
+          </a>{" "}
+          opens on: its first step is the displacements with no radius declared, where a count
+          cannot be pinned down, and its second is the declaration that makes one identifiable.
         </p>
         <h2>Bring observations without rewriting them</h2>
         <p>

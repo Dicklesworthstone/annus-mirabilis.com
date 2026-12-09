@@ -104,8 +104,8 @@ presets:
     purpose: "Watch the typical distance grow as the square root of the time, and see what the same tracer's apparent speed does when you change how often you look at it."
     lookFor: []
   - instrumentId: bm-07
-    tapeId: perrins-count
-    purpose: "Turn the relation around and read the number of molecules in a gram-molecule off a set of observed displacements, with the interval its estimate carries."
+    tapeId: perrins-count-2026-12-09
+    purpose: "Use the same synthetic displacements twice. Estimate the diffusion coefficient, then supply a particle radius and compare the inferred molecular number with the hidden value."
     lookFor: []
 
 explanationPrompt: "Explain to someone else why the quantity to measure is a spread rather than a speed, how an argument about pressure on a wall and an argument about independent steps arrive at one coefficient, and what the paper asks an experimenter to do that it does not do itself."

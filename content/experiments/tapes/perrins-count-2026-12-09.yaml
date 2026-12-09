@@ -1,0 +1,129 @@
+# Recorded through the production BM07 host on Node 22.13.1 / V8.
+# This is a synthetic recovery exercise about Perrin's inference question, not his data.
+# Both checkpoints bind all 4096 latent substeps and the hidden parameter's actual draw.
+# Host normal arithmetic is checked exactly; another engine may require a new calculation.
+tapeVersion: 2
+tapeId: perrins-count-2026-12-09
+experimentId: bm-07
+mode: "bm-07:default"
+title: "Perrin's count: a synthetic inference exercise"
+description: "See why displacements identify a radius–molecular-number product, and how declaring a radius makes the hidden number identifiable. These observations are synthetic, not a transcription of Perrin's measurements."
+isTeachingSequence: true
+modelIdentity:
+  modelId: inference-bm07-host
+  modelVersion: "1"
+  artifactDigest: "host:sha256:6700bbcc2b8f547bd96b231ab1eba5fa142f0f74183c68b06c15ed588e2a757f"
+constantSetId: scenario-bm07-hidden-number
+seed: "1909"
+streamVersion: 1
+allocationId: bm-07.synthetic-latent.v1
+replayGrid:
+  baseSpacing: 0.25
+  horizon: 1024
+initialConditions:
+  seed: "1909"
+  generatorT: 293.15
+  generatorEta: 0.001
+  generatorRadius: 5.0e-7
+  M: 50
+  d: 2
+  dt: 1
+  T: 293.15
+  eta: 0.001
+  a: 5.0e-7
+  radiusKnown: "false"
+  estimator: independent-increment-known-zero-drift
+  coverage: 0.95
+  intervalKind: conditional
+  temperatureError: 0.005
+  viscosityError: 0.02
+  radiusError: 0.1
+  inputCoverage: 0.99
+  coverageTrials: 0
+  observationSet: synthetic
+  constantSetId: scenario-bm07-hidden-number
+  calibrationScale: 1
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: estimator-change
+    commandId: declare-independent-radius
+    parameterId: radiusKnown
+    value: "true"
+    previousValue: "false"
+checkpoints:
+  # Declaring a radius changes only the estimator: the full path and stream positions stay put.
+  - actionIndex: 0
+    stepIndex: 4096
+    simulatedTime: 1024
+    digest: "host:sha256:a6ddd319ce4f62c542fbff1cc05c8585302fdcca2998e5326034cf97b68e6fe6"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1909"
+    streamPositionRanges:
+      - allocationId: bm-07.generator-parameter.v1
+        streamKernelId: "0x19050007"
+        firstTile: "0"
+        count: 1
+        index: "1"
+      - allocationId: bm-07.synthetic-latent.v1
+        streamKernelId: "0x19050003"
+        firstTile: "0"
+        count: 4096
+        index: "4"
+    label: "Synthetic displacements, radius not yet declared"
+    teachingNote: "Fifty synthetic displacements in two coordinates estimate the diffusion coefficient, but the inversion fixes only the product of radius and molecular number. The molecular number is underdetermined until a radius is supplied. This illustrates the identifiability problem behind Perrin's experiment; these are not Perrin's observations. The gas constant is a chosen instructional input, so recovering the hidden generator number tests the inference method rather than providing independent evidence about molecules."
+    expectedDisplayValues:
+      - label: "Estimated diffusion coefficient"
+        outputId: diffusionCoefficientEstimate
+        value: 3.3053971770408627e-13
+        unit: "m2/s"
+        constantSetId: scenario-bm07-hidden-number
+      - label: "Radius–molecular-number product"
+        outputId: radiusNumberProduct
+        value: 391200811014655300
+        unit: "m/mol"
+        constantSetId: scenario-bm07-hidden-number
+  - actionIndex: 1
+    stepIndex: 4096
+    simulatedTime: 1024
+    digest: "host:sha256:8ac200c2d7ee7c4180bc0fb02ae35c2e915880aa4bc0c6ed0bac6fb02ce69414"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1909"
+    streamPositionRanges:
+      - allocationId: bm-07.generator-parameter.v1
+        streamKernelId: "0x19050007"
+        firstTile: "0"
+        count: 1
+        index: "1"
+      - allocationId: bm-07.synthetic-latent.v1
+        streamKernelId: "0x19050003"
+        firstTile: "0"
+        count: 4096
+        index: "4"
+    label: "Declare the radius; identify the hidden number"
+    teachingNote: "Declare a radius of 0.5 micrometres and the same displacements now give a molecular-number estimate of 7.824 × 10^23 per mole. No new trajectory is drawn: this is an estimator change on the same observations. Reveal the hidden generator number, 7.228 × 10^23 per mole, to check recovery and the statistical interval. In a physical experiment the radius and other inputs would need independent measurement; the chosen constants and synthetic observations here do not supply that evidence."
+    expectedDisplayValues:
+      - label: "Estimated diffusion coefficient"
+        outputId: diffusionCoefficientEstimate
+        value: 3.3053971770408627e-13
+        unit: "m2/s"
+        constantSetId: scenario-bm07-hidden-number
+      - label: "Radius–molecular-number product"
+        outputId: radiusNumberProduct
+        value: 391200811014655300
+        unit: "m/mol"
+        constantSetId: scenario-bm07-hidden-number
+      - label: "Recovered molecular number"
+        outputId: avogadroNumberEstimate
+        value: 7.824016220293107e+23
+        unit: "1/mol"
+        constantSetId: scenario-bm07-hidden-number
+      - label: "Hidden generator molecular number"
+        outputId: generatorMolecularNumber
+        value: 7.227892697865063e+23
+        unit: "1/mol"
+        constantSetId: scenario-bm07-hidden-number

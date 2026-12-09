@@ -518,6 +518,8 @@ tapeModel:
   modelId: inference-bm07-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: perrins-count-2026-12-09
+    title: "Perrin's count: synthetic inference, current recording"
   - tapeId: perrins-count
     title: "Perrin's count"
 presets:

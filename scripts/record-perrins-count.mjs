@@ -71,7 +71,7 @@ function assertScientificState(parameters, checkpoint) {
 export async function recordPerrinsCount(record) {
   assert.equal(process.versions.bun, undefined, "The authored recorder requires Node, not Bun.");
   assert.equal(process.versions.node, "22.13.1", "Use the declared Node 22.13.1 / V8 recorder.");
-  assert.equal(record.tapeId, "perrins-count");
+  assert.match(record.tapeId, /^perrins-count(?:-\d{4}-\d{2}-\d{2})?$/);
   assert.equal(record.experimentId, "bm-07");
   assert.equal(record.mode, "bm-07:default");
   assert.equal(record.initialConditions.observationSet, "synthetic");
@@ -260,7 +260,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const record = validateControlTape(
     parseYaml(
       await readFile(
-        new URL("../content/experiments/tapes/perrins-count.yaml", import.meta.url),
+        new URL("../content/experiments/tapes/perrins-count-2026-12-09.yaml", import.meta.url),
         "utf8",
       ),
     ),
