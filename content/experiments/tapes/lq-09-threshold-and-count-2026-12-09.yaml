@@ -1,0 +1,116 @@
+tapeVersion: 2
+tapeId: lq-09-threshold-and-count-2026-12-09
+experimentId: lq-09
+mode: lq-09:default
+title: "Gas ionization: threshold and count"
+description: Follow the one-quantum ionization model above and below the frequency threshold. Track incident power, absorbed energy and the number of molecules the model can ionize.
+isTeachingSequence: true
+modelIdentity:
+  modelId: lq09-ionization-reference-v1
+  modelVersion: "1"
+  artifactDigest: host:sha256:1ff91bc00deaf82ac1c51cd6c9a1ddbabc6c4379914c7a926bc8c46ebadfdcc1
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  frequency: 2901590000000000
+  ionizationEnergyEv: 10
+  incidentPower: 0.000001
+  absorptionEfficiency: 0.5
+  duration: 1
+  absorptionMode: all-absorbed-ionizes
+  declaredFraction: 1
+  gasName: Air (Lenard 1900 reference)
+  gasCitation: P. Lenard, Ann. d. Phys. 3, p. 298, 1900
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: set-incident-power
+    parameterId: incidentPower
+    value: 0.000002
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: lower-frequency-below-threshold
+    parameterId: frequency
+    value: 2000000000000000
+    previousValue: 2901590000000000
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 1
+    simulatedTime: 0
+    digest: host:ba89cbe57088f29b
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: One microwatt incident for one second
+    teachingNote: Half the incident light is absorbed. Above threshold, this model lets each absorbed quantum ionize one molecule, so the count follows the absorbed energy.
+    expectedDisplayValues:
+      - label: Absorbed energy in one second
+        outputId: absorbedLightEnergy
+        value: 0.0000005
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Model ionization count
+        outputId: ionizationCount
+        value: 260062617330.8689
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: Threshold frequency for 10 eV
+        outputId: thresholdFrequency
+        value: 2417989242084918
+        unit: Hz
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 2
+    simulatedTime: 0
+    digest: host:acf2504436d37937
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Double the incident power
+    teachingNote: The frequency and the absorption fraction stay fixed. Doubling the power doubles the absorbed energy and the model count. Each quantum still carries the same energy.
+    expectedDisplayValues:
+      - label: Absorbed energy in one second
+        outputId: absorbedLightEnergy
+        value: 0.000001
+        unit: J
+        constantSetId: modern-si-2019
+      - label: Model ionization count
+        outputId: ionizationCount
+        value: 520125234661.7378
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 3
+    simulatedTime: 0
+    digest: host:79a84085b6d5cd7c
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Lower the frequency at the same power
+    teachingNote: The absorbed energy per second stays the same, but each quantum now carries less than the 10 eV ionization energy. The laboratory marks the single-quantum ionization count as not applicable.
+    expectedDisplayValues:
+      - label: Energy of one absorbed quantum
+        outputId: quantumEnergyEv
+        value: 8.271335393847718
+        unit: eV
+        constantSetId: modern-si-2019
+      - label: Ionization energy per molecule
+        outputId: ionizationEnergyPerMolecule
+        value: 10
+        unit: eV
+        constantSetId: modern-si-2019
+      - label: Absorbed energy in one second
+        outputId: absorbedLightEnergy
+        value: 0.000001
+        unit: J
+        constantSetId: modern-si-2019

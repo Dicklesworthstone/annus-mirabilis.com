@@ -8,9 +8,9 @@ import { ME03_TAPE } from "./tape.ts";
 
 test("the 1906 box walkthrough keeps the recoil fixed while the inertia assignment changes", () => {
   const tapeId = "me-03-recoiling-box-2026-12-09";
-  const entry = WALKTHROUGH_CATALOGUE.walkthroughs.find(item => item.tapeId === tapeId);
+  const entry = WALKTHROUGH_CATALOGUE.walkthroughs.find((item) => item.tapeId === tapeId);
   assert(entry);
-  expect(entry.checkpoints.map(stop => stop.actionIndex)).toEqual([0, 1, 2]);
+  expect(entry.checkpoints.map((stop) => stop.actionIndex)).toEqual([0, 1, 2]);
   const owner = createMe03Session("recorded-box");
   const played = playWalkthrough(ME03_TAPE, owner, tapeId);
   assert(played.kind === "played");
@@ -24,14 +24,14 @@ test("the 1906 box walkthrough keeps the recoil fixed while the inertia assignme
     const accepted = owner.getSnapshot().accepted;
     assert(accepted?.final);
     for (const reading of stop.expectedDisplayValues ?? []) {
-      const row = accepted.outputs.find(output => output.quantityId === reading.outputId);
+      const row = accepted.outputs.find((output) => output.quantityId === reading.outputId);
       assert(row?.status === "value");
       expect(row.value).toBe(reading.value);
       expect(row.unit).toBe(reading.unit);
       expect(reading.constantSetId).toBe(ME03_TAPE.environment.constantSetId);
     }
-    const shift = accepted.outputs.find(output => output.quantityId === "centerOfMassShift");
-    const recoil = accepted.outputs.find(output => output.quantityId === "boxDisplacement");
+    const shift = accepted.outputs.find((output) => output.quantityId === "centerOfMassShift");
+    const recoil = accepted.outputs.find((output) => output.quantityId === "boxDisplacement");
     assert(shift?.status === "value" && recoil?.status === "value");
     expect(recoil.value).toBe(-1.1126500560536185e-17);
     expect(shift.value).toBe(stop.actionIndex === 1 ? recoil.value : 0);

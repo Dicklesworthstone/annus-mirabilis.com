@@ -27,7 +27,11 @@ const WIRED = [
     module: "me01/tape.ts",
     binding: "ME01_TAPE",
     tapes: ["me-01-opposite-pulses-2026-12-09"],
-    archived: ["the-two-pulses", "me-01-two-pulses-2026-11-13", "me-01-opposite-pulses-2026-11-27"],
+    archived: [
+      "the-two-pulses",
+      "me-01-two-pulses-2026-11-13",
+      "me-01-opposite-pulses-2026-11-27",
+    ],
   },
   {
     lab: "lq-05",
@@ -57,7 +61,13 @@ const WIRED = [
     tapes: ["lq-07-journey-stage-g-2026-12-09"],
     archived: ["lq-07-journey-stage-g", "stokes-rule-energy-budget"],
   },
-  { lab: "lq-09", module: "lq09/tape.ts", binding: "LQ09_TAPE", tapes: ["ionization-bounds"] },
+  {
+    lab: "lq-09",
+    module: "lq09/tape.ts",
+    binding: "LQ09_TAPE",
+    tapes: ["lq-09-threshold-and-count-2026-12-09"],
+    archived: ["ionization-bounds"],
+  },
 ] as const;
 
 /**
@@ -116,7 +126,8 @@ describe("the walkthrough control, laboratory by laboratory", () => {
       const buttons = [
         ...html.matchAll(/<button\b([^>]*data-walkthrough="([^"]*)"[^>]*)>(.*?)<\/button>/gs),
       ];
-      const served = "archived" in entry ? [...entry.tapes, ...entry.archived] : [...entry.tapes];
+      const served = [...entry.tapes, ...entry.archived];
+      expect(buttons[0]?.[2]).toBe(entry.tapes[0]);
       expect(buttons.map((match) => match[2]).sort()).toEqual(served.sort());
       // Enabled, so the root layout's noscript rule hides it when scripts do not run.
       for (const match of buttons) expect(/\bdisabled\b/.test(match[1] ?? "")).toBe(false);

@@ -54,6 +54,11 @@ jobs:
         run: >-
           bun test --isolate --timeout 60000
           src/experiments/permalink/synchronousScientificTape.test.ts
+          src/experiments/permalink/lightQuantaJourneyRecordings.test.ts
+          src/experiments/me01/twoPulsesRecording.test.ts
+          src/experiments/me03/boxRecording.test.ts
+          src/components/lab/walkthroughControl.test.tsx
+          src/app/tapes/replayAvailability.test.tsx
           src/experiments/permalink/LabTapeLink.cancellation.test.tsx
           src/experiments/permalink/LabTapeLink.location.test.tsx
           src/experiments/permalink/LabTapeLink.newRun.test.tsx

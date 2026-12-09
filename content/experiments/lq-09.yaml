@@ -383,5 +383,7 @@ predictMode:
           description: "Ionization rate scales with light intensity squared"
           separatingAssumption: "This assumes an ionization needs several quanta at once, so the count would grow as the square of the power. The paper assumes one quantum per ionization."
 teachingTapes:
+  - tapeId: lq-09-threshold-and-count-2026-12-09
+    title: "Gas ionization: threshold and count"
   - tapeId: ionization-bounds
     title: "Gas Ionization Threshold and Single-Quantum Energy Conservation"
