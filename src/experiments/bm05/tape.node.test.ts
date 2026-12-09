@@ -5,6 +5,7 @@
  * real local worker recordings. This lane proves every authored checkpoint actually reproduces.
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseYaml } from "../../content/provenance/yaml.ts";
@@ -34,12 +35,13 @@ test("all six authored stops reproduce real walk results forward, backward and f
   const record = validateControlTape(
     parseYaml(
       readFileSync(
-        new URL("../../../content/experiments/tapes/coin-to-bell.yaml", import.meta.url),
+        new URL("../../../content/experiments/tapes/bm-05-coin-to-bell-2026-12-09.yaml", import.meta.url),
         "utf8",
       ),
     ),
   );
-  const walkthrough = loadWalkthroughCatalogue().walkthroughs.find(
+  const { walkthroughs } = loadWalkthroughCatalogue();
+  const walkthrough = walkthroughs.find(
     (entry) => entry.tapeId === record.tapeId,
   );
   assert.ok(walkthrough);
@@ -47,6 +49,18 @@ test("all six authored stops reproduce real walk results forward, backward and f
   const lab = bm05Laboratory(fixture);
   try {
     createBm05WalkthroughTarget(lab.binding, lab.session, () => {});
+    const original = readFileSync(
+      new URL("../../../content/experiments/tapes/coin-to-bell.yaml", import.meta.url),
+    );
+    assert.equal(createHash("sha256").update(original).digest("hex"),
+      "833c785390d503fd8060c08eb11ae3b4484da23dd4520e1b609838978c84276f");
+    const archived = walkthroughs.find((entry) => entry.tapeId === "coin-to-bell");
+    const oldStop = archived?.checkpoints.at(-1)?.tape;
+    assert.ok(oldStop);
+    const before = lab.session.getSnapshot().accepted;
+    const old = await restoreWorkerTape(lab.binding, lab.session, oldStop);
+    assert.equal(old.kind, "not-restored");
+    assert.equal(lab.session.getSnapshot().accepted, before);
     assert.equal(lab.channels.length, 0);
     let coinRun: string | undefined;
     let firstCoordinates: Float64Array | undefined;
@@ -80,6 +94,10 @@ test("all six authored stops reproduce real walk results forward, backward and f
       for (const display of record.checkpoints[stop]?.expectedDisplayValues ?? []) {
         assert.ok(display.outputId);
         assert.equal(scalar(lab.session, display.outputId), display.value);
+        const output = accepted.outputs.find((row) => row.quantityId === display.outputId);
+        assert.ok(output?.status === "value");
+        assert.equal(output.unit, display.unit);
+        assert.equal(display.constantSetId, tape.constantSetId);
       }
       if (stop === 0) {
         coinRun = accepted.runId;

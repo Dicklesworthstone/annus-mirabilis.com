@@ -116,9 +116,12 @@ describe("BM-05 manifest (content/experiments/bm-05.yaml)", () => {
     ]);
   });
 
-  test("teachingTapes registers the real coin-to-bell tape (schema-valid, per its own file's caveat)", () => {
+  test("teachingTapes lists the playable walk first and retains the original record", () => {
     const experiment = loadManifest();
-    expect(experiment.teachingTapes).toEqual([{ tapeId: "coin-to-bell", title: "coin to bell" }]);
+    expect(experiment.teachingTapes).toEqual([
+      { tapeId: "bm-05-coin-to-bell-2026-12-09", title: "From coin steps to a bell curve" },
+      { tapeId: "coin-to-bell", title: "coin to bell" },
+    ]);
   });
 
   test("weavePredicates cites the real, tested bm05-s4-second-moment predicate id", () => {

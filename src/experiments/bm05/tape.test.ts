@@ -31,7 +31,7 @@ const fixture = await bm05ReplayFixture();
 const record = validateControlTape(
   parseYaml(
     readFileSync(
-      new URL("../../../content/experiments/tapes/coin-to-bell.yaml", import.meta.url),
+      new URL("../../../content/experiments/tapes/bm-05-coin-to-bell-2026-12-09.yaml", import.meta.url),
       "utf8",
     ),
   ),

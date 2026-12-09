@@ -55,7 +55,7 @@ function changeStops(change: (stop: WalkthroughCheckpoint) => WalkthroughCheckpo
   return {
     ...WALKTHROUGH_CATALOGUE,
     walkthroughs: WALKTHROUGH_CATALOGUE.walkthroughs.map((walkthrough) =>
-      walkthrough.tapeId === "coin-to-bell"
+      walkthrough.tapeId === "bm-05-coin-to-bell-2026-12-09"
         ? { ...walkthrough, checkpoints: walkthrough.checkpoints.map(change) }
         : walkthrough),
   };
@@ -81,7 +81,7 @@ describe("Brownian tour comparisons use scientific owner results", () => {
       for (const choice of step.choices)
         expect(html).toContain('data-candidate-id="' + choice.candidateId + '"');
     }
-    expect(html).toContain('href="/tapes/coin-to-bell/"');
+    expect(html).toContain('href="/tapes/bm-05-coin-to-bell-2026-12-09/"');
     expect(html).toContain('id="tour-finish"');
   }, 120_000);
 
@@ -103,7 +103,7 @@ describe("Brownian tour comparisons use scientific owner results", () => {
     );
     expect(histogramHtml.match(/data-tour-histogram=/g)?.length).toBe(3);
     expect(histogramHtml).toContain("Read the histogram as a table");
-    expect(histogramHtml).toContain('href="/tapes/coin-to-bell/"');
+    expect(histogramHtml).toContain('href="/tapes/bm-05-coin-to-bell-2026-12-09/"');
     expect(visible(histogramHtml)).toContain("fresh calculations");
   });
 

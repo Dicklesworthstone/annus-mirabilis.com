@@ -18,6 +18,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MOVE as BROWNIAN_MOVE } from "../../discovery/brownian/journeyII.ts";
+import { validateControlTape } from "../../experiments/tapes/schema.ts";
 import { intervalProbability } from "../../physics/reference/diffusion.ts";
 import { parseYaml } from "../provenance/yaml.ts";
 import { checkTour, loadTour, mathAndPhrasingHits, readingMinutes, tourIds } from "./tours.ts";
@@ -152,7 +153,7 @@ describe("the Brownian tour resolves", () => {
     const instruments = (tour?.steps ?? []).flatMap((s) => (s.kind === "instrument" ? [s] : []));
     expect(instruments.map((s) => `${s.reveal.kind}:${s.reveal.id}`)).toEqual([
       "preset:bm-01-radius-probe",
-      "tape:coin-to-bell",
+      "tape:bm-05-coin-to-bell-2026-12-09",
       "preset:bm-06-modern-one-second",
     ]);
     for (const step of instruments) {
@@ -170,8 +171,9 @@ describe("the Brownian tour resolves", () => {
           join(ROOT, "content", "experiments", "tapes", `${step.reveal.id}.yaml`),
           "utf8",
         );
-        expect(tape).toContain(`parameterId: ${control}`);
-        expect(tape).toContain(`experimentId: ${step.instrumentId}`);
+        const recording = validateControlTape(parseYaml(tape));
+        expect(recording.experimentId).toBe(step.instrumentId);
+        expect(recording.events.some((event) => event.kind === "control" && event.parameterId === control)).toBe(true);
       }
     }
   });

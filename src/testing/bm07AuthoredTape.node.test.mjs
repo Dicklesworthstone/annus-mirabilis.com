@@ -24,18 +24,11 @@ const sourceDigest = `source:sha256:${hash.digest("hex")}`;
 const record = validateControlTape(
   parseYaml(
     await readFile(
-      new URL("../../content/experiments/tapes/perrins-count.yaml", import.meta.url),
+      new URL("../../content/experiments/tapes/perrins-count-2026-12-09.yaml", import.meta.url),
       "utf8",
     ),
   ),
 );
-
-// A legitimate evaluator edit requires real Node/V8 receipts. Diagnose the stale authored
-// record without replacing it: both strict identity and replay tests below still use that record.
-if (record.modelIdentity.artifactDigest !== sourceDigest.replace(/^source:/, "host:")) {
-  const { recordPerrinsCount } = await import("../../scripts/record-perrins-count.mjs");
-  console.log(JSON.stringify(await recordPerrinsCount(record)));
-}
 
 test("Perrin's count identifies the actual synthetic model and complete current evaluator source", () => {
   assert.equal(record.modelIdentity.artifactDigest, sourceDigest.replace(/^source:/, "host:"));
@@ -59,7 +52,9 @@ test("every authored Perrin checkpoint replays through its bounded link and prod
     stepIndex: evaluated.data.stepIndex,
     simulationTime: evaluated.data.simulationTime,
   };
+  let workersStarted = 0;
   const binding = createBm07TapeBinding(example, () => {
+    workersStarted++;
     let listener = null;
     let onError = null;
     const host = createBm07Host((message) => listener?.(structuredClone(message)), sourceDigest);
@@ -85,11 +80,30 @@ test("every authored Perrin checkpoint replays through its bounded link and prod
   });
   const live = binding.createSession("authored-perrins-count");
   t.after(() => live.disconnect());
-  for (const prefix of checkpointPrefixes(record)) {
+  const original = await readFile(
+    new URL("../../content/experiments/tapes/perrins-count.yaml", import.meta.url),
+  );
+  assert.equal(
+    createHash("sha256").update(original).digest("hex"),
+    "4ef22dbcdd7a660a222825a129b49d157e29352cb709637f6b1280e8c1f0107b",
+  );
+  const archive = validateControlTape(parseYaml(original.toString("utf8")));
+  const old = permalinkTapeFromControlTape(checkpointPrefixes(archive).at(-1).record);
+  assert.equal(old.kind, "converted");
+  const before = live.getSnapshot().accepted;
+  assert.equal((await restoreWorkerTape(binding, live, old.tape)).kind, "not-restored");
+  assert.equal(live.getSnapshot().accepted, before);
+  assert.equal(workersStarted, 0);
+
+  const stops = checkpointPrefixes(record);
+  assert.deepEqual(stops.map((prefix) => prefix.actionIndex), [0, 1]);
+  let recordingDigest;
+  let observationDigest;
+  for (const prefix of [...stops, stops[0]]) {
     const converted = permalinkTapeFromControlTape(prefix.record);
     assert.equal(converted.kind, "converted");
     const encoded = encodeTapePermalink(converted.tape);
-    assert.ok(encoded.length <= 2048);
+    assert.ok(`/lab/bm-07/?tape=${encoded}`.length <= 2048);
     const decoded = decodeTapePermalink(encoded);
     assert.equal(decoded.kind, "success");
     const restored = await restoreWorkerTape(binding, live, decoded.tape);
@@ -99,7 +113,29 @@ test("every authored Perrin checkpoint replays through its bounded link and prod
       `Checkpoint ${prefix.actionIndex}: ${JSON.stringify(restored)}`,
     );
     const snapshot = live.getSnapshot().accepted;
-    assert.equal(snapshot.parameters.radiusKnown, prefix.actionIndex === 1);
+    const radiusKnown = prefix.actionIndex === 1;
+    assert.equal(snapshot.parameters.radiusKnown, radiusKnown);
+    const publication = live.acceptedPublication();
+    const output = (id) => publication.outputs.find((row) => row.quantityId === id);
+    const estimate = output("avogadroNumberEstimate");
+    const interval = output("conditionalInterval");
+    assert.equal(estimate.status, radiusKnown ? "value" : "underdetermined");
+    assert.equal(interval.status, radiusKnown ? "value" : "underdetermined");
+    if (radiusKnown) {
+      const product = output("radiusNumberProduct").value;
+      assert.ok(Math.abs((estimate.value * snapshot.parameters.a) / product - 1) < 2e-15);
+      const [lower, upper] = interval.value;
+      const hidden = output("generatorMolecularNumber").value;
+      assert.ok(lower <= hidden && hidden <= upper);
+    }
+    const currentRecording = publication.recordingCheckpoint.digest;
+    const currentObservation = output("observationDigest").value;
+    if (recordingDigest !== undefined) {
+      assert.equal(currentRecording, recordingDigest);
+      assert.equal(currentObservation, observationDigest);
+    }
+    recordingDigest = currentRecording;
+    observationDigest = currentObservation;
     for (const expected of prefix.record.checkpoints[0].expectedDisplayValues ?? []) {
       const actual = snapshot.outputs.find((output) => output.quantityId === expected.outputId);
       assert.equal(actual.status, "value");
