@@ -23,7 +23,7 @@ import { SR05_TAPE } from "../experiments/sr05/tape.ts";
 import example from "../generated/sr05-example.json";
 import { PinnedEquationDock } from "../reader/layout/PinnedEquationCompanion.tsx";
 import { PinnedEquationProvider } from "../reader/layout/PinnedEquationContext.tsx";
-import { installDom, uninstallDom } from "./reactDom.ts";
+import { installDom, uninstallDom, waitForDom } from "./reactDom.ts";
 
 let container: HTMLElement;
 let root: Root | null = null;
@@ -103,7 +103,16 @@ async function click(label: string) {
     (candidate) => candidate.textContent?.trim() === label,
   );
   if (!button) throw new Error(`Missing button: ${label}.`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await waitForDom(() => !button.disabled, `The clock must enable ${label}.`);
+  }
   await act(async () => button.click());
+  if (/^Restore (previous |next )?saved stop$/.test(label)) {
+    await waitForDom(
+      () => container.querySelector('[data-experiment-recorder] [data-recording-outcome="replayed"]') !== null,
+      "The saved clock result must finish verifying.",
+    );
+  }
 }
 
 function readout(name: string): string {
@@ -288,7 +297,7 @@ describe("typed moving-clock investigation", () => {
       lightClockArm: 2,
       worldlinePreset: "circle",
     });
-    await click("Save current accepted settings");
+    await click("Save current scientific checkpoint");
     const second = session.getSnapshot();
     await edit("speed", "1.2");
     await submit();

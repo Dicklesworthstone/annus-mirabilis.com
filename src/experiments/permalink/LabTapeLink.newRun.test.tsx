@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { installDom, uninstallDom } from "../../testing/reactDom.ts";
+import { installDom, uninstallDom, waitForDom } from "../../testing/reactDom.ts";
 import { createMe03Session } from "../me03/session.ts";
 import { ME03_TAPE } from "../me03/tape.ts";
 import { type LabTapeLinkState, useLabTapeLink } from "./LabTapeLink.tsx";
@@ -133,6 +133,7 @@ for (const supportsNewRun of [true, false]) {
       expect(real.acceptedParameters()).toEqual(parameters);
       expect(restored).toEqual([parameters, parameters]);
       expect(restoredPredictions).toEqual([predictions, undefined]);
+      await waitForDom(() => Boolean(currentLink().recordingTape), "The new run must finish capturing its checkpoint.");
       expect(currentLink().shareTape).not.toBe(tape);
       expect(currentLink().shareTape?.acceptedCheckpoint.acceptedActionIndex).toBe(0);
       expect(currentLink().shareTape?.initialConditions).toEqual(settings);

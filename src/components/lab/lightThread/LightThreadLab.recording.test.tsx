@@ -69,6 +69,9 @@ async function click(label: string) {
     (candidate) => candidate.textContent === label,
   );
   assert.ok(button, `Missing ${label}`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await until(() => !button.disabled);
+  }
   expect(button.disabled).toBe(false);
   await act(async () => button.click());
 }
@@ -110,7 +113,7 @@ test("two saved stops restore accepted constants and synchronize the form withou
 
   // An unaccepted form edit must not enter the recording.
   await change('input[name="frequencyHz"]', "700000000000000");
-  await click("Save current accepted settings");
+  await click("Save current scientific checkpoint");
   expect(element<HTMLSelectElement>("[data-experiment-recorder] select").options.length).toBe(2);
   await click("Restore previous saved stop");
   await until(() => evidence().constantSetId === "modern-si-2019");

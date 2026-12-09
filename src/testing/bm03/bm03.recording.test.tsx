@@ -90,7 +90,13 @@ async function click(label: string, scope = container) {
     (candidate) => candidate.textContent?.trim() === label,
   );
   assert.ok(button, `The laboratory must offer ${label}.`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await until(() => !button.disabled, `The laboratory must enable ${label}.`);
+  }
   await act(async () => button.click());
+  if (/^Restore (previous |next )?saved stop$/.test(label)) {
+    await until(() => scope.querySelector('[data-recording-outcome="replayed"]') !== null, "The saved scientific stop must finish verifying.");
+  }
 }
 
 async function until(check: () => boolean, reason: string) {
@@ -170,7 +176,7 @@ describe("configuration laboratory recording and sharing", () => {
     expect(required('[data-output="factorRatio"]').textContent).toBe("4");
     await submit();
     expect(required('[data-output="factorRatio"]').textContent).toBe("32");
-    await click("Save current accepted settings", recorder);
+    await click("Save current scientific checkpoint", recorder);
     await edit('[name="Np"]', "0");
     await submit();
     expect(required('[data-output="factorRatio"]').textContent).toBe("32");

@@ -50,6 +50,24 @@ jobs:
       - name: Prepare the real equation corpus
         run: bun scripts/prepare-lane.ts
 
+      - name: Verify scientific recordings, notebook recovery and legacy sharing
+        run: >-
+          bun test --isolate --timeout 60000
+          src/experiments/permalink/synchronousScientificTape.test.ts
+          src/experiments/permalink/LabTapeLink.cancellation.test.tsx
+          src/experiments/permalink/LabTapeLink.location.test.tsx
+          src/experiments/permalink/LabTapeLink.newRun.test.tsx
+          src/experiments/permalink/LabTapeLink.recovery.test.tsx
+          src/experiments/permalink/LabTapeLink.sharing.test.tsx
+          src/reader/notebook/synchronousRecordings.react.test.tsx
+          src/testing/bm03/bm03.recording.test.tsx
+          src/testing/lq09Recording.test.tsx
+          src/testing/me01TapeLink.test.tsx
+          src/testing/sr01Recording.test.tsx
+          src/testing/sr05Controls.test.tsx
+          src/components/lab/lightThread/LightThreadLab.recording.test.tsx
+          src/experiments/views/readerRecordingControls.test.tsx
+
       - name: Verify reader navigation, search and held distributions
         run: >-
           bun test --isolate --timeout 60000

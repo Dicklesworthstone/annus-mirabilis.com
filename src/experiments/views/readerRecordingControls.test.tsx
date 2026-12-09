@@ -99,6 +99,7 @@ for (const id of instruments) {
     const decoded = decodeTapePermalink(url);
     assert.equal(decoded.kind, "success");
     expect(decoded.tape.experimentId).toBe(id);
+    expect(decoded.tape.acceptedCheckpoint.digest).toMatch(/^host:sha256:[a-f0-9]{64}$/);
     if (id === "me-03")
       expect(decoded.tape.initialConditions.boundary).toBe(ME03_TAPE.defaults.boundary);
 
@@ -106,11 +107,15 @@ for (const id of instruments) {
       (button) => button.textContent === "Save starting point",
     );
     assert.ok(capture, "The reader must be able to keep the current accepted settings.");
+    await until(() => !capture.disabled, "The completed result must be recordable.");
     expect(capture.disabled).toBe(false);
     await act(async () => capture.click());
     expect(recorder.querySelector('[data-saved-stop="0"]')?.textContent).toContain("Stop 1");
     expect(recorder.querySelector('[data-recording-outcome="loaded"]')?.textContent).toContain(
       "Save the recording in your notebook or download it",
+    );
+    expect(recorder.querySelector('[data-recording-outcome="loaded"]')?.textContent).toContain(
+      "scientific checkpoint",
     );
     expect({ ...laboratory.dataset }).toEqual(identity);
     expect(laboratory.querySelector("[data-tape-notice]")).toBeNull();

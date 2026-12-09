@@ -143,6 +143,7 @@ test("an independent instance can record and replay without consuming the primar
   expect(owners.comparison.getSnapshot()).toBe(comparisonBefore);
   expect(callbacks).toEqual(["primary"]);
 
+  await until(() => Boolean(links.get("comparison")?.recordingTape), "The comparison must finish capturing its own result.");
   const comparison = links.get("comparison");
   assert.ok(comparison?.shareTape && comparison.recordingTape && comparison.walkthrough);
   expect(comparison.shareTape.initialConditions.boundary).toBe(ME03_TAPE.defaults.boundary);
@@ -184,6 +185,7 @@ test("opting into location restoration later restores once without disabling rec
   history.replaceState({}, "", "/lab/me-03/?tape=" + encodeTapePermalink(shared()));
   await mount(<Probe restoreFromLocation={false} />);
   expect(owner.getSnapshot()).toBe(before);
+  await until(() => Boolean(link().recordingTape), "The inline laboratory must finish capturing its result.");
   assert.ok(link().recordingTape);
   expect(restored).toBe(0);
   await act(async () => root?.render(<Probe restoreFromLocation />));

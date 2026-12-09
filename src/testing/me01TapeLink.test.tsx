@@ -152,8 +152,14 @@ async function click(label: string) {
     (candidate) => candidate.textContent?.trim() === label,
   );
   assert.ok(button, `The laboratory must offer "${label}".`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await until(() => !button.disabled);
+  }
   expect(button.disabled).toBe(false);
   await act(async () => button.click());
+  if (/^Restore (previous |next )?saved stop$/.test(label)) {
+    await until(() => container.querySelector('[data-experiment-recorder="me-01"] [data-recording-outcome="replayed"]') !== null);
+  }
 }
 
 /** Browser compression and restoration can finish after React's initial mount. */
@@ -326,7 +332,7 @@ describe("ME-01 verified links and personal recordings", () => {
     const second = snapshot();
     await edit("0.9");
     expect(snapshot()).toBe(second);
-    await click("Save current accepted settings");
+    await click("Save current scientific checkpoint");
     expect(required('[data-experiment-recorder="me-01"]').textContent).toContain(
       "2 of 64 saved stops",
     );

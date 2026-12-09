@@ -109,6 +109,7 @@ async function mountShared(source: "url" | "walkthrough", copySnapshots = false)
   }
   expect(link().notice).toBe("");
   expect(callbacks).toEqual([{ ...ME03_TAPE.defaults, boundary: "radiation" }]);
+  await waitFor(() => Boolean(link().recordingTape));
   return { owner, tape, link, render: () => root?.render(<Probe />) };
 }
 
@@ -158,6 +159,7 @@ for (const source of ["url", "walkthrough"] as const) {
       expect(owner.getSnapshot().accepted?.snapshotVersion).toBeGreaterThan(
         before?.snapshotVersion ?? 0,
       );
+      await waitFor(() => Boolean(link().recordingTape));
       expect(link().shareTape).not.toEqual(tape);
       expect(link().shareTape).toBe(link().recordingTape);
       expect(link().shareTapeIsRecorded).toBe(false);
@@ -211,6 +213,7 @@ test("a newer run between replay and its promise callback keeps its own share st
   try {
     await act(async () => root?.render(<Probe />));
     await waitFor(() => Boolean(link().note));
+    await waitFor(() => Boolean(link().recordingTape));
     expect(scheduled).toBe(true);
     expect(callbacks).toEqual([]);
     expect(link().note).toContain("current experiment has been kept");

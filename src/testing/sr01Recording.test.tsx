@@ -108,7 +108,13 @@ async function click(label: string, scope = container) {
     (candidate) => candidate.textContent?.trim() === label,
   );
   assert.ok(button, `The laboratory must offer ${label}.`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await until(() => !button.disabled, `The laboratory must enable ${label}.`);
+  }
   await act(async () => button.click());
+  if (/^Restore (previous |next )?saved stop$/.test(label)) {
+    await until(() => scope.querySelector('[data-recording-outcome="replayed"]') !== null, "The saved scientific stop must finish verifying.");
+  }
 }
 
 async function until(check: () => boolean, reason: string) {
@@ -200,7 +206,7 @@ describe("clock synchronization recordings", () => {
     expect(readings()[0]).toBe("10 s");
     await submit();
     expect(readings()[0]).toBe("20 s");
-    await click("Save current accepted settings", recorder);
+    await click("Save current scientific checkpoint", recorder);
     await editControl(field("pairBeta"), "1");
     await submit();
     expect(required('form [role="alert"]').getAttribute("data-refusal-code")).toBe(
@@ -243,7 +249,7 @@ describe("clock synchronization recordings", () => {
     expect(ledgerColumn(3)).toEqual(ownReadings);
     expect(ledgerColumn(4)).not.toEqual(originalCoordinates);
     const movingCoordinates = ledgerColumn(4);
-    await click("Save current accepted settings", recorder);
+    await click("Save current scientific checkpoint", recorder);
     await editControl(required<HTMLSelectElement>("[data-experiment-recorder] select"), "0");
     await click("Restore saved stop", recorder);
     expect(field("frameBeta").value).toBe("0");

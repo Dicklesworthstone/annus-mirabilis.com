@@ -98,7 +98,13 @@ async function click(label: string, scope = container) {
     (candidate) => candidate.textContent?.trim() === label,
   );
   assert.ok(button, `The laboratory must offer ${label}.`);
+  if (label === "Save starting point" || label === "Save current scientific checkpoint") {
+    await until(() => !button.disabled, `The laboratory must enable ${label}.`);
+  }
   await act(async () => button.click());
+  if (/^Restore (previous |next )?saved stop$/.test(label)) {
+    await until(() => scope.querySelector('[data-recording-outcome="replayed"]') !== null, "The saved scientific stop must finish verifying.");
+  }
 }
 
 async function until(check: () => boolean, reason: string) {
@@ -188,7 +194,7 @@ describe("ionization recording continuity", () => {
       await click("Save starting point", recorder);
       expect(readout("frequency")).toBe("2901.59 THz");
       await commit("frequency", "3500");
-      await click("Save current accepted settings", recorder);
+      await click("Save current scientific checkpoint", recorder);
       expect(readout("frequency")).toBe("3500.00 THz");
       await commit("frequency", bad);
       expect(field("frequency").value).toBe(bad);

@@ -1,4 +1,5 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { act } from "react";
 
 type TestIntersectionObserver = IntersectionObserver & { readonly targets: Set<Element> };
 let intersectionObservers: Set<TestIntersectionObserver> | null = null;
@@ -151,4 +152,15 @@ export function createContainer(): HTMLElement {
 
 export function removeContainer(container: HTMLElement): void {
   container.remove();
+}
+
+/** Wait for an asynchronous calculation and its React update to reach the mounted controls. */
+export async function waitForDom(check: () => boolean, reason: string): Promise<void> {
+  const deadline = Date.now() + 3000;
+  while (!check()) {
+    if (Date.now() >= deadline) throw new Error(reason);
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 2));
+    });
+  }
 }

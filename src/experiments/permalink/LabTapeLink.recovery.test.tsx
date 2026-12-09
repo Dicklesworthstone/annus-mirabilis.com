@@ -14,6 +14,7 @@ import {
   installDom,
   removeContainer,
   uninstallDom,
+  waitForDom,
 } from "../../testing/reactDom.ts";
 import { BM01_DRAFT_TAPE } from "../bm01/draftTape.ts";
 import { BM02_DRAFT_TAPE } from "../bm02/draftTape.ts";
@@ -155,6 +156,7 @@ describe("an incompatible shared link requires a reader's explicit new calculati
       expect(document.querySelector("[data-tape-loaded]")?.textContent).toContain(
         "recorded result has not been verified",
       );
+      await waitForDom(() => Boolean(current?.recordingTape), "The new calculation must finish capturing its checkpoint.");
       const link = current as LabTapeLinkState | null;
       expect(link?.shareTape?.modelIdentity.artifactDigest).toBe(
         ME03_TAPE.environment.artifactDigest,
