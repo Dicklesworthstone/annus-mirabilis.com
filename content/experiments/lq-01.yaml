@@ -593,6 +593,10 @@ tapeModel:
   modelId: lq-01
   modelVersion: 1
 teachingTapes:
+  - tapeId: lq-01-waves-in-and-out-of-step-2026-12-09
+    title: "From a dark centre to a bright fringe"
+  - tapeId: lq-01-one-source-larger-spheres-2026-12-09
+    title: "One watt through larger spheres"
   - tapeId: waves-in-and-out-of-step
     title: "Waves in and out of step"
   - tapeId: one-source-larger-spheres

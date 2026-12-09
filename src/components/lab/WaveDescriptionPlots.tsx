@@ -36,8 +36,8 @@ export function phaseInDegrees(delta: number): string | null {
 
 const PROBE_LABEL: Readonly<Record<Lq01Parameters["screenPosition"], string>> = {
   center: "centre",
-  "first-min": "first dark fringe",
-  "first-max": "first bright fringe",
+  "first-min": "half a fringe spacing",
+  "first-max": "one fringe spacing",
 };
 
 export type InterferencePlotProps = Readonly<{

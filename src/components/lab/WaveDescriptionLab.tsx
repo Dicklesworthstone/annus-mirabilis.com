@@ -515,8 +515,8 @@ export function WaveDescriptionLab({
                       {(
                         [
                           ["center", "Centre"],
-                          ["first-min", "First dark fringe"],
-                          ["first-max", "First bright fringe"],
+                          ["first-min", "Half a fringe spacing from centre"],
+                          ["first-max", "One fringe spacing from centre"],
                         ] as const
                       ).map(([pos, label]) => (
                         <button

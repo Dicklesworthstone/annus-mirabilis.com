@@ -1,0 +1,157 @@
+tapeVersion: 2
+tapeId: lq-01-waves-in-and-out-of-step-2026-12-09
+experimentId: lq-01
+mode: "lq-01:default"
+title: "From a dark centre to a bright fringe"
+description: "Shift one of two equal waves by half a cycle. Follow the light across the screen, then test how much cancellation survives when the amplitudes differ."
+isTeachingSequence: true
+modelIdentity:
+  modelId: lq-01
+  modelVersion: "1"
+  artifactDigest: "host:sha256:2b4bb394b6cba5cb841b5a81e055a9bea6b03d6016735f0a3c1077684206f299"
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  A1: 1
+  A2: 1
+  delta: 0
+  wavelength: 1
+  separation: 5
+  screenDistance: 125
+  readout: time-average
+  t: 0
+  P: 1
+  r: 1
+  mode: interference
+  screenPosition: center
+events:
+  - kind: prediction
+    actionIndex: 1
+    instrumentId: lq-01
+    promptId: lq-01-predict-phase-shift
+    payload:
+      form: candidate
+      candidateId: drops-to-zero
+  - kind: control
+    actionIndex: 2
+    commandClass: physical-intervention
+    commandId: shift-one-wave-by-half-a-cycle
+    parameterId: delta
+    previousValue: 0
+    value: 3.141592653589793
+    atSimulatedTime: 0
+  - kind: control
+    actionIndex: 3
+    commandClass: measurement-change
+    commandId: move-the-probe-half-a-fringe-spacing
+    parameterId: screenPosition
+    previousValue: "center"
+    value: "first-min"
+  - kind: control
+    actionIndex: 4
+    commandClass: setup-change
+    commandId: halve-the-second-amplitude
+    parameterId: A2
+    previousValue: 1
+    value: 0.5
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:df0b7d7a716109a78ff83aee07c10ffbf9e71f60920ff2d4c1e5e14d83609d72"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Add two equal fields at the centre"
+    teachingNote: "Two unit-amplitude waves arrive in phase. With the sources five wavelengths apart and the screen 125 wavelengths away, the small-angle fringe spacing is 25 wavelengths. Their fields add to two, giving a time-averaged intensity of four in units of one wave alone. Read the centre and predict what a half-cycle delay will do."
+    expectedDisplayValues:
+      - label: "Time-averaged intensity at the centre"
+        outputId: centerIntensity
+        value: 4
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: "Fringe visibility"
+        outputId: fringeVisibility
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:746ee8b68f9894245fb67c5b73c57190553d47bacb531843a7d7a6f0abf00c6a"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Shift one wave by half a cycle"
+    teachingNote: "Equal opposite fields cancel at the centre. The screen still shows bright bands on either side. Fringe visibility stays at one because the darkest points can reach zero."
+    expectedDisplayValues:
+      - label: "Time-averaged intensity at the centre"
+        outputId: centerIntensity
+        value: 0
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: "Fringe visibility"
+        outputId: fringeVisibility
+        value: 1
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:f012902a3934686096e1dbd992fb5eadf72640a2b1c9b93ee787e055ce779cff"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Move the probe from the dark centre to a bright band"
+    teachingNote: "Place the probe half a fringe spacing from the centre. The path difference is about 0.497 wavelength. This nearly cancels the half-cycle phase shift, so the probe receives almost four units while the centre stays dark. The spacing estimate uses small angles."
+    expectedDisplayValues:
+      - label: "Time-averaged intensity at the centre"
+        outputId: centerIntensity
+        value: 0
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: "Path difference at the probe"
+        outputId: pathDifference
+        value: 0.497421080297201
+        unit: "lambda"
+        constantSetId: modern-si-2019
+      - label: "Intensity at the probe"
+        outputId: selectedPositionIntensity
+        value: 3.999737441625796
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 4
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:de0a5cba6027c7ac7faaa4041846cbec42a01baffc319529ae44c1f64b88d09f"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Halve the second wave’s amplitude"
+    teachingNote: "With amplitudes one and one half, opposite fields leave a residual amplitude of one half at the centre. Its squared value is one quarter. The off-centre probe remains bright and the visibility falls to 0.8."
+    expectedDisplayValues:
+      - label: "Time-averaged intensity at the centre"
+        outputId: centerIntensity
+        value: 0.25
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: "Intensity at the probe"
+        outputId: selectedPositionIntensity
+        value: 2.249868720812898
+        unit: "1"
+        constantSetId: modern-si-2019
+      - label: "Fringe visibility"
+        outputId: fringeVisibility
+        value: 0.8
+        unit: "1"
+        constantSetId: modern-si-2019

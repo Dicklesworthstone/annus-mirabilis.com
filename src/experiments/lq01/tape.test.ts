@@ -216,6 +216,41 @@ for (const [sequence, { walkthrough, record }] of authored.entries()) {
   });
 }
 
+
+for (const [tapeId, actionIndices] of [
+  ["lq-01-waves-in-and-out-of-step-2026-12-09", [0, 2, 3, 4]],
+  ["lq-01-one-source-larger-spheres-2026-12-09", [0, 2, 3]],
+] as const) {
+  test(`${tapeId} verifies each scientific stop and its displayed measurements in reverse`, async () => {
+    const walkthrough = catalogue.walkthroughs.find((entry) => entry.tapeId === tapeId);
+    assert(walkthrough);
+    expect(walkthrough.checkpoints.map((stop) => stop.actionIndex)).toEqual([...actionIndices]);
+    const lab = laboratory();
+    for (const stop of [...walkthrough.checkpoints].reverse()) {
+      assert(stop.tape && stop.expectedDisplayValues);
+      expect(stop.tape.acceptedCheckpoint.digest).toMatch(/^host:sha256:[a-f0-9]{64}$/);
+      expect(await restoreWorkerTape(lab.binding, lab.session, stop.tape)).toEqual({ kind: "restored" });
+      for (const reading of stop.expectedDisplayValues) {
+        assert(reading.outputId);
+        expect(output(lab.session, reading.outputId)).toBe(reading.value);
+        expect(lab.session.getSnapshot().accepted?.outputs.find((r) => r.quantityId === reading.outputId)?.unit).toBe(reading.unit);
+      }
+      const settings = lab.session.acceptedParameters() as Lq01Parameters;
+      if (settings.mode === "interference") {
+        expect(output(lab.session, "centerIntensity")).toBeCloseTo(
+          settings.A1 ** 2 + settings.A2 ** 2 + 2 * settings.A1 * settings.A2 * Math.cos(settings.delta), 12,
+        );
+        if (settings.screenPosition === "first-min")
+          expect(output(lab.session, "selectedPositionIntensity")).toBeGreaterThan(output(lab.session, "centerIntensity"));
+      } else {
+        expect(output(lab.session, "pointSourceIntensity")).toBeCloseTo(settings.P / (4 * Math.PI * settings.r ** 2), 14);
+        expect(output(lab.session, "shellPower")).toBeCloseTo(settings.P, 14);
+        expect(output(lab.session, "exactDiskPower")).toBeLessThan(output(lab.session, "smallAperturePower"));
+      }
+    }
+  });
+}
+
 test("source-pinned shared settings stay draft-only and walkthrough URLs are not legacy errors", async () => {
   const lab = laboratory();
   const before = lab.session.getSnapshot();

@@ -1,0 +1,139 @@
+tapeVersion: 2
+tapeId: lq-01-one-source-larger-spheres-2026-12-09
+experimentId: lq-01
+mode: "lq-01:default"
+title: "One watt through larger spheres"
+description: "Measure the power reaching a fixed one-square-centimetre window and the total crossing a sphere as the distance from a one-watt light source doubles twice."
+isTeachingSequence: true
+modelIdentity:
+  modelId: lq-01
+  modelVersion: "1"
+  artifactDigest: "host:sha256:2b4bb394b6cba5cb841b5a81e055a9bea6b03d6016735f0a3c1077684206f299"
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  A1: 1
+  A2: 0
+  delta: 0
+  wavelength: 1
+  separation: 3
+  screenDistance: 100
+  readout: time-average
+  t: 0
+  P: 1
+  r: 1
+  mode: spreading
+  screenPosition: center
+events:
+  - kind: prediction
+    actionIndex: 1
+    instrumentId: lq-01
+    promptId: lq-01-predict-inverse-square
+    payload:
+      form: candidate
+      candidateId: quarters
+  - kind: control
+    actionIndex: 2
+    commandClass: physical-intervention
+    commandId: double-the-observation-radius
+    parameterId: r
+    previousValue: 1
+    value: 2
+    atSimulatedTime: 0
+  - kind: control
+    actionIndex: 3
+    commandClass: physical-intervention
+    commandId: double-the-observation-radius-again
+    parameterId: r
+    previousValue: 2
+    value: 4
+    atSimulatedTime: 0
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:4d0f01523b0760be3ccdad4cb4873fb411e41d67323105673f3b7b11180fe355"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Measure the light one metre from the source"
+    teachingNote: "A one-watt source radiates equally in all directions. At one metre, one square metre receives about 0.07958 watt. The entire sphere receives one watt, while a small flat disc of area one square centimetre catches about 7.958 microwatts."
+    expectedDisplayValues:
+      - label: "Intensity at this radius"
+        outputId: pointSourceIntensity
+        value: 0.07957747154594767
+        unit: "W/m2"
+        constantSetId: modern-si-2019
+      - label: "Power through the complete sphere"
+        outputId: shellPower
+        value: 0.9999999999999997
+        unit: "W"
+        constantSetId: modern-si-2019
+      - label: "Power through a flat 1 cm² disc"
+        outputId: exactDiskPower
+        value: 0.000007957557182414199
+        unit: "W"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:4544bb55351be19a852cc0ba37580a5ce12a75b6d38cc8d437372c32645af43d"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Double the distance to two metres"
+    teachingNote: "The sphere now has four times the area. Each square metre receives a quarter of the intensity. The disc catches about 1.989 microwatts while the full sphere still receives one watt."
+    expectedDisplayValues:
+      - label: "Intensity at this radius"
+        outputId: pointSourceIntensity
+        value: 0.019894367886486918
+        unit: "W/m2"
+        constantSetId: modern-si-2019
+      - label: "Power through the complete sphere"
+        outputId: shellPower
+        value: 0.9999999999999997
+        unit: "W"
+        constantSetId: modern-si-2019
+      - label: "Power through a flat 1 cm² disc"
+        outputId: exactDiskPower
+        value: 0.000001989424915138649
+        unit: "W"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 0
+    simulatedTime: 0
+    digest: "host:sha256:99bd6cc0e0d00ff78404df0ab2cc958a4d0f31af2dee9a8bc69ce8f761640e0e"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Double the distance again to four metres"
+    teachingNote: "The sphere has sixteen times its original area. The intensity has fallen by the same factor. Multiplying that intensity by the window area gives about 0.4974 microwatt, close to the exact disc calculation. The total power crossing the sphere stays at one watt."
+    expectedDisplayValues:
+      - label: "Intensity at this radius"
+        outputId: pointSourceIntensity
+        value: 0.0049735919716217296
+        unit: "W/m2"
+        constantSetId: modern-si-2019
+      - label: "Power through the complete sphere"
+        outputId: shellPower
+        value: 0.9999999999999997
+        unit: "W"
+        constantSetId: modern-si-2019
+      - label: "Power through a 1 cm² window, intensity times area"
+        outputId: smallAperturePower
+        value: 4.973591971621729e-7
+        unit: "W"
+        constantSetId: modern-si-2019
+      - label: "Power through a flat 1 cm² disc"
+        outputId: exactDiskPower
+        value: 4.973584550871379e-7
+        unit: "W"
+        constantSetId: modern-si-2019
