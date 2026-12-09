@@ -10,6 +10,7 @@ import type { U64String } from "../identity/u64.ts";
 import { ExperimentRuntimeError } from "../refusal.ts";
 import { computeTapeDigest, quantizeFloat } from "../tape/controlTape.ts";
 import { prepareTapeReplay } from "./prepareReplay.ts";
+import { isScientificCheckpoint } from "./recordedExperiments.ts";
 import { type ReplayOptions, type ReplayRunner, replayTape } from "./replay.ts";
 import type {
   ExperimentEnvironment,
@@ -528,6 +529,32 @@ export function tapeSessionState(session: TapeSession) {
   };
 }
 
+export function sameTapeSessionState(
+  left: ReturnType<typeof tapeSessionState>,
+  right: ReturnType<typeof tapeSessionState>,
+): boolean {
+  return (
+    sameWalkthroughSettings(left.identity, right.identity) &&
+    sameWalkthroughSettings(left.revisions, right.revisions) &&
+    sameWalkthroughSettings(left.parameters, right.parameters)
+  );
+}
+
+/** A refused draft can change execution status while the verified accepted state remains. */
+export function sameAcceptedTapeState(
+  left: ReturnType<typeof tapeSessionState>,
+  right: ReturnType<typeof tapeSessionState>,
+): boolean {
+  return (
+    left.identity.hasAccepted === right.identity.hasAccepted &&
+    left.identity.runId === right.identity.runId &&
+    left.identity.snapshotVersion === right.identity.snapshotVersion &&
+    left.identity.actionIndex === right.identity.actionIndex &&
+    sameWalkthroughSettings(left.revisions, right.revisions) &&
+    sameWalkthroughSettings(left.parameters, right.parameters)
+  );
+}
+
 export type LabTapeUrlRestore =
   | Exclude<LabTapeRestore, { kind: "restored" }>
   | (Extract<LabTapeRestore, { kind: "restored" }> &
@@ -564,10 +591,7 @@ export async function restoreTapeFromUrl(
     if (signal?.aborted) return canceled;
     const current = tapeSessionState(session);
     if (
-      current.identity.pending ||
-      !sameWalkthroughSettings(initial.identity, current.identity) ||
-      !sameWalkthroughSettings(initial.revisions, current.revisions) ||
-      !sameWalkthroughSettings(initial.parameters, current.parameters)
+      current.identity.pending || !sameTapeSessionState(initial, current)
     )
       return {
         kind: "not-restored",
@@ -596,7 +620,15 @@ export async function restoreTapeFromUrl(
       if (stopped) return stopped;
       resolve = catalogue.resolveTeachingTape;
     }
-    // Publications made by this synchronous replay are its own, not a superseding reader action.
+    if (isScientificCheckpoint(decoded.tape.acceptedCheckpoint)) {
+      const { restoreSynchronousScientificTape } = await import("./synchronousScientificTape.ts");
+      stopped = interrupted();
+      if (stopped) return stopped;
+      restoring = true;
+      const result = await restoreSynchronousScientificTape(binding, session, decoded.tape, { signal });
+      return result.kind === "restored" ? { ...result, tape: decoded.tape } : result;
+    }
+    // Preserve the state reached here before a newer action can supersede this replay.
     restoring = true;
     const restored = restoreTape(binding, session, decoded.tape, resolve);
     return restored.kind === "restored"

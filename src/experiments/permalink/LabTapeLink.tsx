@@ -19,6 +19,8 @@ import {
   requirementsOf,
   restoreTape,
   restoreTapeFromUrl,
+  sameAcceptedTapeState,
+  sameTapeSessionState,
   settingsFromTape,
   type TapeNewRunRequest,
   type TapeSession,
@@ -93,32 +95,6 @@ export type LabTapeLinkState = Readonly<{
 
 type RetainedLabTape = RetainedWalkthroughTape &
   Readonly<{ state: ReturnType<typeof tapeSessionState> }>;
-
-function sameTapeSessionState(
-  left: ReturnType<typeof tapeSessionState>,
-  right: ReturnType<typeof tapeSessionState>,
-): boolean {
-  return (
-    sameWalkthroughSettings(left.identity, right.identity) &&
-    sameWalkthroughSettings(left.revisions, right.revisions) &&
-    sameWalkthroughSettings(left.parameters, right.parameters)
-  );
-}
-
-/** A refused draft can change execution status while the verified accepted state remains. */
-function sameAcceptedTapeState(
-  left: ReturnType<typeof tapeSessionState>,
-  right: ReturnType<typeof tapeSessionState>,
-): boolean {
-  return (
-    left.identity.hasAccepted === right.identity.hasAccepted &&
-    left.identity.runId === right.identity.runId &&
-    left.identity.snapshotVersion === right.identity.snapshotVersion &&
-    left.identity.actionIndex === right.identity.actionIndex &&
-    sameWalkthroughSettings(left.revisions, right.revisions) &&
-    sameWalkthroughSettings(left.parameters, right.parameters)
-  );
-}
 
 /**
  * A laboratory's ?tape= link (am-inst-permalink-tape-s677): restores a shared link into the
