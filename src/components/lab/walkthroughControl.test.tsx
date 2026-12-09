@@ -40,7 +40,8 @@ const WIRED = [
     lab: "me-03",
     module: "me03/tape.ts",
     binding: "ME03_TAPE",
-    tapes: ["the-1906-box", "where-the-energy-went"],
+    tapes: ["me-03-recoiling-box-2026-12-09"],
+    archived: ["the-1906-box", "where-the-energy-went"],
   },
   {
     lab: "lq-06",

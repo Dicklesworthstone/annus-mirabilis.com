@@ -1,0 +1,105 @@
+tapeVersion: 2
+tapeId: me-03-recoiling-box-2026-12-09
+experimentId: me-03
+mode: me-03:default
+title: Einstein’s recoiling box (1906)
+description: Track a one-joule pulse through a one-metre box. Compare its recoil and its center-of-mass shift when the accounting omits and then includes the inertia of the transported energy.
+isTeachingSequence: true
+modelIdentity:
+  modelId: me-03-box-1906-v1
+  modelVersion: "1"
+  artifactDigest: host:sha256:b683a63b5b7b1e90ccef815ad939f14506890d390b63656f9003e1db0f7c253f
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  boundary: body-alone
+  disposition: escapes
+  emittedEnergy: 1
+  initialEmitterMass: 1
+  inputEnergy: 0
+  cardId: me-03-card-radium
+  mode: box-1906
+  pulseSystem: two-opposite
+  notation: printed
+  boxMass: 1
+  boxLength: 1
+  pulseEnergy: 1
+  assignLightMass: "true"
+  magnification: 100000000000000000
+events:
+  - kind: control
+    actionIndex: 1
+    commandClass: setup-change
+    commandId: withhold-light-inertia
+    parameterId: assignLightMass
+    value: "false"
+  - kind: control
+    actionIndex: 2
+    commandClass: setup-change
+    commandId: include-light-inertia
+    parameterId: assignLightMass
+    value: "true"
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:ec8a24b9408e2c3d
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Follow the pulse across the box
+    teachingNote: In Einstein’s 1906 thought experiment the pulse crosses the isolated box while the box recoils. Read the flight time for a one-joule pulse crossing one metre.
+    expectedDisplayValues:
+      - label: Light travel time across the box
+        outputId: pulseFlightTime
+        value: 3.3356409519815204e-9
+        unit: s
+        constantSetId: modern-si-2019
+  - actionIndex: 1
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:3fd7d8f2e053145b
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Count only the recoiling box
+    teachingNote: The pulse travels to the right and the box recoils to the left. If the transported energy carries no inertia, the model leaves the center of mass displaced even though no external force acted.
+    expectedDisplayValues:
+      - label: box displacement
+        value: -1.1126500560536185e-17
+        unit: m
+        constantSetId: modern-si-2019
+        outputId: boxDisplacement
+      - label: center of mass shift
+        value: -1.1126500560536185e-17
+        unit: m
+        constantSetId: modern-si-2019
+        outputId: centerOfMassShift
+  - actionIndex: 2
+    stepIndex: 0
+    simulatedTime: 0
+    digest: host:ec8a22b9408e28d7
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: Include the pulse's inertia
+    teachingNote: The box recoils by the same distance. Assigning inertia E/c² to the energy transferred across the box balances that displacement exactly in the small-recoil model.
+    expectedDisplayValues:
+      - label: box displacement
+        value: -1.1126500560536185e-17
+        unit: m
+        constantSetId: modern-si-2019
+        outputId: boxDisplacement
+      - label: center of mass shift
+        value: 0
+        unit: m
+        constantSetId: modern-si-2019
+        outputId: centerOfMassShift

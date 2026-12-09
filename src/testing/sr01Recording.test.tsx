@@ -113,7 +113,10 @@ async function click(label: string, scope = container) {
   }
   await act(async () => button.click());
   if (/^Restore (previous |next )?saved stop$/.test(label)) {
-    await until(() => scope.querySelector('[data-recording-outcome="replayed"]') !== null, "The saved scientific stop must finish verifying.");
+    await until(
+      () => scope.querySelector('[data-recording-outcome="replayed"]') !== null,
+      "The saved scientific stop must finish verifying.",
+    );
   }
 }
 

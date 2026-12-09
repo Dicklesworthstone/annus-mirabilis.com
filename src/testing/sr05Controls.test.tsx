@@ -109,7 +109,10 @@ async function click(label: string) {
   await act(async () => button.click());
   if (/^Restore (previous |next )?saved stop$/.test(label)) {
     await waitForDom(
-      () => container.querySelector('[data-experiment-recorder] [data-recording-outcome="replayed"]') !== null,
+      () =>
+        container.querySelector(
+          '[data-experiment-recorder] [data-recording-outcome="replayed"]',
+        ) !== null,
       "The saved clock result must finish verifying.",
     );
   }

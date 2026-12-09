@@ -279,7 +279,10 @@ describe("URL restoration cancellation preserves the accepted owner", () => {
       expect(calls).toEqual([]);
       expect(link().notice).toContain("laboratory has changed");
       expect(link().recovery).toBeUndefined();
-      await waitForDom(() => Boolean(link().recordingTape), "The newer accepted result must finish capturing.");
+      await waitForDom(
+        () => Boolean(link().recordingTape),
+        "The newer accepted result must finish capturing.",
+      );
       expect(link().shareTape?.initialConditions.frameSpeed).toBe(0.75);
     } finally {
       held.restore();
@@ -346,7 +349,10 @@ describe("URL restoration cancellation preserves the accepted owner", () => {
         expect(calls).toEqual([]);
         expect(link().notice).toBe("");
         if (departure === "URL opt-out") {
-          await waitForDom(() => Boolean(link().recordingTape), "The inline laboratory must finish capturing its result.");
+          await waitForDom(
+            () => Boolean(link().recordingTape),
+            "The inline laboratory must finish capturing its result.",
+          );
           expect(link().shareTape).not.toBeNull();
         }
         if (departure === "disabled") expect(link().shareTape).toBeNull();

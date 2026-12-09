@@ -130,7 +130,9 @@ for (const source of ["url", "walkthrough"] as const) {
     expect(link().recordingTape?.events).toEqual([]);
     expect(link().recordingTape?.predictions).toBeUndefined();
     expect(link().recordingTape?.acceptedCheckpoint.acceptedActionIndex).toBe(0);
-    expect(link().recordingTape?.initialConditions).toEqual(tapeStateOf(owner.acceptedParameters()));
+    expect(link().recordingTape?.initialConditions).toEqual(
+      tapeStateOf(owner.acceptedParameters()),
+    );
 
     const accepted = owner.getSnapshot().accepted;
     await act(async () => {
@@ -234,15 +236,15 @@ test("a pending worker capture and legacy state shares still offer current predi
     recordingTape: null,
     shareTapeIsRecorded: false,
   };
-  expect(withPredictions(current, { predictions: privatePredictions }).shareTape?.predictions).toEqual(
-    privatePredictions,
-  );
+  expect(
+    withPredictions(current, { predictions: privatePredictions }).shareTape?.predictions,
+  ).toEqual(privatePredictions);
   const retained = { ...current, shareTapeIsRecorded: true };
   expect(withPredictions(retained, { predictions: privatePredictions })).toBe(retained);
   const legacy: LabTapeLinkState = { notice: "", shareTape: tape };
-  expect(withPredictions(legacy, { predictions: privatePredictions }).shareTape?.predictions).toEqual(
-    privatePredictions,
-  );
+  expect(
+    withPredictions(legacy, { predictions: privatePredictions }).shareTape?.predictions,
+  ).toEqual(privatePredictions);
 });
 
 test("a spectrum input refusal keeps the verified accepted record available to share", async () => {

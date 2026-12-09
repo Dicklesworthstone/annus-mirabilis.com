@@ -5,7 +5,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { PhotoelectricLab } from "../../components/lab/lq08/PhotoelectricLab.tsx";
 import { createLq08Session } from "../../experiments/lq08/session.ts";
 import { decodeTapePermalink } from "../../experiments/permalink/codec.ts";
-import { createContainer, installDom, removeContainer, uninstallDom, waitForDom } from "../../testing/reactDom.ts";
+import {
+  createContainer,
+  installDom,
+  removeContainer,
+  uninstallDom,
+  waitForDom,
+} from "../../testing/reactDom.ts";
 import { getNotebookStore } from "./browserStore.ts";
 import { exportNotebookJson } from "./export.ts";
 import { openNotebookRecording } from "./recordingEntry.ts";
@@ -23,8 +29,9 @@ beforeEach(async () => {
   await installDom();
   history.replaceState({}, "", "/lab/lq-08/");
   container = createContainer();
-  getNotebookStore().open();
-  assert.ok(getNotebookStore().clearConfirmed().ok);
+  const notebook = getNotebookStore();
+  assert.ok(notebook.reloadConfirmed().ok);
+  expect(notebook.getSnapshot().document.entries).toHaveLength(0);
 });
 
 async function unmount() {
@@ -58,11 +65,16 @@ async function mount(instance: string, restoreFromLocation = false) {
 }
 
 function button(label: string) {
-  return Array.from(container.querySelectorAll("button")).find((item) => item.textContent?.trim() === label);
+  return Array.from(container.querySelectorAll("button")).find(
+    (item) => item.textContent?.trim() === label,
+  );
 }
 
 async function click(label: string) {
-  await waitForDom(() => button(label)?.disabled === false, `Expected an enabled "${label}" button.`);
+  await waitForDom(
+    () => button(label)?.disabled === false,
+    `Expected an enabled "${label}" button.`,
+  );
   await act(async () => button(label)?.click());
 }
 
@@ -107,7 +119,10 @@ function notebookExport() {
 
 async function save() {
   await click("Save recording in notebook");
-  await waitForDom(() => getNotebookStore().getSnapshot().document.entries.length === 1, "The recorder must persist the notebook copy.");
+  await waitForDom(
+    () => getNotebookStore().getSnapshot().document.entries.length === 1,
+    "The recorder must persist the notebook copy.",
+  );
   return savedEntry();
 }
 
@@ -121,7 +136,10 @@ async function openSaved(session: Session) {
 
 async function outcome(kind: "replayed" | "refused" | "new-run") {
   const selector = `[data-experiment-recorder="lq-08"] [data-recording-outcome="${kind}"]`;
-  await waitForDom(() => container.querySelector(selector) !== null, `The recorder must report ${kind}: ${container.querySelector("[data-recording-outcome]")?.textContent ?? ""}`);
+  await waitForDom(
+    () => container.querySelector(selector) !== null,
+    `The recorder must report ${kind}: ${container.querySelector("[data-recording-outcome]")?.textContent ?? ""}`,
+  );
   return container.querySelector(selector)?.textContent;
 }
 
@@ -130,14 +148,18 @@ test("photoelectric notebook stops reproduce the original nonnumeric results on 
   const note = "<script>My red-light prediction</script>";
   await click(redLight);
   const belowThreshold = accepted(source);
-  expect(belowThreshold.outputs.find((result) => result.quantityId === "maxKineticEnergy")?.status).toBe("not-applicable");
+  expect(
+    belowThreshold.outputs.find((result) => result.quantityId === "maxKineticEnergy")?.status,
+  ).toBe("not-applicable");
   await type('textarea[id$="-note"]', note);
   await click("Save starting point");
 
   await click(greenLight);
   await select("transferModel", "partial");
   const incompleteTransfer = accepted(source);
-  expect(incompleteTransfer.outputs.find((result) => result.quantityId === "maxKineticEnergy")?.status).toBe("underdetermined");
+  expect(
+    incompleteTransfer.outputs.find((result) => result.quantityId === "maxKineticEnergy")?.status,
+  ).toBe("underdetermined");
   await type('input[type="text"][id$="-frequency"]', "unfinished");
   expect(accepted(source)).toBe(incompleteTransfer);
   await click("Save current scientific checkpoint");
@@ -158,7 +180,9 @@ test("photoelectric notebook stops reproduce the original nonnumeric results on 
 
   await unmount();
   expect(getNotebookStore().reloadConfirmed().ok).toBe(true);
-  expect(parseNotebookDocument(JSON.parse(original))).toEqual(getNotebookStore().getSnapshot().document);
+  expect(parseNotebookDocument(JSON.parse(original))).toEqual(
+    getNotebookStore().getSnapshot().document,
+  );
   const preview = document.createElement("div");
   appendRecordingView(preview, savedEntry(), () => {});
   expect(preview.textContent).toContain("Saved scientific checkpoint");
@@ -173,7 +197,9 @@ test("photoelectric notebook stops reproduce the original nonnumeric results on 
     await select("stop", String(index));
     expect(accepted(fresh)).toBe(previous);
     await click("Restore saved stop");
-    expect(await outcome("replayed")).toContain("reproduced and verified the recorded scientific checkpoint");
+    expect(await outcome("replayed")).toContain(
+      "reproduced and verified the recorded scientific checkpoint",
+    );
     expect(accepted(fresh).outputs).toEqual(snapshot.outputs);
     expect(accepted(fresh).parameters).toEqual(snapshot.parameters);
   }
@@ -189,7 +215,10 @@ test("a scientific share link restores the same photoelectric outputs in a new l
   await waitForDom(() => {
     if (!share()) return false;
     const decoded = decodeTapePermalink(new URL(share()));
-    return decoded.kind === "success" && decoded.tape.initialConditions.frequency === expected.parameters.frequency;
+    return (
+      decoded.kind === "success" &&
+      decoded.tape.initialConditions.frequency === expected.parameters.frequency
+    );
   }, "The share link must describe the newly accepted experiment.");
   const url = new URL(share());
   const decoded = decodeTapePermalink(url);
@@ -219,10 +248,15 @@ test("a mismatched saved digest preserves the live photoelectric result until th
   await unmount();
   const altered = makeRecordingEntry({
     ...recorded,
-    stops: [{
-      ...stop,
-      tape: { ...stop.tape, initialConditions: { ...stop.tape.initialConditions, frequency: 8e14 } },
-    }],
+    stops: [
+      {
+        ...stop,
+        tape: {
+          ...stop.tape,
+          initialConditions: { ...stop.tape.initialConditions, frequency: 8e14 },
+        },
+      },
+    ],
   });
   const store = getNotebookStore();
   assert.ok(store.clearConfirmed().ok);

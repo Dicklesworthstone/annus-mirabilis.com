@@ -133,7 +133,10 @@ for (const supportsNewRun of [true, false]) {
       expect(real.acceptedParameters()).toEqual(parameters);
       expect(restored).toEqual([parameters, parameters]);
       expect(restoredPredictions).toEqual([predictions, undefined]);
-      await waitForDom(() => Boolean(currentLink().recordingTape), "The new run must finish capturing its checkpoint.");
+      await waitForDom(
+        () => Boolean(currentLink().recordingTape),
+        "The new run must finish capturing its checkpoint.",
+      );
       expect(currentLink().shareTape).not.toBe(tape);
       expect(currentLink().shareTape?.acceptedCheckpoint.acceptedActionIndex).toBe(0);
       expect(currentLink().shareTape?.initialConditions).toEqual(settings);
