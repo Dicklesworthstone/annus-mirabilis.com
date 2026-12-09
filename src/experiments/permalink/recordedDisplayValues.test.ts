@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SESSION_BINDINGS } from "../../../scripts/generate-tape-links.ts";
 import { strictParse } from "../../content/schemas/strictParse.ts";
+import workerReplay from "../../generated/worker-replay.json";
 import { compareBitwise, withinTolerance } from "../../units/tolerance.ts";
 import { type ControlTapeV2, validateControlTape } from "../tapes/schema.ts";
 import { createSessionReplayRunner, type LabTapeBinding } from "./sessionTape.ts";
@@ -45,7 +47,6 @@ const TAPES = join(ROOT, "content/experiments/tapes");
  * evaluator whose numbers the laboratory shows a reader. A form-only laboratory cannot be replayed
  * into at all, so its records are named as out of reach rather than skipped silently.
  */
-const LIVE = ["lq-05", "lq-06", "lq-07", "lq-09", "me-01", "me-02"] as const;
 
 type Produced = Readonly<{
   unit: string;
@@ -61,21 +62,20 @@ async function instrumentOf(lab: string): Promise<
   }>
 > {
   const dir = lab.replace("-", "");
-  const tape = (await import(`../${dir}/tape.ts`)) as Record<string, unknown>;
-  const binding = Object.values(tape).find(
-    (value) => value && typeof value === "object" && "createSession" in value,
-  ) as LabTapeBinding | undefined;
+  const binding = SESSION_BINDINGS[lab];
   if (!binding) throw new Error(`${lab} has no live tape binding`);
   const session = (await import(`../${dir}/session.ts`)) as Record<string, unknown>;
-  const evaluate = (lab === "me-02"
-    ? session.snapshotOutputs
-    : Object.entries(session).find(([name]) => /^evaluate/u.test(name))?.[1]) as
-    | ((parameters: object) => unknown)
-    | undefined;
-  if (!evaluate) throw new Error(`${lab} has no evaluator`);
+  const evaluate = (
+    lab === "me-02" || lab === "me-03"
+      ? session.snapshotOutputs
+      : Object.entries(session).find(([name]) => /^evaluate/u.test(name))?.[1]
+  ) as ((parameters: object) => unknown) | undefined;
+  // Older recordings sometimes name an internal evaluator field. New recordings
+  // address the published output and need no laboratory-specific evaluator here.
   return {
     binding,
     produce(parameters) {
+      if (!evaluate) return new Map();
       const out = evaluate(parameters);
       const found = new Map<string, Produced>();
       // Two names for the same quantity, because the records use both: the evaluator's own key, as
@@ -110,12 +110,8 @@ const records = readdirSync(TAPES)
     record.checkpoints.some((checkpoint) => (checkpoint.expectedDisplayValues?.length ?? 0) > 0),
   );
 
-const inReach = records.filter(({ record }) =>
-  (LIVE as readonly string[]).includes(record.experimentId),
-);
-const outOfReach = records.filter(
-  ({ record }) => !(LIVE as readonly string[]).includes(record.experimentId),
-);
+const inReach = records.filter(({ record }) => Boolean(SESSION_BINDINGS[record.experimentId]));
+const outOfReach = records.filter(({ record }) => !SESSION_BINDINGS[record.experimentId]);
 
 const TOLERANCE = { relative: 1e-9 } as const;
 
@@ -123,18 +119,14 @@ describe("recorded display values against the instrument that produces them", ()
   test("the population, and what it cannot reach", () => {
     expect(records.length).toBeGreaterThan(0);
     expect(inReach.length).toBeGreaterThan(0);
-    // This suite uses synchronous host sessions. Worker-backed tapes have separate replay tests.
-    expect(outOfReach.map(({ record }) => record.tapeId).sort()).toEqual([
-      "camera-bias",
-      "coin-to-bell",
-      "einstein-0-8-micron",
-      "one-source-larger-spheres",
-      "perrins-count",
-      "the-1906-box",
-      "the-boost-to-0.6c",
-      "waves-in-and-out-of-step",
-      "where-the-energy-went",
-    ]);
+    // Every measured record outside this synchronous suite must have gone through the
+    // build's worker replay. A new, unverified laboratory fails this coverage check.
+    for (const { record } of outOfReach) {
+      expect(Object.hasOwn(workerReplay, record.tapeId)).toBe(true);
+    }
+    expect(new Set(outOfReach.map(({ record }) => record.experimentId))).toEqual(
+      new Set(["bm-01", "bm-05", "bm-07", "bm-08", "lq-01", "sr-03"]),
+    );
   });
 
   test("every recorded value that names a quantity the laboratory computes agrees with it", async () => {
@@ -149,10 +141,10 @@ describe("recorded display values against the instrument that produces them", ()
       for (const checkpoint of record.checkpoints) {
         const expected = checkpoint.expectedDisplayValues ?? [];
         if (expected.length === 0) continue;
-        const runner = createSessionReplayRunner(
-          instrument.binding,
-          instrument.binding.createSession(`values-${record.tapeId}-${checkpoint.actionIndex}`),
+        const owner = instrument.binding.createSession(
+          `values-${record.tapeId}-${checkpoint.actionIndex}`,
         );
+        const runner = createSessionReplayRunner(instrument.binding, owner);
         runner.applyInitialConditions(record.initialConditions);
         for (const event of record.events) {
           if (!("parameterId" in event) || event.actionIndex > checkpoint.actionIndex) continue;
@@ -163,11 +155,23 @@ describe("recorded display values against the instrument that produces them", ()
             value: event.value,
           });
         }
-        const produced = instrument.produce(runner.getCurrentState());
+        const produced = instrument.produce(owner.acceptedParameters());
+        const accepted = owner.getSnapshot().accepted;
+        const published =
+          accepted && "outputs" in accepted && Array.isArray(accepted.outputs)
+            ? (accepted.outputs as (Produced & { quantityId: string })[])
+            : [];
         for (const value of expected) {
           recorded += 1;
           const where = `${record.tapeId} @${checkpoint.actionIndex} "${value.label}"`;
-          const match = produced.get(value.outputId ?? value.label);
+          // A canonical output id addresses the owner's publication. Raw evaluator fields
+          // can share a quantity (for example the two pulses and their summed energy).
+          const candidates = published.filter((row) => row.quantityId === value.outputId);
+          const match = value.outputId
+            ? candidates.length === 1
+              ? candidates[0]
+              : undefined
+            : produced.get(value.label);
           if (!match) {
             unmatched.push(`${where}: the laboratory computes no quantity by that name`);
             continue;
@@ -212,7 +216,9 @@ describe("recorded display values against the instrument that produces them", ()
     expect(recorded).toBeGreaterThan(0);
     // Measured after the run, not guessed before it: the floor is what this corpus actually reaches,
     // so a record that stops being comparable shows up here rather than thinning the check quietly.
-    expect(unmatched.some((line) => line.startsWith("me-02-toward-low-speed-2026-11-29 "))).toBe(false);
+    expect(unmatched.some((line) => line.startsWith("me-02-toward-low-speed-2026-11-29 "))).toBe(
+      false,
+    );
     expect(compared).toBeGreaterThanOrEqual(14);
     expect(disagreed).toEqual([]);
     expect(agreed).toBe(compared);

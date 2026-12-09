@@ -30,11 +30,26 @@ test("a superseded moving-mirror recording opens the current replay in the same 
   expect((await renderTape(current)).querySelector("#recording-availability")).toBeNull();
 });
 
-test("a worker recording outside the synchronous replay check is not labelled obsolete", async () => {
-  expect(Object.hasOwn(sessionReplay, "einstein-0-8-micron")).toBe(false);
+test("worker recordings open in their laboratory and identify the runtime that reproduced their readings", async () => {
+  for (const [id, lab, engine] of [
+    ["einstein-0-8-micron", "bm-01", "JavaScriptCore"],
+    ["perrins-count-2026-12-09", "bm-07", "V8"],
+    ["bm-05-coin-to-bell-2026-12-09", "bm-05", "V8"],
+  ] as const) {
+    expect(sessionReplay[id]).toBe(true);
+    const page = await renderTape(id);
+    const section = page.querySelector('section[aria-labelledby="verified-worker-recording"]');
+    expect(section?.textContent).toContain(engine);
+    expect(section?.querySelector("a")?.getAttribute("href")).toBe(
+      `/lab/${lab}/?walkthrough=${id}`,
+    );
+  }
+  const archive = await renderTape("perrins-count");
+  const section = archive.querySelector('section[aria-labelledby="recording-availability"]');
+  expect(section?.textContent).toContain("V8");
   expect(
-    (await renderTape("einstein-0-8-micron")).querySelector("#recording-availability"),
-  ).toBeNull();
+    section?.querySelector('a[href="/lab/bm-07/?walkthrough=perrins-count-2026-12-09"]'),
+  ).toBeTruthy();
 });
 
 test("an older recording with no verified alternative still opens its instrument", async () => {

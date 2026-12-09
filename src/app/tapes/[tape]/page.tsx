@@ -5,6 +5,7 @@ import { numberText, unitText } from "../../../experiments/controls/declaredDoma
 import { withWalkthroughSelection } from "../../../experiments/permalink/walkthroughLocation.ts";
 import sessionReplay from "../../../generated/session-replay.json";
 import tapeLinks from "../../../generated/tape-links.json";
+import workerReplay from "../../../generated/worker-replay.json";
 import "../tapes.css";
 
 /**
@@ -125,6 +126,10 @@ export default async function Page({ params }: { params: Promise<{ tape: string 
   if (!tape) notFound();
   const checked: Readonly<Record<string, boolean | undefined>> = sessionReplay;
   const replayable = checked[tapeId];
+  const workerReceipts: Readonly<
+    Record<string, { verified: boolean; runtime: string } | undefined>
+  > = workerReplay;
+  const worker = workerReceipts[tapeId];
   const alternatives =
     replayable === false
       ? tapes.filter(
@@ -135,6 +140,9 @@ export default async function Page({ params }: { params: Promise<{ tape: string 
   const lab = `/lab/${tape.experimentId}/`;
   const settingsLink = (tapeLinks.links as unknown as TapeSettingsLinks)[tape.tapeId];
   const openHref = settingsLink?.href ?? lab;
+  const walkthroughHref = worker?.verified
+    ? withWalkthroughSelection(lab, tape.experimentId, tapeId)
+    : null;
   const steps = tape.steps.map((step) => ({
     ...step,
     inspectHref: step.isCheckpoint
@@ -158,12 +166,23 @@ export default async function Page({ params }: { params: Promise<{ tape: string 
         <a href={openHref}>{openText}</a>
       </p>
 
+      {worker?.verified && walkthroughHref ? (
+        <section aria-labelledby="verified-worker-recording">
+          <h2 id="verified-worker-recording">Replay this recording</h2>
+          <p>
+            Every recorded stop and its published readings reproduced with {worker.runtime}. Open
+            the walkthrough and restore a stop to check it in your browser.
+          </p>
+          <a href={walkthroughHref}>Open the recorded walkthrough in {shortName}</a>
+        </section>
+      ) : null}
       {replayable === false ? (
         <section aria-labelledby="recording-availability">
           <h2 id="recording-availability">Using this recording today</h2>
           <p>
-            The current laboratory could not reproduce every recorded checkpoint. You can still
-            follow the steps below and compare the original readings with a fresh calculation.
+            The current laboratory could not reproduce every recorded checkpoint
+            {worker ? ` with ${worker.runtime}` : ""}. You can still follow the steps below and
+            compare the original readings with a fresh calculation.
           </p>
           {alternatives.length > 0 ? (
             <>

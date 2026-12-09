@@ -30,9 +30,11 @@
  * disagree with several instruments' declared environments. Building the tape from the binding
  * sidesteps both: the identities are the instrument's own, and the settings are the walkthrough's.
  */
+import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { loadTeachingTapes, loadWireTeachingTapes } from "../src/content/teachingTapes.ts";
 import { loadWalkthroughCatalogue } from "../src/content/walkthroughs.ts";
 import { BM01_DRAFT_TAPE } from "../src/experiments/bm01/draftTape.ts";
@@ -78,6 +80,7 @@ import { SR11_TAPE } from "../src/experiments/sr11/tape.ts";
 import { SR12_TAPE } from "../src/experiments/sr12/tape.ts";
 import { SR13_TAPE } from "../src/experiments/sr13/tape.ts";
 import { currentWalkthroughsFirst } from "../src/experiments/tapes/replayOrder.ts";
+import type { WorkerReplayReceipt } from "./verify-worker-walkthroughs.ts";
 
 /**
  * "session": the laboratory replays the link into its session, so the settings are in force on
@@ -266,6 +269,21 @@ async function generateTeachingTapes(root: string) {
         return restoreTape(binding, session, checkpoint.tape).kind === "restored";
       });
   }
+  // The tracer's published WASM histogram was recorded in JavaScriptCore. The other
+  // workers were recorded in V8. Recheck each recording in its authoring engine.
+  const { verifyWorkerWalkthroughs } = await import("./verify-worker-walkthroughs.ts");
+  const tracer = await verifyWorkerWalkthroughs(root, catalogue.walkthroughs);
+  const { stdout } = await promisify(execFile)(
+    "node",
+    ["--experimental-strip-types", resolve(root, "scripts/verify-worker-walkthroughs.ts"), root],
+    { cwd: root },
+  );
+  const workerReplay: Record<string, WorkerReplayReceipt> = { ...tracer, ...JSON.parse(stdout) };
+  for (const [id, receipt] of Object.entries(workerReplay)) sessionReplay[id] = receipt.verified;
+  await writeFile(
+    resolve(root, "src/generated/worker-replay.json"),
+    `${JSON.stringify(workerReplay, null, 2)}\n`,
+  );
   // Both laboratory controls use the first listed recording. Move known replay failures
   // to the end while retaining every historical ID for links and manual selection.
   const byId = Object.fromEntries(
