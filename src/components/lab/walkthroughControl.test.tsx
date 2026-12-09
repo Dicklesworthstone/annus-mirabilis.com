@@ -27,11 +27,7 @@ const WIRED = [
     module: "me01/tape.ts",
     binding: "ME01_TAPE",
     tapes: ["me-01-opposite-pulses-2026-12-09"],
-    archived: [
-      "the-two-pulses",
-      "me-01-two-pulses-2026-11-13",
-      "me-01-opposite-pulses-2026-11-27",
-    ],
+    archived: ["the-two-pulses", "me-01-two-pulses-2026-11-13", "me-01-opposite-pulses-2026-11-27"],
   },
   {
     lab: "lq-05",

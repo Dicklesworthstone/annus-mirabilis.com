@@ -158,7 +158,12 @@ async function click(label: string) {
   expect(button.disabled).toBe(false);
   await act(async () => button.click());
   if (/^Restore (previous |next )?saved stop$/.test(label)) {
-    await until(() => container.querySelector('[data-experiment-recorder="me-01"] [data-recording-outcome="replayed"]') !== null);
+    await until(
+      () =>
+        container.querySelector(
+          '[data-experiment-recorder="me-01"] [data-recording-outcome="replayed"]',
+        ) !== null,
+    );
   }
 }
 
@@ -367,13 +372,15 @@ describe("ME-01 verified links and personal recordings", () => {
     expect(first.getAttribute("data-walkthrough")).toBe(tapeId);
     expect(first.textContent?.trim()).toBe("Play: the two pulses (13 November 2026)");
     await act(async () => first.click());
-    expect(required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"))
-      .toBe("tape-artifact-mismatch");
+    expect(
+      required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"),
+    ).toBe("tape-artifact-mismatch");
     expect(snapshot()).toBe(before);
     expect(field("frameSpeed").value).toBe("1.2");
     expect(container.querySelector('[role="alert"][data-refusal-code]')).not.toBeNull();
-    expect(required("[data-walkthrough-recalculate]").getAttribute("data-walkthrough-recalculate"))
-      .toBe(tapeId);
+    expect(
+      required("[data-walkthrough-recalculate]").getAttribute("data-walkthrough-recalculate"),
+    ).toBe(tapeId);
 
     await click("Calculate with the current model");
     const accepted = snapshot().accepted;
@@ -433,8 +440,9 @@ describe("ME-01 verified links and personal recordings", () => {
       );
     });
     await click("Play: the two pulses (13 November 2026)");
-    expect(required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"))
-      .toBe("tape-artifact-mismatch");
+    expect(
+      required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"),
+    ).toBe("tape-artifact-mismatch");
     expect(session.getSnapshot()).toBe(before);
     expect(container.querySelector("[data-walkthrough-recalculate]")).toBeNull();
     expect(container.querySelector("[data-walkthrough-lineage]")).toBeNull();
@@ -466,8 +474,9 @@ describe("ME-01 verified links and personal recordings", () => {
     await click("Calculate with the current model");
     expect(validations).toBe(1);
     expect(session.getSnapshot()).toBe(before);
-    expect(required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"))
-      .toBe("initial-conditions-failed");
+    expect(
+      required('[data-walkthrough-result="refused"]').getAttribute("data-walkthrough-code"),
+    ).toBe("initial-conditions-failed");
     expect(container.querySelector('[data-walkthrough-result="played"]')).toBeNull();
     expect(container.querySelector("[data-walkthrough-recalculate]")).toBeNull();
     expect(container.querySelector("[data-walkthrough-lineage]")).toBeNull();

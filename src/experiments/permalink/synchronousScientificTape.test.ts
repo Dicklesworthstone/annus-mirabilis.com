@@ -111,10 +111,11 @@ describe("synchronous scientific checkpoints", () => {
         for (let i = 0; i < 2; i++)
           expect(source.apply(source.acceptedParameters()).kind).toBe("accepted");
         const tape = await captured(binding, source);
+        expect(tape.acceptedCheckpoint.digest).toMatch(/^host:sha256:[a-f0-9]{64}$/);
         expect(tape.acceptedCheckpoint).toEqual({
           acceptedActionIndex: 0,
           acceptedInputRevision: 0,
-          digest: expect.stringMatching(/^host:sha256:[a-f0-9]{64}$/),
+          digest: tape.acceptedCheckpoint.digest,
         });
         expect(tape.events).toEqual([]);
         expect(tape.seed).toBe("0");

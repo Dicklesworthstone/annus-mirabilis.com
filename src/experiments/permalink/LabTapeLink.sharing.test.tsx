@@ -136,8 +136,8 @@ for (const source of ["url", "walkthrough"] as const) {
 
     const accepted = owner.getSnapshot().accepted;
     await act(async () => {
-      expect(owner.apply({ ...owner.acceptedParameters(), boundary: "unknown" }).kind).not.toBe(
-        "accepted",
+      expect(owner.apply({ ...owner.acceptedParameters(), emittedEnergy: -1 }).kind).toBe(
+        "refused",
       );
     });
     expect(owner.getSnapshot().accepted).toBe(accepted);
@@ -170,7 +170,11 @@ for (const source of ["url", "walkthrough"] as const) {
       expect(link().shareTape?.initialConditions).toEqual(tapeStateOf(parameters));
       const decorated = withPredictions(link(), { predictions: privatePredictions });
       expect(decorated.shareTape?.predictions).toEqual(privatePredictions);
-      expect(decorated.recordingTape).toBe(link().recordingTape);
+      expect(decorated.recordingTape).toBe(decorated.shareTape);
+      expect(decorated.recordingTape?.acceptedCheckpoint).toBe(
+        link().recordingTape?.acceptedCheckpoint,
+      );
+      expect(link().recordingTape?.predictions).toBeUndefined();
     });
   }
 }

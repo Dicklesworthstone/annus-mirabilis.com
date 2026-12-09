@@ -74,13 +74,12 @@ for (const id of instruments) {
         </StrictMode>,
       );
     });
+    const selector = `[data-instrument-id="${id}"][data-instance-id="reader-recording-${id}"]`;
     await until(
-      () => container.querySelector(`section.laboratory[data-instrument-id="${id}"]`) !== null,
+      () => container.querySelector(selector) !== null,
       "The reader must load the real laboratory.",
     );
-    const laboratory = container.querySelector<HTMLElement>(
-      `section.laboratory[data-instrument-id="${id}"]`,
-    );
+    const laboratory = container.querySelector<HTMLElement>(selector);
     assert.ok(laboratory);
     const identity = { ...laboratory.dataset };
     const recorder = laboratory.querySelector<HTMLElement>(`[data-experiment-recorder="${id}"]`);

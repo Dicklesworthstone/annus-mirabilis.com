@@ -41,7 +41,7 @@ function recordCurrentOwner(): TapeV2 {
 
 const currentRecord = recordCurrentOwner();
 const resolve = (id: string): TapeV2 | null =>
-  id === TAPE_ID ? currentRecord : RECORDS.get(id) ?? null;
+  id === TAPE_ID ? currentRecord : (RECORDS.get(id) ?? null);
 
 describe("pressing play on ME-01's recorded walkthrough", () => {
   test("applies the three authored steps and reaches the state the record describes", () => {
@@ -104,8 +104,9 @@ describe("pressing play on ME-01's recorded walkthrough", () => {
       const archived = RECORDS.get(tapeId);
       assert.ok(archived);
       expect(resolve(tapeId)).toBe(archived);
-      expect(archived.modelIdentity.artifactDigest)
-        .not.toBe(currentRecord.modelIdentity.artifactDigest);
+      expect(archived.modelIdentity.artifactDigest).not.toBe(
+        currentRecord.modelIdentity.artifactDigest,
+      );
       const live = session(`play-archived-${tapeId}`);
       const before = live.getSnapshot();
       const out = playWalkthrough(ME01_TAPE, live, tapeId, { resolve });

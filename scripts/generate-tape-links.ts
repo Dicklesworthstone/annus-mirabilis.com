@@ -33,7 +33,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { currentWalkthroughsFirst } from "../src/experiments/tapes/replayOrder.ts";
 import { loadTeachingTapes, loadWireTeachingTapes } from "../src/content/teachingTapes.ts";
 import { loadWalkthroughCatalogue } from "../src/content/walkthroughs.ts";
 import { BM01_DRAFT_TAPE } from "../src/experiments/bm01/draftTape.ts";
@@ -66,7 +65,6 @@ import {
   settingsFromTape,
   tapeForSettings,
 } from "../src/experiments/permalink/sessionTape.ts";
-
 import { SR02_TAPE } from "../src/experiments/sr02/tape.ts";
 import { SR03_DRAFT_TAPE } from "../src/experiments/sr03/draftTape.ts";
 import { SR04_TAPE } from "../src/experiments/sr04/tape.ts";
@@ -79,6 +77,7 @@ import { SR10_TAPE } from "../src/experiments/sr10/tape.ts";
 import { SR11_TAPE } from "../src/experiments/sr11/tape.ts";
 import { SR12_TAPE } from "../src/experiments/sr12/tape.ts";
 import { SR13_TAPE } from "../src/experiments/sr13/tape.ts";
+import { currentWalkthroughsFirst } from "../src/experiments/tapes/replayOrder.ts";
 
 /**
  * "session": the laboratory replays the link into its session, so the settings are in force on
@@ -270,8 +269,10 @@ async function generateTeachingTapes(root: string) {
   // Both laboratory controls use the first listed recording. Move known replay failures
   // to the end while retaining every historical ID for links and manual selection.
   const byId = Object.fromEntries(
-    currentWalkthroughsFirst([...tapes.keys()].sort(), sessionReplay, (id) => id)
-      .map((id) => [id, tapes.get(id)]),
+    currentWalkthroughsFirst([...tapes.keys()].sort(), sessionReplay, (id) => id).map((id) => [
+      id,
+      tapes.get(id),
+    ]),
   );
   const walkthroughs = currentWalkthroughsFirst(
     catalogue.walkthroughs,
