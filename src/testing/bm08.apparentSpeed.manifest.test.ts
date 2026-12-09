@@ -60,18 +60,18 @@ describe("bm08.apparentSpeed.manifest: BM-08 instrument contract and apparent sp
     }
   });
 
-  test("teaching tape camera-bias loads and validates", () => {
+  test("the current camera exercise leads the manifest and the original remains addressable", () => {
     const exp = validateExperiment(loadRawManifest());
-    expect(exp.teachingTapes.some((t) => t.tapeId === "camera-bias")).toBe(true);
-    const tape = validateControlTape(
-      strictParse(
-        readFileSync(resolve(ROOT, "content/experiments/tapes/camera-bias.yaml"), "utf8"),
-        "yaml",
-      ),
-    );
-    expect(tape.tapeId).toBe("camera-bias");
-    expect(tape.experimentId).toBe("bm-08");
-    expect(isValidTapeId("camera-bias")).toBe(true);
+    const ids = ["bm-08-camera-bias-2026-12-09", "camera-bias"];
+    expect(exp.teachingTapes.map((entry) => entry.tapeId)).toEqual(ids);
+    for (const id of ids) {
+      const tape = validateControlTape(
+        strictParse(readFileSync(resolve(ROOT, `content/experiments/tapes/${id}.yaml`), "utf8"), "yaml"),
+      );
+      expect(tape.tapeId).toBe(id);
+      expect(tape.experimentId).toBe("bm-08");
+      expect(isValidTapeId(id)).toBe(true);
+    }
     expect(isValidTapeId("bm-08:camera-bias")).toBe(false);
   });
 

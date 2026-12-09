@@ -525,6 +525,8 @@ tapeModel:
   modelId: inference-bm08-host
   modelVersion: 1
 teachingTapes:
+  - tapeId: bm-08-camera-bias-2026-12-09
+    title: "One track through three camera settings"
   - tapeId: camera-bias
     title: "Camera noise and exposure bias"
 presets:

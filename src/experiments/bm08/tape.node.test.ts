@@ -19,17 +19,11 @@ const sourceDigest = "source:sha256:" + sourceHash.digest("hex");
 const authoredCameraRecord = validateControlTape(
   parseYaml(
     readFileSync(
-      new URL("../../../content/experiments/tapes/camera-bias.yaml", import.meta.url),
+      new URL("../../../content/experiments/tapes/bm-08-camera-bias-2026-12-09.yaml", import.meta.url),
       "utf8",
     ),
   ),
 );
-
-// Diagnose a stale source-bound record without replacing it or relaxing the original replay.
-if (authoredCameraRecord.modelIdentity.artifactDigest !== sourceDigest.replace(/^source:/, "host:")) {
-  const { recordCameraBias } = await import("../../../scripts/record-camera-bias.mjs");
-  console.log(JSON.stringify(await recordCameraBias(authoredCameraRecord)));
-}
 
 test("the authored camera exercise identifies its complete current evaluator source", () => {
   assert.equal(
@@ -49,21 +43,27 @@ test("the authored camera exercise identifies its complete current evaluator sou
 test("all three authored camera checkpoints restore their exact observations under the recorded V8 owner", async () => {
   const fixture = await bm08ReplayFixture();
   const lab = bm08Laboratory(fixture);
-  const record = validateControlTape(
-    parseYaml(
-      readFileSync(
-        new URL("../../../content/experiments/tapes/camera-bias.yaml", import.meta.url),
-        "utf8",
-      ),
-    ),
-  );
-  const walkthrough = loadWalkthroughCatalogue().walkthroughs.find(
-    (entry) => entry.tapeId === "camera-bias",
-  );
+  const { walkthroughs } = loadWalkthroughCatalogue();
+  const walkthrough = walkthroughs.find((entry) => entry.tapeId === authoredCameraRecord.tapeId);
   assert.ok(walkthrough);
   assert.equal(walkthrough.checkpoints.length, 3);
   try {
-    for (const checkpoint of walkthrough.checkpoints) {
+    const original = readFileSync(
+      new URL("../../../content/experiments/tapes/camera-bias.yaml", import.meta.url),
+    );
+    assert.equal(createHash("sha256").update(original).digest("hex"),
+      "b2a85da8b9921908cb40343d078a60db9af164c2eabe4a84315605075f50426e");
+    const archived = walkthroughs.find((entry) => entry.tapeId === "camera-bias");
+    const oldStop = archived?.checkpoints.at(-1)?.tape;
+    assert.ok(oldStop);
+    const before = lab.session.getSnapshot().accepted;
+    const old = await restoreWorkerTape(lab.binding, lab.session, oldStop);
+    assert.equal(old.kind, "not-restored");
+    assert.equal(lab.session.getSnapshot().accepted, before);
+    assert.equal(lab.channels.length, 0);
+    let physicalRecording: string | undefined;
+    const observedPositions = new Map<number, Float64Array>();
+    for (const checkpoint of [...walkthrough.checkpoints, walkthrough.checkpoints[0]!]) {
       assert.ok(checkpoint.tape);
       const encoded = encodeTapePermalink(checkpoint.tape);
       assert.ok(`/lab/bm-08/?tape=${encoded}`.length <= 2048);
@@ -73,12 +73,34 @@ test("all three authored camera checkpoints restore their exact observations und
       assert.equal(outcome.kind, "restored", JSON.stringify(outcome));
       const accepted = lab.session.getSnapshot().accepted;
       assert.ok(accepted);
-      const expected = record.checkpoints
-        .find((entry) => entry.actionIndex === checkpoint.actionIndex)
-        ?.expectedDisplayValues?.find((entry) => entry.outputId === "naiveExpectation");
-      const actual = accepted.outputs.find((entry) => entry.quantityId === "naiveExpectation");
-      assert.ok(expected && actual?.status === "value");
-      assert.equal(actual.value, expected.value);
+      const index = checkpoint.actionIndex;
+      const display = authoredCameraRecord.checkpoints.find((row) => row.actionIndex === index)?.expectedDisplayValues;
+      assert.ok(display);
+      assert.deepEqual(display.map((row) => row.outputId), ["naiveExpectation", "naiveD", "covarianceD"]);
+      for (const expected of display) {
+        const actual = accepted.outputs.find((row) => row.quantityId === expected.outputId);
+        assert.ok(actual?.status === "value");
+        assert.equal(actual.value, expected.value);
+        assert.equal(actual.unit, expected.unit);
+        assert.equal(expected.constantSetId, decoded.tape.constantSetId);
+      }
+      const status = (id: string) => accepted.outputs.find((row) => row.quantityId === id)?.status;
+      assert.equal(status("naiveInterval"), index === 0 ? "value" : "not-applicable");
+      assert.equal(status("pairInterval"), "value");
+      const publication = lab.session.acceptedPublication?.();
+      assert.ok(publication);
+      const recording = publication.recordingCheckpoint?.digest;
+      assert.ok(recording);
+      if (physicalRecording) assert.equal(recording, physicalRecording);
+      physicalRecording = recording;
+      const positions = publication.outputs.find((row) => row.quantityId === "positions");
+      assert.ok(positions?.status === "value" && positions.value instanceof Float64Array);
+      const earlier = observedPositions.get(index);
+      if (earlier) assert.deepEqual(positions.value, earlier);
+      else {
+        for (const other of observedPositions.values()) assert.notDeepEqual(positions.value, other);
+        observedPositions.set(index, positions.value.slice());
+      }
     }
   } finally {
     lab.session.disconnect();

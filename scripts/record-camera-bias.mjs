@@ -91,7 +91,7 @@ async function observationDigest(publication) {
 export async function recordCameraBias(record) {
   assert.equal(process.versions.bun, undefined, "The authored recorder requires Node, not Bun.");
   assert.equal(process.versions.node, "22.13.1", "Use the declared Node 22.13.1 / V8 recorder.");
-  assert.equal(record.tapeId, "camera-bias");
+  assert.ok(["camera-bias", "bm-08-camera-bias-2026-12-09"].includes(record.tapeId));
   assert.equal(record.experimentId, "bm-08");
   assert.equal(record.mode, "bm-08:default");
   assert.equal(record.constantSetId, "modern-si-2019");
@@ -316,7 +316,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const record = validateControlTape(
     parseYaml(
       await readFile(
-        new URL("../content/experiments/tapes/camera-bias.yaml", import.meta.url),
+        new URL("../content/experiments/tapes/bm-08-camera-bias-2026-12-09.yaml", import.meta.url),
         "utf8",
       ),
     ),

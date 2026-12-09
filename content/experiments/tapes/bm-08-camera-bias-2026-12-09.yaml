@@ -1,0 +1,178 @@
+# Recorded from the real BM08 host under Node 22.13.1 (V8), not a settings checksum.
+# Synthetic observations; exact mismatches preserve the accepted result and offer a new run.
+tapeVersion: 2
+tapeId: "bm-08-camera-bias-2026-12-09"
+experimentId: "bm-08"
+mode: "bm-08:default"
+title: "One track through three camera settings"
+description: "Follow one synthetic Brownian track through an ideal camera, a half-second exposure and noisy position measurements. Compare what the model predicts with what two diffusion estimators recover from this particular track."
+isTeachingSequence: true
+modelIdentity:
+  modelId: "inference-bm08-host"
+  modelVersion: "1"
+  artifactDigest: "host:sha256:262de06ad9fe3662a4bef780e4f1c03d79b3a8bda6663552acfb732b42bb2e66"
+constantSetId: "modern-si-2019"
+seed: "1905"
+streamVersion: 1
+allocationId: "bm-08.latent.v1"
+replayGrid:
+  baseSpacing: 0.25
+  horizon: 1028
+initialConditions:
+  seed: "1905"
+  D: 4.2944e-13
+  flowDrift: 0
+  noiseSeed: "1905"
+  clickSeed: "1926"
+  M: 100
+  d: 2
+  dt: 1
+  exposure: 0
+  sigma: 0
+  stageDrift: 0
+  clicks: 30
+  noiseMethod: "stationary"
+  coverage: 0.95
+  coverageTrials: 0
+events:
+  - kind: "control"
+    actionIndex: 1
+    commandClass: "measurement-change"
+    commandId: "set-exposure"
+    parameterId: "exposure"
+    value: 0.5
+    previousValue: 0
+  - kind: "control"
+    actionIndex: 2
+    commandClass: "measurement-change"
+    commandId: "set-localization-noise"
+    parameterId: "sigma"
+    value: 2.0e-7
+    previousValue: 0
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 4112
+    simulatedTime: 1028
+    digest: "host:sha256:813f8e379e1409a423a0c24c556f279654f1c4a185328b6909219454c0917259"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-08.latent.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2
+        index: "16448"
+      - allocationId: "bm-08.localization.v1"
+        streamKernelId: "0x19050002"
+        firstTile: "0"
+        count: 1
+        index: "1604"
+      - allocationId: "bm-08.stationary-feature.v1"
+        streamKernelId: "0x19050008"
+        firstTile: "0"
+        count: 30
+        index: "4"
+    label: "Ideal instantaneous observations"
+    teachingNote: "With instantaneous, exact positions, the expected squared-step estimate equals the input diffusion coefficient. Compare that prediction with the two estimates from this finite track. The independent-increment interval applies here."
+    expectedDisplayValues:
+      - label: "Expected diffusion from squared steps"
+        outputId: "naiveExpectation"
+        value: 4.2944e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from this track’s squared steps"
+        outputId: "naiveD"
+        value: 4.2232345647700033e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from neighboring-step covariance"
+        outputId: "covarianceD"
+        value: 5.376271902986653e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+  - actionIndex: 1
+    stepIndex: 4112
+    simulatedTime: 1028
+    digest: "host:sha256:7bc4ec84f1e29eaa3c52cb59f27f157c90f12982524758c7a51843d4977b03f0"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-08.latent.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2
+        index: "16448"
+      - allocationId: "bm-08.localization.v1"
+        streamKernelId: "0x19050002"
+        firstTile: "0"
+        count: 1
+        index: "1604"
+      - allocationId: "bm-08.stationary-feature.v1"
+        streamKernelId: "0x19050008"
+        firstTile: "0"
+        count: 30
+        index: "4"
+    label: "Exposure blur on the same physical path"
+    teachingNote: "A half-second exposure averages the particle’s positions during each frame. Squared steps shrink on average. Neighboring steps now share information, so the laboratory withholds the independent-increment interval. The covariance estimate uses correlations between steps."
+    expectedDisplayValues:
+      - label: "Expected diffusion from squared steps"
+        outputId: "naiveExpectation"
+        value: 3.578666666666667e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from this track’s squared steps"
+        outputId: "naiveD"
+        value: 3.8790035583233377e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from neighboring-step covariance"
+        outputId: "covarianceD"
+        value: 5.168311304853043e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+  - actionIndex: 2
+    stepIndex: 4112
+    simulatedTime: 1028
+    digest: "host:sha256:267b367bb4d7a651e656c496501fff7c23d55b47740064df21f976af8f7b11ef"
+    digestKind: "host"
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "1905"
+    streamPositionRanges:
+      - allocationId: "bm-08.latent.v1"
+        streamKernelId: "0x19050001"
+        firstTile: "0"
+        count: 2
+        index: "16448"
+      - allocationId: "bm-08.localization.v1"
+        streamKernelId: "0x19050002"
+        firstTile: "0"
+        count: 1
+        index: "1604"
+      - allocationId: "bm-08.stationary-feature.v1"
+        streamKernelId: "0x19050008"
+        firstTile: "0"
+        count: 30
+        index: "4"
+    label: "Localization noise on the same physical path"
+    teachingNote: "An uncertainty of 0.2 micrometres in each position adds apparent motion. Compare the squared-step estimate with its prediction and with the covariance estimate. The physical track is the same at all three stops, and the laboratory still offers its noise-aware disjoint-pair interval."
+    expectedDisplayValues:
+      - label: "Expected diffusion from squared steps"
+        outputId: "naiveExpectation"
+        value: 3.9786666666666666e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from this track’s squared steps"
+        outputId: "naiveD"
+        value: 4.0607670372264964e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"
+      - label: "Diffusion from neighboring-step covariance"
+        outputId: "covarianceD"
+        value: 5.10420862463269e-13
+        unit: "m2/s"
+        constantSetId: "modern-si-2019"

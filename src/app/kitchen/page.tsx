@@ -160,8 +160,8 @@ export default function KitchenGuide() {
           its own recorded walkthrough:{" "}
           <a href="/lab/bm-08/">the particle, the camera and the estimate</a> shows when the simple
           interval stops being valid, and{" "}
-          <a href={tapePath("camera-bias")}>“Camera noise and exposure bias”</a> records settings
-          where the naive estimate reads low while every input is correct.
+          <a href={tapePath("bm-08-camera-bias-2026-12-09")}>“One track through three camera settings”</a>
+          {" "}compares the predicted bias with diffusion estimates measured from the same synthetic track.
         </p>
         <h2>Keep your record</h2>
         <p>
