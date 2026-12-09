@@ -65,7 +65,10 @@ export function ExperimentRecorder({
     : "Download the recording to keep it after leaving this page.";
   const stop = recording?.stops[index];
   const settingsOnlyWorkerStop =
-    scientific && !target.supportsSettingsReplay && stop && !isScientificCheckpoint(stop.tape.acceptedCheckpoint);
+    scientific &&
+    !target.supportsSettingsReplay &&
+    stop &&
+    !isScientificCheckpoint(stop.tape.acceptedCheckpoint);
   useEffect(
     () => () => {
       ++importGeneration.current;

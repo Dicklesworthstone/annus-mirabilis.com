@@ -590,9 +590,7 @@ export async function restoreTapeFromUrl(
   const interrupted = (): LabTapeUrlRestore | null => {
     if (signal?.aborted) return canceled;
     const current = tapeSessionState(session);
-    if (
-      current.identity.pending || !sameTapeSessionState(initial, current)
-    )
+    if (current.identity.pending || !sameTapeSessionState(initial, current))
       return {
         kind: "not-restored",
         notice:
@@ -625,7 +623,9 @@ export async function restoreTapeFromUrl(
       stopped = interrupted();
       if (stopped) return stopped;
       restoring = true;
-      const result = await restoreSynchronousScientificTape(binding, session, decoded.tape, { signal });
+      const result = await restoreSynchronousScientificTape(binding, session, decoded.tape, {
+        signal,
+      });
       return result.kind === "restored" ? { ...result, tape: decoded.tape } : result;
     }
     // Preserve the state reached here before a newer action can supersede this replay.

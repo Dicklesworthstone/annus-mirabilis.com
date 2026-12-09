@@ -31,8 +31,11 @@ export function useSynchronousTapeCapture(
     identity.current = { binding, session, state };
   const owner = identity.current;
   const view = session.getSnapshot();
-  const ready = enabled && (view.status === "accepted" || view.status === "refused") &&
-    !view.pending && view.accepted?.final === true;
+  const ready =
+    enabled &&
+    (view.status === "accepted" || view.status === "refused") &&
+    !view.pending &&
+    view.accepted?.final === true;
   const [saved, setSaved] = useState<Readonly<{
     owner: CaptureOwner;
     result: SynchronousScientificCapture;

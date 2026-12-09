@@ -131,18 +131,21 @@ export function useLabTapeLink<P extends object>(
   // The latest callback, so a new closure on each render neither re-runs the restore nor goes stale.
   const restoredRef = useRef(onRestored);
   restoredRef.current = onRestored;
-  const publishRestored = useCallback((
-    tape: TapeV2,
-    state: ReturnType<typeof tapeSessionState>,
-    predictions?: readonly TapePredictionEvent[],
-  ) => {
-    const parameters = session.acceptedParameters();
-    setPendingNewRun(null);
-    setNote("");
-    setNotice("");
-    setCheckpointShare({ binding, session, parameters: { ...parameters }, tape, state });
-    restoredRef.current?.(parameters, predictions);
-  }, [binding, session]);
+  const publishRestored = useCallback(
+    (
+      tape: TapeV2,
+      state: ReturnType<typeof tapeSessionState>,
+      predictions?: readonly TapePredictionEvent[],
+    ) => {
+      const parameters = session.acceptedParameters();
+      setPendingNewRun(null);
+      setNote("");
+      setNotice("");
+      setCheckpointShare({ binding, session, parameters: { ...parameters }, tape, state });
+      restoredRef.current?.(parameters, predictions);
+    },
+    [binding, session],
+  );
   const restoreFromLocation = enabled && (options.restoreFromLocation ?? true);
   useEffect(() => {
     let pending: AbortController | undefined;
@@ -276,17 +279,23 @@ export function useLabTapeLink<P extends object>(
         if (!isScientificCheckpoint(tape.acceptedCheckpoint)) return walkthrough.restore(tape);
         const result = await restoreSynchronousScientificTape(binding, session, tape, { signal });
         if (result.kind === "not-restored") return result;
-        if (result.kind !== "restored" || signal?.aborted ||
-          !sameTapeSessionState(result.state, tapeSessionState(session)))
+        if (
+          result.kind !== "restored" ||
+          signal?.aborted ||
+          !sameTapeSessionState(result.state, tapeSessionState(session))
+        )
           return {
             kind: "not-restored",
-            notice: "The laboratory changed while the checkpoint was being checked. Your current experiment has been kept.",
+            notice:
+              "The laboratory changed while the checkpoint was being checked. Your current experiment has been kept.",
           };
         publishRestored(tape, result.state, result.predictions);
         return { kind: "restored" };
       },
       async calculate(settings, signal) {
-        return signal?.aborted ? { kind: "not-restored", notice: "Calculation canceled." } : calculate(settings);
+        return signal?.aborted
+          ? { kind: "not-restored", notice: "Calculation canceled." }
+          : calculate(settings);
       },
     };
   }, [binding, session, walkthrough, publishRestored]);
