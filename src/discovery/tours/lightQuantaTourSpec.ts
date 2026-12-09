@@ -1,14 +1,15 @@
 /** Compact, equation-free comparisons through the ordinary light-quanta owners. */
+import { createWalkthroughWorkerChannel } from "../../../scripts/lib/walkthroughWorkerChannel.ts";
+import { createLq01TapeBinding } from "../../experiments/lq01/tape.ts";
+import { restoreWorkerTape } from "../../experiments/permalink/workerSessionTape.ts";
+import { createLq01Host } from "../../workers/host/lq01Host.ts";
 import type { TourStep } from "../../content/tours/tours.ts";
 import {
   LQ01_CAPTION,
   LQ01_PRESETS,
   type Lq01Parameters,
 } from "../../experiments/lq01/definition.ts";
-import {
-  createLq01Session,
-  type PreparedLq01Example,
-} from "../../experiments/lq01/session.ts";
+import type { PreparedLq01Example } from "../../experiments/lq01/session.ts";
 import type { Lq05Parameters } from "../../experiments/lq05/definition.ts";
 import { createLq05Session } from "../../experiments/lq05/session.ts";
 import { LQ05_TAPE } from "../../experiments/lq05/tape.ts";
@@ -129,27 +130,57 @@ export async function lightQuantaTourSpec(
   catalogue: WalkthroughCatalogue = WALKTHROUGH_CATALOGUE,
 ): Promise<LightQuantaTourSpec | null> {
   if (step.instrumentId === "lq-01") {
+    const walkthrough = catalogue.walkthroughs.find((item) => item.tapeId === step.reveal.id);
     const opening = LQ01_PRESETS["equal-amplitudes"];
     const shifted = LQ01_PRESETS["phase-shifted"];
     if (
       step.promptId !== "lq-01-predict-phase-shift" ||
       step.controlId !== "delta" ||
-      step.reveal.kind !== "preset" ||
-      step.reveal.id !== opening.id
+      step.reveal.kind !== "tape" ||
+      step.reveal.id !== "lq-01-waves-in-and-out-of-step-2026-12-09" ||
+      walkthrough?.experimentId !== "lq-01"
     )
       throw new LightQuantaTourBindingError(
         "light-quanta-tour-binding",
-        "The wave tour must use its authored phase prompt and equal-wave preset.",
+        "The wave tour needs its phase prompt and the recorded half-cycle delay.",
       );
+    const first = walkthrough.checkpoints[0]?.tape?.initialConditions;
+    if (typeof first?.separation !== "number" || typeof first.screenDistance !== "number")
+      throw new LightQuantaTourBindingError("light-quanta-tour-tape", "The wave recording needs its source separation and screen distance.");
+    const geometry = { separation: first.separation, screenDistance: first.screenDistance };
+    const inPhase = { ...opening.parameters, ...geometry };
     const actions: readonly TourAction<Lq01Parameters>[] = [
-      { id: opening.id, label: "The two waves arrive in step", parameters: opening.parameters },
-      { id: shifted.id, label: "Delay one wave by half a wave", parameters: shifted.parameters },
+      { id: opening.id, label: "The two waves arrive in step", parameters: inPhase },
+      { id: shifted.id, label: "Delay one wave by half a wave", parameters: { ...shifted.parameters, ...geometry } },
     ];
-    const examples = await Promise.all(actions.map((action) => lightQuantaWaveExample(action.parameters)));
-    const example = examples[0]!;
+    const example = await lightQuantaWaveExample(inPhase);
+    const binding = createLq01TapeBinding(example, () =>
+      createWalkthroughWorkerChannel((send) => createLq01Host(send, example.sourceDigest)),
+    );
+    const owner = binding.createSession("tour-wave-checkpoints");
+    const workedRows: TourResultRow[] = [];
+    try {
+      for (const [index, action] of actions.entries()) {
+        const tape = walkthrough.checkpoints[index]?.tape;
+        if (!tape || (await restoreWorkerTape(binding, owner, tape)).kind !== "restored")
+          throw new LightQuantaTourBindingError(
+            "light-quanta-tour-tape",
+            "The wave comparison needs both source-verified interference calculations.",
+          );
+        const state = owner.getSnapshot();
+        if (!Object.entries(action.parameters).every(([key, value]) => Object.is(state.accepted?.parameters[key], value)))
+          throw new LightQuantaTourBindingError(
+            "light-quanta-tour-tape",
+            "The wave comparison must hold both amplitudes fixed and change only the phase.",
+          );
+        workedRows.push(lightQuantaWorkedRow(action.id, action.label, state, { kind: "accepted" }));
+      }
+    } finally {
+      owner.disconnect();
+    }
     return {
       id: "lq-01",
-      initial: opening.parameters,
+      initial: inPhase,
       example,
       actions,
       revealId: shifted.id,
@@ -165,14 +196,8 @@ export async function lightQuantaTourSpec(
           unit: "one wave on its own counts as 1",
         },
       ],
-      workedRows: actions.map((action, index) =>
-        lightQuantaWorkedRow(
-          action.id,
-          action.label,
-          createLq01Session("tour-worked-wave-" + index, examples[index]!).getSnapshot(),
-          { kind: "accepted" },
-        ),
-      ),
+      workedRows,
+      walkthroughHref: `/tapes/${walkthrough.tapeId}/`,
       reading: LQ01_CAPTION.r0,
       limitation:
         "These are predictions of the continuous wave model. A dark point at the center does " +
@@ -188,7 +213,7 @@ export async function lightQuantaTourSpec(
       step.promptId !== "lq-05-predict-ten-points" ||
       step.controlId !== "n" ||
       step.reveal.kind !== "tape" ||
-      step.reveal.id !== "the-locked-positions" ||
+      step.reveal.id !== "lq-05-ten-locked-positions-2026-12-09" ||
       !walkthrough ||
       walkthrough.experimentId !== "lq-05" ||
       walkthrough.checkpoints.length === 0
@@ -273,7 +298,7 @@ export async function lightQuantaTourSpec(
         "independence assumption; it is not a new measurement of light. These buttons compare " +
         "settings. The linked walkthrough separately replays its recorded sequence.",
       sourceHref: "/papers/light-quanta/view/parallel/#s5-p1",
-      walkthroughHref: "/tapes/the-locked-positions/",
+      walkthroughHref: "/tapes/lq-05-ten-locked-positions-2026-12-09/",
     };
   }
 

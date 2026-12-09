@@ -56,7 +56,7 @@ function changedWalkthrough(
   return change(structuredClone(WALKTHROUGH_CATALOGUE));
 }
 const recording = WALKTHROUGH_CATALOGUE.walkthroughs.find(
-  (walkthrough) => walkthrough.tapeId === "the-locked-positions",
+  (walkthrough) => walkthrough.tapeId === "lq-05-ten-locked-positions-2026-12-09",
 );
 assert.ok(recording);
 
@@ -79,7 +79,9 @@ describe("the light-quanta tour is a complete equation-free path", () => {
       for (const choice of step.choices)
         expect(html).toContain('data-candidate-id="' + choice.candidateId + '"');
     }
-    expect(html).toContain('href="/tapes/the-locked-positions/"');
+    expect(html).toContain('href="/tapes/lq-05-ten-locked-positions-2026-12-09/"');
+    expect(html).toContain('href="/tapes/lq-01-waves-in-and-out-of-step-2026-12-09/"');
+    expect(html).toContain("From a dark centre to a bright fringe");
     expect(html).toContain('href="/papers/light-quanta/view/parallel/#s8-p7"');
     expect(html).toContain('id="tour-finish"');
   });
@@ -112,6 +114,26 @@ describe("the light-quanta tour is a complete equation-free path", () => {
     await expect(
       lightQuantaTourSpec({ ...step, reveal: { ...step.reveal, id: "lq-01-unequal-amplitudes" } }),
     ).rejects.toMatchObject({ code: "light-quanta-tour-binding" });
+  });
+
+  test("the wave comparison refuses a changed scientific stop before showing its result", async () => {
+    const step = stepFor("lq-01");
+    const wave = WALKTHROUGH_CATALOGUE.walkthroughs.find((entry) => entry.tapeId === step.reveal.id);
+    assert(wave);
+    const altered: WalkthroughCatalogue = {
+      problems: [],
+      walkthroughs: [{
+        ...wave,
+        checkpoints: wave.checkpoints.map((stop, index) => index !== 1 || !stop.tape ? stop : {
+          ...stop,
+          tape: {
+            ...stop.tape,
+            acceptedCheckpoint: { ...stop.tape.acceptedCheckpoint, digest: "host:sha256:" + "0".repeat(64) },
+          },
+        }),
+      }],
+    };
+    await expect(lightQuantaTourSpec(step, altered)).rejects.toMatchObject({ code: "light-quanta-tour-tape" });
   });
 
   test("(lightQuantaTourSpec.ts:288) the lamp comparison refuses a different question or reveal", async () => {

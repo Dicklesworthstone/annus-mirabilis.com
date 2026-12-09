@@ -55,7 +55,7 @@ steps:
     kind: instrument
     instrument: lq-01
     promptId: lq-01-predict-phase-shift
-    preset: lq-01-equal-amplitudes
+    tape: lq-01-waves-in-and-out-of-step-2026-12-09
     minutes: 2
     purpose: "Before the parcels: the wave description's own great success. Two equal waves meet, and shifting one of them changes the brightness where they land."
     tourPrediction:
@@ -77,7 +77,7 @@ steps:
     kind: instrument
     instrument: lq-05
     promptId: lq-05-predict-ten-points
-    tape: the-locked-positions
+    tape: lq-05-ten-locked-positions-2026-12-09
     minutes: 2
     purpose: "The counting the paper leans on. Independent placements multiply their chances, and locking the objects together changes the answer completely."
     tourPrediction:

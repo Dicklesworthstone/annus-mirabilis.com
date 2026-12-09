@@ -89,7 +89,7 @@ export function LightQuantaTourInstrument({
             Open {spec.id.toUpperCase()} in full (this shows equations)
           </a>
           {spec.walkthroughHref ? (
-            <a href={spec.walkthroughHref}>Open the recorded locked-positions walkthrough</a>
+            <a href={spec.walkthroughHref}>Open the “{step.reveal.label}” walkthrough</a>
           ) : null}
           <a href="#tour-finish">Continue to what the paper claims</a>
         </div>

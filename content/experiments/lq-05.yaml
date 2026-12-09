@@ -286,6 +286,7 @@ tapeModel:
   modelId: lq05-independent-configurations-v1
   modelVersion: 1
 teachingTapes:
+  - lq-05-ten-locked-positions-2026-12-09
   - lq-05-journey-stage-e-2026-12-09
   - the-locked-positions
   - lq-05-journey-stage-e
