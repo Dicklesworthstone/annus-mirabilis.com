@@ -157,7 +157,7 @@ presets:
         outputId: roundTripSpeedLsPerS
         description: "The round-trip speed the same exchange reports is the constant the paper stipulates, and it is a consequence of the setting rather than a measurement of it."
   - instrumentId: sr-03
-    tapeId: the-boost-to-0.6c
+    tapeId: sr-03-boost-and-rod-2026-12-09
     purpose: "Follow the teaching tape through one boost and watch which pairs of events count as a length and which do not."
     lookFor:
       - scenarioId: kinematics-boost-0.6c

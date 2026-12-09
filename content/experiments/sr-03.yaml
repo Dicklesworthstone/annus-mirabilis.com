@@ -507,5 +507,7 @@ tapeModel:
   modelId: sr-03
   modelVersion: 1
 teachingTapes:
+  - tapeId: sr-03-boost-and-rod-2026-12-09
+    title: "Measuring a moving rod at 0.6c"
   - tapeId: the-boost-to-0.6c
     title: "The boost to 0.6c"

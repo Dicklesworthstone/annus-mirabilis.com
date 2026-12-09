@@ -33,6 +33,8 @@ function environmentAsRecorded(tape: TapeV2): ExperimentEnvironment {
     mode: tape.mode,
     modelId: tape.modelIdentity.modelId,
     modelVersion: tape.modelIdentity.modelVersion,
+    artifactDigest: tape.modelIdentity.artifactDigest,
+    evaluatorSourceHash: tape.modelIdentity.evaluatorSourceHash,
     constantSetId: tape.constantSetId,
     streamVersion: tape.streamVersion,
     allocationId: tape.allocationId,

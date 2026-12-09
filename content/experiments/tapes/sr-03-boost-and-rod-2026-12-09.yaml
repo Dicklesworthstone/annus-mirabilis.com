@@ -1,0 +1,140 @@
+tapeVersion: 2
+tapeId: sr-03-boost-and-rod-2026-12-09
+experimentId: sr-03
+mode: "sr-03:default"
+title: "Measuring a moving rod at 0.6c"
+description: "Choose pairs of endpoint events in two reference frames. The same ten-light-second rod measures eight light-seconds in the platform frame when its ends are read simultaneously."
+isTeachingSequence: true
+modelIdentity:
+  modelId: sr-03
+  modelVersion: "1"
+  artifactDigest: "host:sha256:3f60e499d6cf9c526cf6638fbddb3ed0ff0f3125f59499203fcc132e57d73de9"
+constantSetId: modern-si-2019
+seed: "0"
+streamVersion: 1
+allocationId: deterministic
+initialConditions:
+  rodRestFrame: k
+  v: 0.6
+  L0: 10
+  measuringFrame: K
+  endpointPairId: platform-simultaneous
+  R: 1.0
+  customT1: 0
+  customX1: 0
+  customT2: 0
+  customX2: 10
+events:
+  - kind: prediction
+    actionIndex: 1
+    instrumentId: sr-03
+    promptId: sr-03-predict-endpoint-pair
+    payload:
+      form: candidate
+      candidateId: earlier-trailing
+  - kind: control
+    actionIndex: 2
+    commandClass: measurement-change
+    commandId: select-the-rods-endpoints
+    parameterId: endpointPairId
+    value: frame-simultaneous
+    previousValue: platform-simultaneous
+  - kind: control
+    actionIndex: 3
+    commandClass: observer-change
+    commandId: measure-in-the-rods-rest-frame
+    parameterId: measuringFrame
+    previousValue: K
+    value: k
+checkpoints:
+  - actionIndex: 0
+    stepIndex: 1
+    simulatedTime: 0
+    digest: "host:sha256:2768e0756d0587040fb019d58f92f68de86cf273dbaa0a91c02cb77361eb1b5b"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Read two simultaneous platform marks"
+    teachingNote: "In the platform frame K the two marks are ten light-seconds apart and their clocks are read together. In the moving frame k the second reading occurs 7.5 seconds earlier. The rod misses at least one of these marks at the selected times."
+    expectedDisplayValues:
+      - label: "Time between platform readings in K"
+        outputId: temporalSeparationK
+        value: 0
+        unit: "s"
+        constantSetId: modern-si-2019
+      - label: "Time between the same readings in k"
+        outputId: temporalSeparationKPrime
+        value: -7.5
+        unit: "s"
+        constantSetId: modern-si-2019
+      - label: "Separation of the marks in k"
+        outputId: spatialSeparationKPrime
+        value: 12.5
+        unit: "ls"
+        constantSetId: modern-si-2019
+      - label: "Both readings lie on the rod ends"
+        outputId: readingsOnRodEnds
+        value: 0
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 2
+    stepIndex: 1
+    simulatedTime: 0
+    digest: "host:sha256:5df08c8375748fd427d192aa0bc476fbb0e29f40f7fe968c756ac132c38afca1"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Measure both rod ends at one time in K"
+    teachingNote: "Choose the actual ends of the moving rod at a single platform time. Their separation in K is eight light-seconds. In k these very same events occur six seconds apart."
+    expectedDisplayValues:
+      - label: "Time between endpoint readings in K"
+        outputId: temporalSeparationK
+        value: 0
+        unit: "s"
+        constantSetId: modern-si-2019
+      - label: "Rod length measured in K"
+        outputId: measuredLength
+        value: 8
+        unit: "ls"
+        constantSetId: modern-si-2019
+      - label: "Time between the same readings in k"
+        outputId: temporalSeparationKPrime
+        value: -6
+        unit: "s"
+        constantSetId: modern-si-2019
+      - label: "Lorentz factor"
+        outputId: gammaFactor
+        value: 1.25
+        unit: "1"
+        constantSetId: modern-si-2019
+  - actionIndex: 3
+    stepIndex: 1
+    simulatedTime: 0
+    digest: "host:sha256:8fc18281fc2411bf5d08d1c6c35825a0491abd592f15ba8a79946e0c29564956"
+    digestKind: host
+    checkpointVersion: 1
+    streamSemanticsVersion: 1
+    seed: "0"
+    streamPositions: []
+    label: "Measure both ends at one time in k"
+    teachingNote: "Choose simultaneous endpoint readings in the rest frame of the rod. Its proper length is ten light-seconds. These readings are 7.5 seconds apart in K, so they answer a different measurement question from the previous pair."
+    expectedDisplayValues:
+      - label: "Time between endpoint readings in k"
+        outputId: temporalSeparationKPrime
+        value: 0
+        unit: "s"
+        constantSetId: modern-si-2019
+      - label: "Rod length measured in k"
+        outputId: measuredLength
+        value: 10
+        unit: "ls"
+        constantSetId: modern-si-2019
+      - label: "Time between the same readings in K"
+        outputId: temporalSeparationK
+        value: 7.5
+        unit: "s"
+        constantSetId: modern-si-2019

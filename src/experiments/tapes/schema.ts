@@ -508,18 +508,15 @@ function validateEventEntry(raw: unknown, path: string): TapeEventEntry {
   if (typeof o.parameterId !== "string" || !o.parameterId.trim()) {
     throw new TapeValidationError("parameterId is required.", path);
   }
-  if (!isSettingValue(o.value)) {
+  if (
+    !isSettingValue(o.value) ||
+    (o.previousValue !== undefined && !isSettingValue(o.previousValue))
+  ) {
     throw new TapeValidationError(
-      "value must be a finite canonical SI number, or the name of an enumerated setting.",
+      "value and any previousValue must be finite canonical SI numbers or named settings.",
       path,
     );
   }
-  // previousValue is NOT validated here, and that is deliberate rather than an oversight. It was
-  // unvalidated before am-3xdx too, and adding a check costs one more bare throw site in a file
-  // the bare-throw ratchet has baselined at 66: every refusal here is TapeValidationError, whose
-  // signature is message-first rather than the code-first form AGENTS.md prescribes, so the whole
-  // file counts as inherited debt. Raising that baseline to carry validation this change does not
-  // need would be spending a gate's allowance on convenience. Recorded on am-3xdx instead.
   if (o.commandClass === "physical-intervention" && typeof o.atSimulatedTime !== "number") {
     throw new TapeValidationError("a physical-intervention event needs atSimulatedTime.", path);
   }
@@ -530,7 +527,7 @@ function validateEventEntry(raw: unknown, path: string): TapeEventEntry {
     commandId: o.commandId,
     parameterId: o.parameterId,
     value: o.value,
-    previousValue: typeof o.previousValue === "number" ? o.previousValue : undefined,
+    previousValue: o.previousValue,
     atSimulatedTime: typeof o.atSimulatedTime === "number" ? o.atSimulatedTime : undefined,
   });
 }

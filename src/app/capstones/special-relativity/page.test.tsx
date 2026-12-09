@@ -206,13 +206,8 @@ describe("the special-relativity capstone page", () => {
       expect(html).toContain(`href="/papers/${PAPER}/view/parallel/#${equation.displayUnit}"`);
     for (const preset of capstone.presets) {
       expect(html).toContain(`href="/lab/${preset.instrumentId}/"`);
-      // ASSERTED THROUGH THE HELPER, not against a hand-built string, because the string is not
-      // what the helper returns: this tape's id ends in "0.6c", `lastSegmentLooksLikeAFile` sees the
-      // dot, and `staticHostPath` therefore emits /tapes/the-boost-to-0.6c with NO trailing slash.
-      // The sibling capstone tests assert the slashed form and pass because none of their presets
-      // names a tape, so this is the first capstone to exercise that branch at all.
       if (preset.tapeId !== undefined) {
-        expect(tapePath(preset.tapeId)).toBe("/tapes/the-boost-to-0.6c");
+        expect(preset.tapeId).toBe("sr-03-boost-and-rod-2026-12-09");
         expect(html).toContain(`href="${tapePath(preset.tapeId)}"`);
       }
     }

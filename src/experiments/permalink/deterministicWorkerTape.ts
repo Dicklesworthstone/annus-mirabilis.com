@@ -75,6 +75,22 @@ function digestValue(value: unknown): DigestValue {
   throw new TypeError("A scientific checkpoint contains an unsupported result field.");
 }
 
+/** Bind every recorded change to the complete worker result it reached. Single calculations
+ * retain the original output digest, so existing notebook recordings keep their identity. */
+export async function deterministicSequenceDigest(
+  calculationDigest: string,
+  history: Pick<TapeV2, "initialConditions" | "events">,
+): Promise<string> {
+  if (history.events.length === 0) return calculationDigest;
+  const { digest } = await scientificDigest({
+    format: "deterministic-worker-control-sequence-v1",
+    calculationDigest,
+    initialConditions: digestValue(history.initialConditions),
+    events: digestValue(history.events),
+  });
+  return digest;
+}
+
 /**
  * A deterministic worker records the complete accepted calculation as a self-contained stop.
  * It does not infer a control history from the current settings. Existing authored settings tapes
@@ -118,12 +134,26 @@ export function createDeterministicScientificTape(
     )
       return `The ${owner.label} model has no random stream; its checkpoint must remain deterministic.`;
     if (
-      tape.events.length !== 0 ||
-      tape.acceptedCheckpoint.acceptedActionIndex !== 0 ||
       tape.acceptedCheckpoint.acceptedInputRevision !== 0 ||
-      states.length !== 1
+      tape.acceptedCheckpoint.acceptedActionIndex !== (tape.events.at(-1)?.actionIndex ?? 0) ||
+      states.length !== tape.events.length + 1
     )
-      return `This ${owner.label} recording needs one complete calculation, without an inferred control history.`;
+      return `The ${owner.label} recording does not reach its recorded checkpoint.`;
+    // A declared sequence must account for the complete before/after state at every stop.
+    // A validator may otherwise coerce a recorded control or silently change a second field.
+    let prior = initial;
+    for (const [index, event] of tape.events.entries()) {
+      const next = states[index + 1];
+      const wire = next && tapeStateOf(next);
+      if (
+        !wire ||
+        event.previousValue === undefined ||
+        !Object.is(event.previousValue, prior[event.paramId]) ||
+        !sameSettings(wire, { ...prior, [event.paramId]: event.value })
+      )
+        return `The ${owner.label} sequence needs every change's exact previous and accepted settings.`;
+      prior = wire;
+    }
     if (!/^host:sha256:[a-f0-9]{64}$/.test(tape.acceptedCheckpoint.digest))
       return `This ${owner.label} checkpoint needs a scientific SHA-256 digest of its complete results.`;
     return null;
@@ -219,7 +249,8 @@ export function createDeterministicScientificTape(
       async verify(tape: TapeV2, publication: VerifiablePublication) {
         const calculated = await checkpointDigest(publication);
         if (calculated.kind !== "digest") return calculated.notice;
-        return calculated.digest === tape.acceptedCheckpoint.digest
+        return (await deterministicSequenceDigest(calculated.digest, tape)) ===
+          tape.acceptedCheckpoint.digest
           ? null
           : `The ${owner.label} owner's complete results do not match the recorded checkpoint.`;
       },
