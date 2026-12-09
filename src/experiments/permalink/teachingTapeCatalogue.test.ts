@@ -1,7 +1,7 @@
 /**
  * THE GENERATED CATALOGUE REPLAYS WITHOUT A NODE LOADER (am-2rl9, dispatch 382).
  *
- * `teachingTapeReplay.test.ts` proves ME-01 replays `the-two-pulses`, but it reaches the records
+ * `teachingTapeReplay.test.ts` exercises the ME-01 replay runner, but it reaches the records
  * through `loadWireTeachingTapes`, which uses `node:fs` and cannot run where an instrument runs.
  * This proves the same replay through the artifact a browser would get: an imported JSON module and
  * nothing else.
@@ -16,6 +16,7 @@ import { strictParse } from "../../content/schemas/strictParse.ts";
 import { loadWireTeachingTapes } from "../../content/teachingTapes.ts";
 import { ME01_TAPE } from "../me01/tape.ts";
 import { validateControlTape } from "../tapes/schema.ts";
+import { playWalkthrough } from "./playWalkthrough.ts";
 import { replayTape } from "./replay.ts";
 import { createSessionReplayRunner, tapeForSettings } from "./sessionTape.ts";
 import {
@@ -27,10 +28,10 @@ import { teachingStepIndexForCheckpoint } from "./teachingTapeResolver.ts";
 import type { TapeV2 } from "./types.ts";
 
 const ROOT = resolve(new URL("../../../", import.meta.url).pathname);
-const TAPE_ID = "the-two-pulses";
+const TAPE_ID = "me-01-opposite-pulses-2026-12-09";
 const record = validateControlTape(
   strictParse(
-    readFileSync(resolve(ROOT, "content/experiments/tapes/the-two-pulses.yaml"), "utf8"),
+    readFileSync(resolve(ROOT, `content/experiments/tapes/${TAPE_ID}.yaml`), "utf8"),
     "yaml",
   ),
 );
@@ -84,7 +85,7 @@ describe("the generated teaching-tape catalogue", () => {
     }
   });
 
-  test("ME-01 replays the-two-pulses through the catalogue alone", () => {
+  test("ME-01 reproduces every current two-pulses checkpoint through the catalogue alone", () => {
     const authored = TEACHING_TAPES.get(TAPE_ID);
     if (!authored) throw new Error("the catalogue does not carry the walkthrough");
     const opening = tapeForSettings(ME01_TAPE, {
@@ -93,10 +94,8 @@ describe("the generated teaching-tape catalogue", () => {
     });
     if (!opening) throw new Error("ME-01 refused the walkthrough's opening settings");
 
-    let reproduced = 0;
-    for (let i = 0; i < record.checkpoints.length; i++) {
-      const cp = record.checkpoints[i];
-      if (!cp) continue;
+    expect(record.checkpoints.map((stop) => stop.actionIndex)).toEqual([0, 1, 2, 3]);
+    for (const [i, cp] of record.checkpoints.entries()) {
       const stepIndex = teachingStepIndexForCheckpoint(i);
       const runner = createSessionReplayRunner(
         ME01_TAPE,
@@ -112,13 +111,22 @@ describe("the generated teaching-tape catalogue", () => {
         ...(stepIndex === null ? {} : { teachingTapeRef: { tapeId: TAPE_ID, stepIndex } }),
       };
       // The resolver here is the generated one: no node:fs on this path.
-      if (replayTape(tape, { ...runner, resolveTeachingTape }).kind === "success") reproduced += 1;
+      const outcome = replayTape(tape, { ...runner, resolveTeachingTape });
+      expect(outcome.kind, cp.label).toBe("success");
+      expect(runner.getAcceptedCheckpoint().digest).toBe(cp.digest);
     }
-    console.log(
-      `[teaching-tape catalogue] ${reproduced} of ${record.checkpoints.length} checkpoints reproduced from the generated artifact`,
+  });
+
+  test("the archived two-pulses catalogue entry retains its incompatible source identity", () => {
+    const archivedId = "the-two-pulses";
+    expect(resolveTeachingTape(archivedId)?.modelIdentity.artifactDigest).not.toBe(
+      ME01_TAPE.environment.artifactDigest,
     );
-    // A floor, not a census: checkpoint 3's recorded digest is a content finding on am-2rl9, so
-    // repairing that record turns this greener rather than red.
-    expect(reproduced).toBeGreaterThanOrEqual(3);
+    const owner = ME01_TAPE.createSession("me-01-catalogue-archive");
+    const before = owner.getSnapshot();
+    const result = playWalkthrough(ME01_TAPE, owner, archivedId);
+    expect(result.kind).toBe("refused");
+    if (result.kind === "refused") expect(result.code).toBe("tape-artifact-mismatch");
+    expect(owner.getSnapshot()).toBe(before);
   });
 });

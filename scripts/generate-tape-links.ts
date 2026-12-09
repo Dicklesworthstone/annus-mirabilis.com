@@ -54,6 +54,7 @@ import { LQ09_TAPE } from "../src/experiments/lq09/tape.ts";
 import { ME01_TAPE } from "../src/experiments/me01/tape.ts";
 import { ME02_TAPE } from "../src/experiments/me02/tape.ts";
 import { ME03_TAPE } from "../src/experiments/me03/tape.ts";
+import { compactCatalogueTape } from "../src/experiments/permalink/catalogueWire.ts";
 import { encodeTapePermalink } from "../src/experiments/permalink/codec.ts";
 import { MAX_PERMALINK_URL_LENGTH } from "../src/experiments/permalink/codecCore.ts";
 import {
@@ -251,6 +252,12 @@ export const BOUND_LABORATORIES: readonly string[] = Object.freeze(
  * walkthrough missing from a resolver and one that never existed look identical to a caller.
  */
 async function generateTeachingTapes(root: string) {
+  // Finish V8 replay before retaining the expanded catalogues and the WASM tracer in this process.
+  const { stdout } = await promisify(execFile)(
+    "node",
+    ["--experimental-strip-types", resolve(root, "scripts/verify-worker-walkthroughs.ts"), root],
+    { cwd: root },
+  );
   const { tapes, problems } = loadWireTeachingTapes(root);
   const catalogue = loadWalkthroughCatalogue(root);
   // The wire format alone cannot establish compatibility with today's evaluator. Restore
@@ -273,11 +280,6 @@ async function generateTeachingTapes(root: string) {
   // workers were recorded in V8. Recheck each recording in its authoring engine.
   const { verifyWorkerWalkthroughs } = await import("./verify-worker-walkthroughs.ts");
   const tracer = await verifyWorkerWalkthroughs(root, catalogue.walkthroughs);
-  const { stdout } = await promisify(execFile)(
-    "node",
-    ["--experimental-strip-types", resolve(root, "scripts/verify-worker-walkthroughs.ts"), root],
-    { cwd: root },
-  );
   const workerReplay: Record<string, WorkerReplayReceipt> = { ...tracer, ...JSON.parse(stdout) };
   for (const [id, receipt] of Object.entries(workerReplay)) sessionReplay[id] = receipt.verified;
   await writeFile(
@@ -299,11 +301,11 @@ async function generateTeachingTapes(root: string) {
   );
   await writeFile(
     resolve(root, "src/generated/teaching-tapes.json"),
-    `${JSON.stringify({ tapes: byId, problems }, null, 2)}\n`,
+    `${JSON.stringify({ tapes: byId, problems }, compactCatalogueTape, 2)}\n`,
   );
   await writeFile(
     resolve(root, "src/generated/walkthroughs.json"),
-    `${JSON.stringify({ ...catalogue, walkthroughs }, null, 2)}\n`,
+    `${JSON.stringify({ ...catalogue, walkthroughs }, compactCatalogueTape, 2)}\n`,
   );
   await writeFile(
     resolve(root, "src/generated/session-replay.json"),
