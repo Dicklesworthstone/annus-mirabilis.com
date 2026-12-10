@@ -85,6 +85,58 @@ function change(root: HTMLElement, selector: string, value: string) {
 }
 
 describe("real split reader controller", () => {
+  test("standalone links keep the current passage and safe settings through native navigation", () => {
+    const root = comparison(
+      1280,
+      "?panes=german,reading&detail=2&notation=modern&lens=modern&note=private&tape=private",
+      "#s1-p1-s1",
+    );
+    const source = q<HTMLAnchorElement>(root, "[data-split-source-face-link]");
+    const reading = q<HTMLAnchorElement>(root, "[data-split-companion-face-link]");
+    expect(source.hash).toBe("#s1-p1-s1");
+    expect(reading.hash).toBe("#argument");
+    for (const link of [source, reading]) {
+      expect([...new URL(link.href).searchParams]).toEqual([
+        ["detail", "2"],
+        ["notation", "modern"],
+        ["lens", "modern"],
+      ]);
+    }
+
+    // Alignment can replace the fragment without firing hashchange. Copy/open must still use it.
+    window.history.replaceState(null, "", "?panes=german,reading&detail=overview#en-s1-p1-s1");
+    source.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(source.hash).toBe("#s1-p1-s1");
+    expect(source.search).toBe("?detail=overview");
+    window.history.replaceState(null, "", "?panes=german,reading&detail=full#pane-b--argument");
+    const modifiedClick = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+    reading.dispatchEvent(modifiedClick);
+    expect(modifiedClick.defaultPrevented).toBe(false);
+    expect(reading.hash).toBe("#argument");
+    expect(reading.search).toBe("?detail=full");
+  });
+
+  test("opening a scan on its own retains the resolved page after lazy viewer arrival", () => {
+    const root = comparison(
+      1280,
+      "?panes=german,facsimile&split-scan=s1-p1",
+      "#split-companion-pane",
+    );
+    const link = q<HTMLAnchorElement>(root, "[data-split-companion-face-link]");
+    expect(link.hash).toBe("#s1-p1");
+    q(root, "[data-split-role=companion]").insertAdjacentHTML(
+      "beforeend",
+      '<div data-facsimile-reader data-facsimile-resolved-target="facsimile-page-3"><a data-facsimile-page-link data-facsimile-target="facsimile-page-3" aria-current="page">893</a></div>',
+    );
+    link.dispatchEvent(new Event("focusin", { bubbles: true }));
+    expect(link.hash).toBe("#facsimile-page-3");
+    expect(link.search).toBe("");
+  });
+
   test("desktop has both full panes and source choice changes only the rendered language", () => {
     const root = comparison();
     expect(q(root, "[data-split-language=gloss]").hidden).toBe(true);

@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { plainText } from "../../content/schemas/inlines.ts";
 import { loadPaper } from "../../content/server.ts";
+import { installDom, uninstallDom } from "../../testing/reactDom.ts";
 import { FaceFallback } from "../FaceFallback.tsx";
-import { loadBilingualEdition } from "../faces/bilingualLoader.ts";
 import { buildAlignmentIndex } from "../faces/alignment.ts";
+import { loadBilingualEdition } from "../faces/bilingualLoader.ts";
+import { faceLinkHref } from "../paperRoutes.ts";
+import { attachSplitReader } from "./controller.ts";
 import { SplitReadingView } from "./SplitReadingView.tsx";
-import { splitSourceSection } from "./sourceSection.ts";
 import { SPLIT_GLOSS_PREFIX } from "./selection.ts";
+import { splitSourceSection } from "./sourceSection.ts";
 
 const textOf = (html: string) =>
   html
@@ -33,6 +36,69 @@ function uniqueIds(html: string) {
 }
 
 describe("published split reading markup", () => {
+  test("the published relativity source and explanation retain their passage when opened alone", async () => {
+    const paper = "special-relativity";
+    const section = "s1";
+    const payload = await loadPaper(paper);
+    const html = renderToStaticMarkup(
+      await SplitReadingView({
+        payload,
+        edition: await loadBilingualEdition(paper),
+        section,
+        availability: {},
+      }),
+    );
+    await installDom();
+    let detach: (() => void) | undefined;
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        `${faceLinkHref(paper, "split", section)}?panes=english,reading&detail=2&notation=modern#en-s1-p10-s1b`,
+      );
+      document.body.innerHTML = html;
+      const root = document.querySelector<HTMLElement>("[data-split-comparison]");
+      expect(root).not.toBeNull();
+      if (!root) throw new Error("Missing published split reader");
+      detach = attachSplitReader(root, {
+        paper,
+        section,
+        sections: payload.paper.sections.map((s) => s.id),
+        argumentSections: Object.fromEntries(payload.arguments.map((a) => [a.id, a.section])),
+        sectionHrefs: Object.fromEntries(
+          payload.paper.sections.map((s) => [s.id, faceLinkHref(paper, "split", s.id)]),
+        ),
+        faceHrefs: {
+          parallel: faceLinkHref(paper, "parallel", section),
+          german: faceLinkHref(paper, "german", section),
+          english: faceLinkHref(paper, "english", section),
+          gloss: faceLinkHref(paper, "gloss", section),
+          reading: faceLinkHref(paper, "reading", section),
+          results: faceLinkHref(paper, "results", section),
+          facsimile: faceLinkHref(paper, "facsimile", section),
+        },
+      });
+      const source = root.querySelector<HTMLAnchorElement>("[data-split-source-face-link]");
+      const explanation = root.querySelector<HTMLAnchorElement>("[data-split-companion-face-link]");
+      expect(source?.hash).toBe("#s1-p10-s1b");
+      expect(source?.search).toBe("?detail=2&notation=modern");
+      expect(explanation?.hash).toBe("#arg-sr-synchronization");
+      const jump = root.querySelector<HTMLAnchorElement>(
+        'a[data-split-go="companion"][href="#pane-b--arg-sr-synchronization"]',
+      );
+      expect(jump).not.toBeNull();
+      jump?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      expect(window.location.hash).toBe("#pane-b--arg-sr-synchronization");
+      expect(explanation?.hash).toBe("#arg-sr-synchronization");
+      // This real argument covers several source paragraphs: keep the section rather than
+      // silently picking one of them as though it were an exact inverse correspondence.
+      expect(source?.hash).toBe("#s1");
+    } finally {
+      detach?.();
+      await uninstallDom();
+    }
+  }, 30000);
+
   for (const paperId of ["brownian-motion", "light-quanta", "special-relativity", "mass-energy"]) {
     test(`${paperId} starts with actual bilingual prose and the first section's authored explanation`, async () => {
       const payload = await loadPaper(paperId);
@@ -69,9 +135,13 @@ describe("published split reading markup", () => {
       expect(firstSentence).toBeDefined();
       expect(ids.has(`${SPLIT_GLOSS_PREFIX}${firstSentence?.id}`)).toBe(true);
       expect(html).toContain('data-split-language="gloss"');
-      expect(html.match(/<noscript>[\s\S]*?<\/noscript>/g)?.some(
-        (fallback) => fallback.includes(`href="/papers/${paperId}/${first.id}/view/gloss/"`),
-      )).toBe(true);
+      expect(
+        html
+          .match(/<noscript>[\s\S]*?<\/noscript>/g)
+          ?.some((fallback) =>
+            fallback.includes(`href="/papers/${paperId}/${first.id}/view/gloss/"`),
+          ),
+      ).toBe(true);
       expect(html).toContain('data-split-gloss-tools="true" hidden=""');
       for (const a of args) {
         expect(ids.has(`pane-b--${a.id}`)).toBe(true);

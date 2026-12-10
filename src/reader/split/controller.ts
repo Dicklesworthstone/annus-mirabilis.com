@@ -10,6 +10,7 @@ import {
   splitSelectionFromSearch,
   withSplitSelection,
 } from "./selection.ts";
+import { splitStandaloneHref } from "./standaloneLinks.ts";
 
 const modified = (event: MouseEvent) =>
   event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
@@ -66,6 +67,20 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   const resultsNext = results.nextSibling;
   const restoreResults = () => {
     if (results.parentNode !== companionPane) companionPane.insertBefore(results, resultsNext);
+  };
+
+  const standaloneLinks = "a[data-split-source-face-link], a[data-split-companion-face-link]";
+  const refreshStandaloneLinks = () => {
+    const current = new URL(win.location.href);
+    for (const link of root.querySelectorAll<HTMLAnchorElement>(standaloneLinks)) {
+      const face = link.hasAttribute("data-split-source-face-link")
+        ? selection.source
+        : selection.companion;
+      link.href = splitStandaloneHref(root, scope, face, current);
+    }
+  };
+  const prepareStandaloneLink = (event: Event) => {
+    if ((event.target as Element | null)?.closest(standaloneLinks)) refreshStandaloneLinks();
   };
 
   const render = () => {
@@ -149,7 +164,6 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     }
     const sourceLink = root.querySelector<HTMLAnchorElement>("[data-split-source-face-link]");
     if (sourceLink) {
-      sourceLink.href = scope.faceHrefs[selection.source];
       sourceLink.textContent = primaryReading
         ? "Open this explanation on its own"
         : primaryResults
@@ -158,15 +172,14 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     }
     const companionLink = root.querySelector<HTMLAnchorElement>("[data-split-companion-face-link]");
     if (companionLink) {
-      companionLink.href = scope.faceHrefs[selection.companion];
       companionLink.textContent =
         selection.companion === "reading"
           ? "Open this explanation on its own"
           : selection.companion === "facsimile"
             ? "Open this scan on its own"
             : "Open these results on their own";
-      if (selection.companion === "facsimile") companionLink.hash = root.dataset.splitScanTarget;
     }
+    refreshStandaloneLinks();
     for (const link of root.querySelectorAll<HTMLAnchorElement>("[data-split-section-link]")) {
       const next = withSplitSelection(new URL(link.href), selection);
       const current = new URL(win.location.href);
@@ -299,6 +312,7 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   };
 
   const onClick = (event: MouseEvent) => {
+    prepareStandaloneLink(event);
     if (modified(event)) return;
     const target = event.target as Element | null;
     const tab = target?.closest<HTMLElement>("[data-split-tab]");
@@ -398,6 +412,10 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
   const resize = () => render();
   root.addEventListener("change", onChange);
   root.addEventListener("click", onClick);
+  // Alignment and the lazy scan can update their place without a history event. Refresh the
+  // actual href before native activation or copying, including modified and middle clicks.
+  const prepareEvents = ["pointerdown", "focusin", "contextmenu", "auxclick"] as const;
+  for (const event of prepareEvents) root.addEventListener(event, prepareStandaloneLink);
   root.addEventListener("keydown", onKeyDown);
   sourcePane.addEventListener("keydown", sourceKeys, true);
   win.addEventListener("popstate", restore);
@@ -409,6 +427,7 @@ export function attachSplitReader(root: HTMLElement, scope: SplitLocation): () =
     companionPane.removeEventListener("facsimile-page-selected", pageSelected);
     root.removeEventListener("change", onChange);
     root.removeEventListener("click", onClick);
+    for (const event of prepareEvents) root.removeEventListener(event, prepareStandaloneLink);
     root.removeEventListener("keydown", onKeyDown);
     sourcePane.removeEventListener("keydown", sourceKeys, true);
     win.removeEventListener("popstate", restore);
