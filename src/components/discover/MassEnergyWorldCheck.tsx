@@ -124,6 +124,7 @@ export function MassEnergyWorldCheck({
       <BoundaryLedgerLab
         example={example}
         session={session}
+        journeyRecording
         showComparison={false}
         title="The boundary ledger, for the check"
       />

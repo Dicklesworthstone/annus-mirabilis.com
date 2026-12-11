@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { getKernelListingsForInstrument } from "../../../content/kernel/listings.ts";
+import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
 import { modelNoteFromView } from "../../../experiments/labels/modelNoteData.ts";
@@ -82,6 +83,7 @@ export function BoundaryLedgerLab({
   title = "System-boundary energy ledger with cited energy-source cards",
   session: sharedSession,
   showComparison = true,
+  journeyRecording = false,
 }: {
   example?: PreparedMe03Example | undefined;
   instanceId?: string | undefined;
@@ -95,6 +97,8 @@ export function BoundaryLedgerLab({
   session?: ReturnType<typeof createMe03Session> | undefined;
   /** Chapter investigations capture their shared owner; the optional comparison owns a separate run. */
   showComparison?: boolean;
+  /** Publish only the primary journey check's accepted recording for source detours. */
+  journeyRecording?: boolean;
 }) {
   const id = useId();
   const [session] = useState(
@@ -113,6 +117,7 @@ export function BoundaryLedgerLab({
     (restored) => setDraft(toMe03Draft(restored)),
     { restoreFromLocation: restoreFromLocation && !sharedSession },
   );
+  useJourneyRecordingPublisher("me-03", tapeLink, journeyRecording);
 
   const fallbackParams = example?.parameters ?? ME03_DEFAULTS;
   const accepted = view.accepted;

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { getKernelListingsForInstrument } from "../../content/kernel/listings.ts";
+import { useJourneyRecordingPublisher } from "../../discovery/JourneyRecordingContext.tsx";
 import { EquationScope } from "../../equations/EquationScope.tsx";
 import { SemanticEquation } from "../../equations/SemanticEquation.tsx";
 import type { CompiledEquation } from "../../equations/viewTypes.ts";
@@ -101,6 +102,7 @@ export function TracerLab({
   session: sharedSession,
   visibilityRegion,
   linked = true,
+  journeyRecording = false,
   workerFactory = createBm01BrowserChannel,
 }: {
   example: PreparedBm01Example;
@@ -121,6 +123,8 @@ export function TracerLab({
    * Reader clarifications and the page's optional second ensemble keep an independent setup.
    */
   linked?: boolean;
+  /** Publish only the primary journey check's accepted recording for source detours. */
+  journeyRecording?: boolean;
   workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const generatedId = useId();
@@ -220,6 +224,7 @@ export function TracerLab({
     workerWalkthrough,
     draftRevision,
   );
+  useJourneyRecordingPublisher("bm-01", tapeLink, journeyRecording && failure === null);
   // The tracer paths and the controls come first; the spread the prompts ask about waits.
   const gate = usePredictGate("bm-01", BM01_PROMPTS);
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
+import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
 import { modelNoteFromView } from "../../../experiments/labels/modelNoteData.ts";
@@ -64,6 +65,8 @@ export type PhotoelectricLabProps = Readonly<{
    * laboratory keeps these controls off.
    */
   linked?: boolean;
+  /** Capture the primary journey check without enabling its sharing controls or URL restoration. */
+  journeyRecording?: boolean;
   /** Reader placements keep sharing and recordings without restoring the paper's URL. */
   restoreFromLocation?: boolean;
   /**
@@ -184,6 +187,7 @@ export function PhotoelectricLab({
   millikan,
   readings = true,
   linked = true,
+  journeyRecording = false,
   restoreFromLocation = true,
   predict = true,
   highlightPaper = false,
@@ -229,10 +233,11 @@ export function PhotoelectricLab({
     LQ08_TAPE,
     session,
     accepted?.parameters ?? null,
-    linked,
+    linked || journeyRecording,
     undefined,
-    { restoreFromLocation },
+    { restoreFromLocation: linked && restoreFromLocation },
   );
+  useJourneyRecordingPublisher("lq-08", tapeLink, journeyRecording);
 
   const outputs = accepted?.outputs ?? [];
   const find = (id: string) => outputs.find((o) => o.quantityId === id);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import type { WorldCheck as WorldCheckType } from "../../content/schemas/journey.ts";
 import { KnowledgeCardView } from "../../discovery/cards/KnowledgeCard.tsx";
 import type { KnowledgeCard } from "../../discovery/cards/types.ts";
@@ -111,6 +111,7 @@ export function RelativityWorldCheck({
       <MovingClocksLab
         example={example}
         session={session}
+        journeyRecording
         onValidationStateChange={session.validationStateChanged}
       />
       <WorldCheck check={check} live={live} />

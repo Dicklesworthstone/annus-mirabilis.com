@@ -123,6 +123,7 @@ export function BrownianWorldCheck({
         <TracerLab
           example={example}
           session={session}
+          journeyRecording
           visibilityRegion={visibilityRegion}
           title="The tracer ensemble, for the check"
           equationScope="world-check"

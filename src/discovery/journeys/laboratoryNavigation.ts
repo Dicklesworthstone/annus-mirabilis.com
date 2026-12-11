@@ -26,14 +26,38 @@ const ADDITIONAL_LABS: Readonly<Record<string, Readonly<Record<string, readonly 
   "mass-energy": { "step-03": ["sr-10"] },
 };
 
-/** This existing world-check section follows the authored argument stages on the live route. */
+/** Existing world-check sections follow the authored argument stages on the live routes. */
 const WORLD_CHECK_STEPS: Readonly<Record<string, JourneyNavigation["steps"]>> = {
+  "brownian-motion": [
+    {
+      id: "step-06",
+      anchor: "step-06",
+      title: "A number a microscope can follow",
+      labs: ["bm-01"],
+    },
+  ],
+  "light-quanta": [
+    {
+      id: "step-08",
+      anchor: "step-08",
+      title: "A number the paper set down in advance",
+      labs: ["lq-08"],
+    },
+  ],
   "special-relativity": [
     {
       id: "step-08",
       anchor: "step-08",
       title: "What had already been measured",
-      labs: ["sr-06", "sr-09", "sr-08"],
+      labs: ["sr-06", "sr-09", "sr-08", "sr-05"],
+    },
+  ],
+  "mass-energy": [
+    {
+      id: "step-06",
+      anchor: "step-06",
+      title: "Where the paper says to look",
+      labs: ["me-03"],
     },
   ],
 };

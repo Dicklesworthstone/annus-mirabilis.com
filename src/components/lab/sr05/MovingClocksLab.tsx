@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { typedOrNaN } from "../../../experiments/controls/typedNumber.ts";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
@@ -51,6 +52,8 @@ export type MovingClocksLabProps = Readonly<{
    * setup its page gave it rather than taking one from an address it does not own (dispatch 335).
    */
   restoreFromLocation?: boolean | undefined;
+  /** Publish only the primary journey check's accepted recording for source detours. */
+  journeyRecording?: boolean;
   highlightPaper?: boolean | undefined;
   /** A chapter may capture the retained result only after both refused forms are resolved. */
   onValidationStateChange?: ((state: "invalid" | "restored") => void) | undefined;
@@ -124,6 +127,7 @@ export function MovingClocksLab({
   example,
   session: sharedSession,
   restoreFromLocation = false,
+  journeyRecording = false,
   highlightPaper = false,
   onValidationStateChange,
 }: MovingClocksLabProps) {
@@ -180,6 +184,7 @@ export function MovingClocksLab({
     },
     { restoreFromLocation },
   );
+  useJourneyRecordingPublisher("sr-05", tapeLink, journeyRecording);
 
   const accepted = view.accepted;
   // Earned per snapshot (am-inst-execution-labels-5ywv): the build-time example is a static worked

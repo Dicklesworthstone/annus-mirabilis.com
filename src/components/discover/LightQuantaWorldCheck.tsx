@@ -98,6 +98,7 @@ export function LightQuantaWorldCheck({
       <PhotoelectricLab
         example={example}
         session={session}
+        journeyRecording
         millikan={millikan}
         readings={false}
         linked={false}
@@ -155,7 +156,9 @@ export function LightQuantaWorldCheck({
                 1905 argument.
               </p>
               <p>
-                <a href="/lab/lq-08/millikan/">Refit Millikan’s points and infer Planck’s constant</a>
+                <a href="/lab/lq-08/millikan/">
+                  Refit Millikan’s points and infer Planck’s constant
+                </a>
               </p>
             </>
           ) : (
