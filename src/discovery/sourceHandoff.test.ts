@@ -39,6 +39,7 @@ import {
   type JourneySourceNavigation,
   MAX_SOURCE_HANDOFF_HREF_LENGTH,
   propagateSourceReturnHref,
+  resolveJourneyRecordingReturn,
   resolveSourceReturn,
   sourcePaper,
 } from "./sourceHandoff.ts";
@@ -90,6 +91,18 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
       recording: encoded,
     });
     expect(resolved.target.sourceHref).toBe(source.pathname + source.search + source.hash);
+    const guideReturn = new URL(resolved.target.journeyHref, source.origin);
+    expect(guideReturn.pathname).toBe("/discover/mass-energy/");
+    expect(guideReturn.hash).toBe("#step-06");
+    expect(guideReturn.searchParams.has("tape")).toBe(false);
+    const embedded = await resolveJourneyRecordingReturn(
+      guideReturn.search,
+      guideReturn.pathname,
+      massEnergy,
+    );
+    assert(embedded.kind === "ready");
+    expect(embedded.tape).toEqual(recording);
+    expect(embedded.context).toEqual(resolved.context);
     const returned = new URL(resolved.target.href, source.origin);
     expect(returned.pathname).toBe("/lab/me-03/");
     expect([...returned.searchParams.keys()]).toEqual(["tape", "journey", "journey-step"]);
@@ -149,6 +162,17 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
         assert(resolved.kind === "ready");
         expect(resolved.target.laboratory).toBe(binding.environment.experimentId);
         expect(resolved.context.recording).toBe(saved);
+        const guideReturn = new URL(resolved.target.journeyHref, source.origin);
+        expect(guideReturn.pathname).toBe(`/discover/${paper}/`);
+        expect(guideReturn.hash).toBe("#step-08");
+        expect(guideReturn.searchParams.has("tape")).toBe(false);
+        const embedded = await resolveJourneyRecordingReturn(
+          guideReturn.search,
+          guideReturn.pathname,
+          guide,
+        );
+        assert(embedded.kind === "ready");
+        expect(embedded.tape).toEqual(captured.tape);
       }
       logger.log({
         testId: `${paper}-all-authored-jumps`,
@@ -185,6 +209,17 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
         assert(resolved.kind === "ready");
         expect(resolved.target.laboratory).toBe("bm-01");
         expect(resolved.context.recording).toBe(saved);
+        const guideReturn = new URL(resolved.target.journeyHref, source.origin);
+        expect(guideReturn.pathname).toBe("/discover/brownian-motion/");
+        expect(guideReturn.hash).toBe("#step-06");
+        expect(guideReturn.searchParams.has("tape")).toBe(false);
+        const embedded = await resolveJourneyRecordingReturn(
+          guideReturn.search,
+          guideReturn.pathname,
+          guide,
+        );
+        assert(embedded.kind === "ready");
+        expect(embedded.tape).toEqual(captured.tape);
         // The source reading's independently owned inline tracer still sees no lab input.
         expect(decodeBm01Settings(address.search)).toEqual({ kind: "absent" });
         expect(await loadWorkerTapeFromUrl(origin.binding, address.href)).toEqual({
@@ -259,10 +294,14 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
       bad.push(`?${query}`);
     }
     bad.push(source.search.replace("journey=mass-energy", "journey=%FF"));
-    for (const search of bad)
+    for (const search of bad) {
       expect(
         (await resolveSourceReturn(search, source.pathname, JOURNEY_SOURCE_NAVIGATION)).kind,
       ).toBe("invalid");
+      expect(
+        (await resolveJourneyRecordingReturn(search, "/discover/mass-energy/", massEnergy)).kind,
+      ).toBe("invalid");
+    }
   });
 
   test("another source paper or another laboratory's recording is never admitted", async () => {
@@ -312,7 +351,44 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
         (await resolveSourceReturn(address.search, address.pathname, JOURNEY_SOURCE_NAVIGATION))
           .kind,
       ).toBe(expected);
+      expect(
+        (await resolveJourneyRecordingReturn(address.search, "/discover/mass-energy/", massEnergy))
+          .kind,
+      ).toBe(expected);
     }
+  });
+
+  test("guide admission requires the exact guide route and leaves ordinary embedded tape URLs alone", async () => {
+    for (const path of ["/discover/mass-energy", "/discover/mass-energy/"])
+      expect((await resolveJourneyRecordingReturn(source.search, path, massEnergy)).kind).toBe(
+        "ready",
+      );
+    for (const path of [
+      "/discover/light-quanta/",
+      "/discover/mass-energy/other/",
+      "/discover/mass-energy/../light-quanta/",
+      "/papers/mass-energy/",
+      "/lab/me-03/",
+    ])
+      expect((await resolveJourneyRecordingReturn(source.search, path, massEnergy)).kind).toBe(
+        "invalid",
+      );
+    for (const search of ["", "?tape=another-instrument-recording", "?detail=3"])
+      expect(
+        await resolveJourneyRecordingReturn(search, "/discover/mass-energy/", massEnergy),
+      ).toEqual({ kind: "none" });
+    const other = navigation("light-quanta");
+    const otherJump = other.jumps[0];
+    assert(otherJump);
+    const wrongOwner = new URLSearchParams({
+      journey: "light-quanta",
+      "journey-source": otherJump.id,
+      "journey-recording": encoded,
+    });
+    expect(
+      (await resolveJourneyRecordingReturn(wrongOwner.toString(), "/discover/light-quanta/", other))
+        .kind,
+    ).toBe("invalid");
   });
 
   test("the complete source address and incoming query respect the 2048-character budget", async () => {
@@ -333,6 +409,15 @@ describe("an accepted laboratory recording survives a source-reading detour", ()
     ).toBe("ready");
     expect(
       (await resolveSourceReturn(`${bounded}a`, source.pathname, JOURNEY_SOURCE_NAVIGATION)).kind,
+    ).toBe("invalid");
+    const guidePath = "/discover/mass-energy/";
+    const boundedGuide =
+      prefix + "a".repeat(MAX_SOURCE_HANDOFF_HREF_LENGTH - guidePath.length - prefix.length);
+    const admitted = await resolveJourneyRecordingReturn(boundedGuide, guidePath, massEnergy);
+    assert(admitted.kind === "ready");
+    expect(admitted.target.journeyHref.length).toBeLessThanOrEqual(MAX_SOURCE_HANDOFF_HREF_LENGTH);
+    expect(
+      (await resolveJourneyRecordingReturn(`${boundedGuide}a`, guidePath, massEnergy)).kind,
     ).toBe("invalid");
   });
 });

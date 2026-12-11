@@ -100,17 +100,25 @@ describe("the reader returns to the calculation that sent it to the source", () 
       await render(source.pathname, source.search);
       await waitForDom(
         () => returnLink(main) !== null,
-        "The admitted real recording should offer its laboratory.",
+        "The admitted real recording should offer the guide's embedded experiment.",
       );
       const link = returnLink(main);
       assert(link);
       const returned = new URL(link.href);
-      expect(returned.pathname).toBe("/lab/me-03/");
-      expect(returned.searchParams.get("journey-step")).toBe("step-06");
-      expect(returned.searchParams.get("tape")).toBe(encoded);
-      const decoded = await decodeTapePermalinkInBrowser(returned.searchParams.get("tape") ?? "");
+      expect(returned.pathname).toBe("/discover/mass-energy/");
+      expect(returned.hash).toBe("#step-06");
+      expect(returned.searchParams.has("tape")).toBe(false);
+      expect(returned.searchParams.get("journey-source")).toBe(jump.id);
+      expect(returned.searchParams.get("journey-recording")).toBe(encoded);
+      const decoded = await decodeTapePermalinkInBrowser(
+        returned.searchParams.get("journey-recording") ?? "",
+      );
       assert(decoded.kind === "success");
       expect(decoded.tape.initialConditions.emittedEnergy).toBe(19);
+      const standalone = main.querySelector<HTMLAnchorElement>('nav a[href^="/lab/"]');
+      assert(standalone);
+      expect(new URL(standalone.href).pathname).toBe("/lab/me-03/");
+      expect(new URL(standalone.href).searchParams.get("tape")).toBe(encoded);
       const face = main.querySelector<HTMLAnchorElement>("[data-reading-face]");
       assert(face);
       expect(new URL(face.href).searchParams.get("journey-recording")).toBe(encoded);
@@ -127,7 +135,9 @@ describe("the reader returns to the calculation that sent it to the source", () 
       await waitForDom(() => returnLink(main) !== null, "Initial return missing.");
       await render("/papers/mass-energy/view/parallel/", "detail=3");
       await waitForDom(() => returnLink(main) !== null, "Face switch lost the admitted return.");
-      expect(new URL(returnLink(main)?.href ?? "").searchParams.get("tape")).toBe(encoded);
+      expect(new URL(returnLink(main)?.href ?? "").searchParams.get("journey-recording")).toBe(
+        encoded,
+      );
       await render(
         source.pathname,
         "journey=mass-energy&journey-source=unknown&journey-recording=bad",
@@ -192,7 +202,9 @@ describe("the reader returns to the calculation that sent it to the source", () 
         () => returnLink(main) !== null,
         "Equivalent query bytes hid the restored return.",
       );
-      expect(new URL(returnLink(main)?.href ?? "").searchParams.get("tape")).toBe(encoded);
+      expect(new URL(returnLink(main)?.href ?? "").searchParams.get("journey-recording")).toBe(
+        encoded,
+      );
       logger.log({ testId: "history-query-normalization", outcome: "passed" });
     });
   });

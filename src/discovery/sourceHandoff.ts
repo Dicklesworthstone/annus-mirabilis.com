@@ -1,4 +1,5 @@
 import type { DiscoveryPaper } from "../content/schemas/discovery.ts";
+import type { TapeV2 } from "../experiments/permalink/types.ts";
 import { JOURNEY_QUERY_KEY, JOURNEY_STEP_QUERY_KEY } from "./journeyHandoff.ts";
 
 export const JOURNEY_SOURCE_QUERY_KEY = "journey-source";
@@ -29,6 +30,7 @@ export type SourceReturnContext = Readonly<{
 
 export type SourceReturnTarget = Readonly<{
   href: string;
+  journeyHref: string;
   title: string;
   paper: DiscoveryPaper;
   laboratory: string;
@@ -41,10 +43,23 @@ export type SourceReturnResolution =
   | Readonly<{ kind: "invalid"; notice: string }>
   | Readonly<{ kind: "ready"; context: SourceReturnContext; target: SourceReturnTarget }>;
 
-const NONE: SourceReturnResolution = Object.freeze({ kind: "none" });
-const INVALID: SourceReturnResolution = Object.freeze({
+export type JourneyRecordingReturnResolution =
+  | Exclude<SourceReturnResolution, { kind: "ready" }>
+  | Readonly<{
+      kind: "ready";
+      context: SourceReturnContext;
+      target: SourceReturnTarget;
+      tape: TapeV2;
+    }>;
+
+const NONE: Extract<SourceReturnResolution, { kind: "none" }> = Object.freeze({ kind: "none" });
+const INVALID: Extract<SourceReturnResolution, { kind: "invalid" }> = Object.freeze({
   kind: "invalid",
   notice: "The saved laboratory link is unavailable. You can continue reading the paper.",
+});
+const INVALID_JOURNEY: JourneyRecordingReturnResolution = Object.freeze({
+  kind: "invalid",
+  notice: "The saved calculation is unavailable. You can continue using the guide.",
 });
 const RESERVED = [JOURNEY_QUERY_KEY, JOURNEY_SOURCE_QUERY_KEY, JOURNEY_RECORDING_QUERY_KEY];
 const IDENTIFIER = /^[A-Za-z][A-Za-z0-9._-]{0,179}$/;
@@ -133,21 +148,21 @@ function contextNavigation(
 }
 
 /**
- * Decode before offering a saved-laboratory return. Scientific compatibility and checkpoint
- * restoration remain the named laboratory owner's job; reading a passage starts no calculation.
+ * Source reading and guide arrival share admission. The namespaced recording never becomes the
+ * page's ?tape=, which could belong to an unrelated embedded instrument.
  */
-export async function resolveSourceReturn(
+async function admitReturn(
   search: string,
   pathname: string,
+  paper: DiscoveryPaper | null,
   navigationAll: readonly JourneySourceNavigation[],
-): Promise<SourceReturnResolution> {
+): Promise<JourneyRecordingReturnResolution> {
   const searchLength = search.length + (search.startsWith("?") ? 0 : 1);
   if (pathname.length + searchLength > MAX_SOURCE_HANDOFF_HREF_LENGTH || hasUnsafeSpacing(search))
     return INVALID;
   const query = new URLSearchParams(search);
   if (!RESERVED.some((key) => query.has(key))) return NONE;
   if (RESERVED.some((key) => query.getAll(key).length !== 1)) return INVALID;
-  const paper = sourcePaper(pathname);
   const jumpId = query.get(JOURNEY_SOURCE_QUERY_KEY);
   const recording = query.get(JOURNEY_RECORDING_QUERY_KEY);
   if (!paper || query.get(JOURNEY_QUERY_KEY) !== paper || !jumpId || !recording) return INVALID;
@@ -156,7 +171,17 @@ export async function resolveSourceReturn(
   if (!navigation) return INVALID;
   const sourceHref = buildSourceHandoffHref(jumpId, recording, navigation);
   const href = `/lab/${navigation.laboratory}/?tape=${recording}&${JOURNEY_QUERY_KEY}=${paper}&${JOURNEY_STEP_QUERY_KEY}=${navigation.step}`;
-  if (!sourceHref || href.length > MAX_SOURCE_HANDOFF_HREF_LENGTH) return INVALID;
+  const journeyQuery = sourceQuery(context)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join("&");
+  const journeyHref = `/discover/${paper}/?${journeyQuery}#${navigation.step}`;
+  if (
+    !sourceHref ||
+    href.length > MAX_SOURCE_HANDOFF_HREF_LENGTH ||
+    journeyHref.length > MAX_SOURCE_HANDOFF_HREF_LENGTH
+  )
+    return INVALID;
+  let tape: TapeV2;
   try {
     // Ordinary source reading does not load a tape codec. Only a handoff needs this admission.
     const { decodeTapePermalinkInBrowser } = await import(
@@ -170,14 +195,17 @@ export async function resolveSourceReturn(
       (decoded.tape.predictions?.length ?? 0) > 0
     )
       return INVALID;
+    tape = decoded.tape;
   } catch {
     return INVALID;
   }
   return {
     kind: "ready",
     context,
+    tape,
     target: {
       href,
+      journeyHref,
       title: navigation.title,
       paper,
       laboratory: navigation.laboratory,
@@ -185,6 +213,31 @@ export async function resolveSourceReturn(
       sourceHref,
     },
   };
+}
+
+/** Reading a passage admits a return address but never restores or calculates an experiment. */
+export async function resolveSourceReturn(
+  search: string,
+  pathname: string,
+  navigationAll: readonly JourneySourceNavigation[],
+): Promise<SourceReturnResolution> {
+  const result = await admitReturn(search, pathname, sourcePaper(pathname), navigationAll);
+  return result.kind === "ready"
+    ? { kind: "ready", context: result.context, target: result.target }
+    : result;
+}
+
+/** The current guide alone may offer its primary owner's saved recording for explicit restore. */
+export async function resolveJourneyRecordingReturn(
+  search: string,
+  pathname: string,
+  navigation: JourneySourceNavigation,
+): Promise<JourneyRecordingReturnResolution> {
+  const expectedPath = `/discover/${navigation.paper}`;
+  const paper =
+    pathname === expectedPath || pathname === `${expectedPath}/` ? navigation.paper : null;
+  const result = await admitReturn(search, pathname, paper, [navigation]);
+  return result.kind === "invalid" ? INVALID_JOURNEY : result;
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   InvestigationLabLink,
   useInvestigationWitness,
 } from "../../discovery/investigation/context.tsx";
+import { JourneyRecordingReturn } from "../../discovery/JourneyRecordingReturn.tsx";
 import { WorldCheck } from "../../discovery/WorldCheck.tsx";
 import type { Sr05Parameters } from "../../experiments/sr05/definition.ts";
 import { createSr05Session, type PreparedSr05Example } from "../../experiments/sr05/session.ts";
@@ -108,6 +109,7 @@ export function RelativityWorldCheck({
   return (
     <>
       <InvestigationLabLink experimentId="sr-05" />
+      <JourneyRecordingReturn />
       <MovingClocksLab
         example={example}
         session={session}

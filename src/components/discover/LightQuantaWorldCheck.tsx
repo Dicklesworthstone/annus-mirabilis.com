@@ -8,6 +8,7 @@ import {
   InvestigationLabLink,
   useInvestigationWitness,
 } from "../../discovery/investigation/context.tsx";
+import { JourneyRecordingReturn } from "../../discovery/JourneyRecordingReturn.tsx";
 import { WorldCheck } from "../../discovery/WorldCheck.tsx";
 import type { Lq08Parameters } from "../../experiments/lq08/definition.ts";
 import type { MillikanOverlayResult } from "../../experiments/lq08/millikan.ts";
@@ -95,6 +96,7 @@ export function LightQuantaWorldCheck({
   return (
     <>
       <InvestigationLabLink experimentId="lq-08" />
+      <JourneyRecordingReturn />
       <PhotoelectricLab
         example={example}
         session={session}

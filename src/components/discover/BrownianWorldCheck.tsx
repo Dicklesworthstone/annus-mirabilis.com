@@ -9,6 +9,7 @@ import {
   InvestigationLabLink,
   useInvestigationWitness,
 } from "../../discovery/investigation/context.tsx";
+import { JourneyRecordingReturn } from "../../discovery/JourneyRecordingReturn.tsx";
 import { WorldCheck } from "../../discovery/WorldCheck.tsx";
 import { createBm01BrowserChannel } from "../../experiments/bm01/browser.ts";
 import type { Bm01Parameters } from "../../experiments/bm01/definition.ts";
@@ -16,6 +17,7 @@ import { PERRIN_TRACER_INPUTS, type PerrinRecord } from "../../experiments/bm01/
 import { createBm01Session, type PreparedBm01Example } from "../../experiments/bm01/session.ts";
 import type { AcceptedSnapshot } from "../../experiments/store/instanceStore.ts";
 import { useInstrumentView } from "../../experiments/store/useExperimentSnapshot.ts";
+import type { WorkerChannel } from "../../workers/scheduler/hostScheduler.ts";
 import { fixed, result, sentenceNumber } from "../lab/presentation.ts";
 import { TracerLab } from "../lab/TracerLab.tsx";
 import { PerrinComparison } from "./PerrinComparison.tsx";
@@ -41,6 +43,7 @@ export function BrownianWorldCheck({
   laterEvidence,
   perrin,
   session: sharedSession,
+  workerFactory = createBm01BrowserChannel,
 }: {
   example: PreparedBm01Example;
   check: WorldCheckType;
@@ -48,12 +51,13 @@ export function BrownianWorldCheck({
   perrin: PerrinRecord;
   /** A session owned by whoever embeds the check, as TracerLab takes one. Omitted, it owns its own. */
   session?: ReturnType<typeof createBm01Session> | undefined;
+  /** The same worker transport serves the visible owner and its checkpoint verification. */
+  workerFactory?: (() => WorkerChannel) | undefined;
 }) {
   const id = useId();
   const visibilityRegion = useRef<HTMLDivElement>(null);
   const [session] = useState(
-    () =>
-      sharedSession ?? createBm01Session(`world-check-${id}`, example, createBm01BrowserChannel),
+    () => sharedSession ?? createBm01Session(`world-check-${id}`, example, workerFactory),
   );
   useInvestigationWitness("bm-01", session, example.sourceDigest ?? "");
   const view = useInstrumentView(session);
@@ -119,10 +123,12 @@ export function BrownianWorldCheck({
   return (
     <>
       <InvestigationLabLink experimentId="bm-01" />
+      <JourneyRecordingReturn />
       <div ref={visibilityRegion}>
         <TracerLab
           example={example}
           session={session}
+          workerFactory={workerFactory}
           journeyRecording
           visibilityRegion={visibilityRegion}
           title="The tracer ensemble, for the check"

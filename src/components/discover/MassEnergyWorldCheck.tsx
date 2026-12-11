@@ -8,6 +8,7 @@ import {
   InvestigationLabLink,
   useInvestigationWitness,
 } from "../../discovery/investigation/context.tsx";
+import { JourneyRecordingReturn } from "../../discovery/JourneyRecordingReturn.tsx";
 import { WorldCheck } from "../../discovery/WorldCheck.tsx";
 import type { BainbridgeRecord } from "../../experiments/me03/bainbridge.ts";
 import type { Me03Parameters } from "../../experiments/me03/definition.ts";
@@ -121,6 +122,7 @@ export function MassEnergyWorldCheck({
   return (
     <>
       <InvestigationLabLink experimentId="me-03" />
+      <JourneyRecordingReturn />
       <BoundaryLedgerLab
         example={example}
         session={session}

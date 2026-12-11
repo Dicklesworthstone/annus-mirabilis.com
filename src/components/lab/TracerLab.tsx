@@ -224,7 +224,7 @@ export function TracerLab({
     workerWalkthrough,
     draftRevision,
   );
-  useJourneyRecordingPublisher("bm-01", tapeLink, journeyRecording && failure === null);
+  useJourneyRecordingPublisher("bm-01", tapeLink, journeyRecording, failure === null);
   // The tracer paths and the controls come first; the spread the prompts ask about waits.
   const gate = usePredictGate("bm-01", BM01_PROMPTS);
   useEffect(() => {

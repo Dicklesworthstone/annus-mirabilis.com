@@ -78,11 +78,16 @@ export default function SourceReturnNavigation({
     );
   if (current?.kind !== "ready") return null;
   return (
-    <nav className="no-print" aria-label="Return to your saved laboratory calculation">
+    <nav className="no-print" aria-label="Return to your saved calculation">
       <p>
-        <a href={current.target.href}>Open your saved {current.target.title} calculation</a>
+        <a href={current.target.journeyHref}>
+          Return to {current.target.title} with your saved calculation
+        </a>
       </p>
-      <p>Return to the experiment you left, then follow its link back to the guide step.</p>
+      <p>Restore the saved calculation in the guide&rsquo;s experiment when you return.</p>
+      <p>
+        <a href={current.target.href}>Open the saved calculation in its laboratory</a>
+      </p>
     </nav>
   );
 }
