@@ -379,4 +379,42 @@ describe("synchronous scientific checkpoints", () => {
     expect((await saving).kind).toBe("unavailable");
     expect(target.getSnapshot()).toBe(newer);
   });
+
+  for (const [binding, patch] of [
+    [LQ08_TAPE, { frequency: 9.1e14 }],
+    [SR05_TAPE, { speed: 0.8 }],
+    [ME03_TAPE, { emittedEnergy: 4 }],
+  ] as const) {
+    test(`${binding.environment.experimentId} preserves the entire owner when an unfinished form changes during verification`, async () => {
+      const source = owner(binding);
+      expect(source.apply({ ...binding.defaults, ...patch }).kind).toBe("accepted");
+      const tape = await captured(binding, source);
+      const target = owner(binding);
+      const before = target.getSnapshot();
+      let revision = 0;
+      const startingRevision = revision;
+      const pending = restoreSynchronousScientificTape(binding, target, tape, {
+        isCurrent: () => revision === startingRevision,
+      });
+      // Typing away and back still represents newer work, although no accepted input changed.
+      revision += 2;
+      const refused = await pending;
+      assert(refused.kind === "not-restored");
+      expect(refused.notice).toContain("unfinished edits have been kept");
+      expect(refused.newRun).toBeUndefined();
+      expect(target.getSnapshot()).toBe(before);
+
+      const currentRevision = revision;
+      const restored = await restoreSynchronousScientificTape(binding, target, tape, {
+        isCurrent: () => revision === currentRevision,
+      });
+      expect(restored.kind).toBe("restored");
+      expect(target.acceptedParameters()).toEqual(source.acceptedParameters());
+      logger.log({
+        testId: binding.environment.experimentId + "-newer-form-preserved",
+        instrumentId: binding.environment.experimentId,
+        outcome: "passed",
+      });
+    });
+  }
 });

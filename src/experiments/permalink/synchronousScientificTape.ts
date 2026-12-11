@@ -220,7 +220,11 @@ export async function restoreSynchronousScientificTape(
   binding: LabTapeBinding,
   session: SynchronousScientificSession,
   input: TapeV2,
-  options: Readonly<{ signal?: AbortSignal | undefined }> = {},
+  options: Readonly<{
+    signal?: AbortSignal | undefined;
+    /** Optional host guard for unfinished form work that is not part of the accepted snapshot. */
+    isCurrent?: (() => boolean) | undefined;
+  }> = {},
 ): Promise<SynchronousScientificRestore> {
   try {
     const before = tapeSessionState(session);
@@ -228,6 +232,10 @@ export async function restoreSynchronousScientificTape(
       if (options.signal?.aborted)
         return refused(
           "The scientific checkpoint restore was canceled. Your experiment is unchanged.",
+        );
+      if (options.isCurrent?.() === false)
+        return refused(
+          "Your settings changed while the checkpoint was checked. Your current experiment and unfinished edits have been kept.",
         );
       const now = tapeSessionState(session);
       if (now.identity.pending || !sameTapeSessionState(before, now))

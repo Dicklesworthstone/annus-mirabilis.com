@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { getKernelListingsForInstrument } from "../../../content/kernel/listings.ts";
 import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
@@ -108,14 +108,23 @@ export function BoundaryLedgerLab({
   );
 
   const view = useInstrumentView(session);
+  const draftRevision = useRef(0);
   // A shared ?tape= link restores through this laboratory's own session (am-inst-permalink-tape-s677).
   const tapeLink = useLabTapeLink(
     ME03_TAPE,
     session,
     session.acceptedParameters(),
     true,
-    (restored) => setDraft(toMe03Draft(restored)),
-    { restoreFromLocation: restoreFromLocation && !sharedSession },
+    (restored, predictions) => {
+      setDraft(toMe03Draft(restored));
+      setError("");
+      setRefusalCode(null);
+      setRefusal(null);
+      setLinkNote("");
+      setLinkPending(false);
+      gate.restore(predictions ?? []);
+    },
+    { restoreFromLocation: restoreFromLocation && !sharedSession, draftRevision },
   );
   useJourneyRecordingPublisher("me-03", tapeLink, journeyRecording);
 
@@ -206,7 +215,13 @@ export function BoundaryLedgerLab({
     }
   }, [restoreFromLocation]);
 
+  function editDraft(next: ReturnType<typeof toMe03Draft>) {
+    draftRevision.current++;
+    setDraft(next);
+  }
+
   function apply(parameters: Me03Parameters) {
+    draftRevision.current++;
     const outcome = session.apply(parameters);
     if (outcome.kind === "refused") {
       const details = outcome.refusal.details;
@@ -243,55 +258,55 @@ export function BoundaryLedgerLab({
       ...p,
       ...found.parameterValues,
     };
-    setDraft(toMe03Draft(nextParams));
+    editDraft(toMe03Draft(nextParams));
     apply(nextParams);
   }
 
   function setBoundary(boundary: Me03Boundary) {
     const next = { ...p, boundary };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setDisposition(disposition: Me03RadiationDisposition) {
     const next = { ...p, disposition };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setCardId(cardId: Me03CardId) {
     const next = { ...p, cardId };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setMode(mode: Me03Mode) {
     const next = { ...p, mode };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setPulseSystem(pulseSystem: Me03PulseSystem) {
     const next = { ...p, pulseSystem };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setAssignLightMass(assignLightMass: boolean) {
     const next = { ...p, assignLightMass };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function setMagnification(magnification: number) {
     const next = { ...p, magnification };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
   function toggleNotation(notation: Me03Notation) {
     const next = { ...p, notation };
-    setDraft(toMe03Draft(next));
+    editDraft(toMe03Draft(next));
     apply(next);
   }
 
@@ -385,7 +400,7 @@ export function BoundaryLedgerLab({
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? `${id}-ledger-refusal` : `${id}-modern-scope`}
                       onChange={(event) =>
-                        setDraft({ ...draft, initialEmitterMass: event.target.value })
+                        editDraft({ ...draft, initialEmitterMass: event.target.value })
                       }
                     />
                   </div>
@@ -403,7 +418,7 @@ export function BoundaryLedgerLab({
                     value={draft.emittedEnergy}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? `${id}-ledger-refusal` : undefined}
-                    onChange={(event) => setDraft({ ...draft, emittedEnergy: event.target.value })}
+                    onChange={(event) => editDraft({ ...draft, emittedEnergy: event.target.value })}
                   />
                 </div>
                 {!isFourMomentum && (
@@ -420,7 +435,7 @@ export function BoundaryLedgerLab({
                       value={draft.inputEnergy}
                       aria-invalid={Boolean(error)}
                       aria-describedby={error ? `${id}-ledger-refusal` : undefined}
-                      onChange={(event) => setDraft({ ...draft, inputEnergy: event.target.value })}
+                      onChange={(event) => editDraft({ ...draft, inputEnergy: event.target.value })}
                     />
                   </div>
                 )}
@@ -584,7 +599,7 @@ export function BoundaryLedgerLab({
                     min="0"
                     className="input-number"
                     value={draft.boxMass}
-                    onChange={(e) => setDraft({ ...draft, boxMass: e.target.value })}
+                    onChange={(e) => editDraft({ ...draft, boxMass: e.target.value })}
                   />
                 </div>
                 <div className="control-row">
@@ -596,7 +611,7 @@ export function BoundaryLedgerLab({
                     min="0"
                     className="input-number"
                     value={draft.boxLength}
-                    onChange={(e) => setDraft({ ...draft, boxLength: e.target.value })}
+                    onChange={(e) => editDraft({ ...draft, boxLength: e.target.value })}
                   />
                 </div>
                 <div className="control-row">
@@ -608,7 +623,7 @@ export function BoundaryLedgerLab({
                     min="0"
                     className="input-number"
                     value={draft.pulseEnergy}
-                    onChange={(e) => setDraft({ ...draft, pulseEnergy: e.target.value })}
+                    onChange={(e) => editDraft({ ...draft, pulseEnergy: e.target.value })}
                   />
                 </div>
                 <button type="submit" className="secondary">
@@ -735,7 +750,7 @@ export function BoundaryLedgerLab({
             <WalkthroughControl
               binding={ME03_TAPE}
               session={session}
-              onPlayed={(parameters) => setDraft(toMe03Draft(parameters as Me03Parameters))}
+              onPlayed={(parameters) => editDraft(toMe03Draft(parameters as Me03Parameters))}
             />
           </ExperimentSettings>
           {error && (

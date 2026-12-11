@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { typedOrNaN } from "../../../experiments/controls/typedNumber.ts";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
@@ -139,6 +139,7 @@ export function MovingClocksLab({
   const view = useInstrumentView(session);
   const gate = usePredictGate("sr-05", SR05_PROMPTS);
   const [draft, setDraft] = useState(() => clockDraft(session.acceptedParameters()));
+  const draftRevision = useRef(0);
   const [failure, setFailure] = useState<ApplyFailure | null>(null);
   const [restored, setRestored] = useState(false);
   const [observerDraft, setObserverDraft] = useState(() =>
@@ -182,7 +183,7 @@ export function MovingClocksLab({
       onValidationStateChange?.("restored");
       gate.restore(predictions ?? []);
     },
-    { restoreFromLocation },
+    { restoreFromLocation, draftRevision },
   );
   useJourneyRecordingPublisher("sr-05", tapeLink, journeyRecording);
 
@@ -226,7 +227,13 @@ export function MovingClocksLab({
       ? "no clock reading is available for these settings."
       : `a clock moving at ${fmt(params.speed)}c${route}: the platform clocks read ${fmt(coordinateTime)} s while it reads ${fmt(properTime)} s.`;
 
+  function editDraft(patch: Partial<ClockDraft>) {
+    draftRevision.current++;
+    setDraft((current) => ({ ...current, ...patch }));
+  }
+
   function apply(parameters: unknown, replaceObserverDraft = false) {
+    draftRevision.current++;
     setRestored(false);
     try {
       const failed = applyFailure(session.apply(parameters));
@@ -260,6 +267,7 @@ export function MovingClocksLab({
   }
 
   function restoreAcceptedSettings() {
+    draftRevision.current++;
     setDraft(clockDraft(session.acceptedParameters()));
     setFailure(null);
     setRestored(true);
@@ -268,6 +276,7 @@ export function MovingClocksLab({
 
   function submitObserver(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    draftRevision.current++;
     setObserverNotice("");
     try {
       const failed = applyFailure(session.apply({ frameOfDescription: typedOrNaN(observerDraft) }));
@@ -332,9 +341,7 @@ export function MovingClocksLab({
                     id={`${instanceId}-worldline`}
                     name="worldlinePreset"
                     value={draft.worldlinePreset}
-                    onChange={(event) =>
-                      setDraft({ ...draft, worldlinePreset: event.target.value })
-                    }
+                    onChange={(event) => editDraft({ worldlinePreset: event.target.value })}
                   >
                     <option value="inertial">Straight line at constant speed</option>
                     <option value="out-and-back">Out and back</option>
@@ -351,7 +358,7 @@ export function MovingClocksLab({
                     type="text"
                     inputMode="decimal"
                     value={draft.speed}
-                    onChange={(event) => setDraft({ ...draft, speed: event.target.value })}
+                    onChange={(event) => editDraft({ speed: event.target.value })}
                   />
                 </div>
                 <div className="input-field">
@@ -364,9 +371,7 @@ export function MovingClocksLab({
                     type="text"
                     inputMode="decimal"
                     value={draft.coordinateDuration}
-                    onChange={(event) =>
-                      setDraft({ ...draft, coordinateDuration: event.target.value })
-                    }
+                    onChange={(event) => editDraft({ coordinateDuration: event.target.value })}
                   />
                 </div>
                 <div className="input-field">
@@ -379,7 +384,7 @@ export function MovingClocksLab({
                     type="text"
                     inputMode="decimal"
                     value={draft.lightClockArm}
-                    onChange={(event) => setDraft({ ...draft, lightClockArm: event.target.value })}
+                    onChange={(event) => editDraft({ lightClockArm: event.target.value })}
                   />
                 </div>
               </div>
@@ -459,6 +464,7 @@ export function MovingClocksLab({
                     observerFailure ? `${instanceId}-observer-error` : `${instanceId}-observer-note`
                   }
                   onChange={(event) => {
+                    draftRevision.current++;
                     setObserverDraft(event.target.value);
                     setObserverNotice("");
                   }}
@@ -474,6 +480,7 @@ export function MovingClocksLab({
                   type="button"
                   className="secondary"
                   onClick={() => {
+                    draftRevision.current++;
                     setObserverDraft(String(session.acceptedParameters().frameOfDescription));
                     setObserverFailure(null);
                     setObserverNotice("");

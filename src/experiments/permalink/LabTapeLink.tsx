@@ -118,7 +118,11 @@ export function useLabTapeLink<P extends object>(
   acceptedParameters: object | null | undefined,
   enabled = true,
   onRestored?: (parameters: P, predictions?: readonly TapePredictionEvent[]) => void,
-  options: Readonly<{ restoreFromLocation?: boolean }> = {},
+  options: Readonly<{
+    restoreFromLocation?: boolean;
+    /** Scientific recording restores must not replace edits made while verification is pending. */
+    draftRevision?: Readonly<{ current: number }>;
+  }> = {},
 ): LabTapeLinkState {
   const [notice, setNotice] = useState("");
   const [note, setNote] = useState("");
@@ -131,6 +135,8 @@ export function useLabTapeLink<P extends object>(
   // The latest callback, so a new closure on each render neither re-runs the restore nor goes stale.
   const restoredRef = useRef(onRestored);
   restoredRef.current = onRestored;
+  const draftRevisionRef = useRef(options.draftRevision);
+  draftRevisionRef.current = options.draftRevision;
   const publishRestored = useCallback(
     (
       tape: TapeV2,
@@ -277,8 +283,22 @@ export function useLabTapeLink<P extends object>(
       async restore(tape, signal) {
         if (signal?.aborted) return { kind: "not-restored", notice: "Restore canceled." };
         if (!isScientificCheckpoint(tape.acceptedCheckpoint)) return walkthrough.restore(tape);
-        const result = await restoreSynchronousScientificTape(binding, session, tape, { signal });
+        const draftRevision = draftRevisionRef.current;
+        const startedAtRevision = draftRevision?.current;
+        const isCurrent = () =>
+          draftRevisionRef.current === draftRevision &&
+          draftRevision?.current === startedAtRevision;
+        const result = await restoreSynchronousScientificTape(binding, session, tape, {
+          signal,
+          isCurrent,
+        });
         if (result.kind === "not-restored") return result;
+        if (!isCurrent())
+          return {
+            kind: "not-restored",
+            notice:
+              "Your settings changed while the checkpoint was checked. Your unfinished edits have been kept.",
+          };
         if (
           result.kind !== "restored" ||
           signal?.aborted ||

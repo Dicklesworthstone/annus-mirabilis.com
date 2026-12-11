@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useJourneyRecordingPublisher } from "../../../discovery/JourneyRecordingContext.tsx";
 import { ExecutionChrome } from "../../../experiments/labels/ExecutionChrome.tsx";
 import { executionStateKindFromHostLabel } from "../../../experiments/labels/executionLabelFor.ts";
@@ -206,6 +206,7 @@ export function PhotoelectricLab({
   const gate = usePredictGate("lq-08", predict ? LQ08_PROMPTS : NO_PROMPTS);
   const [showMillikan, setShowMillikan] = useState<boolean>(true);
   const [drafts, setDrafts] = useState<Partial<Record<FieldKey, string>>>({});
+  const draftRevision = useRef(0);
   /**
    * TWO STATES, DELIBERATELY (am-ig23). `failure` is a typed refusal the MODEL raised and carries a
    * code; `error` is this form's own hint for text that is not a number at all, which no model ever
@@ -234,8 +235,14 @@ export function PhotoelectricLab({
     session,
     accepted?.parameters ?? null,
     linked || journeyRecording,
-    undefined,
-    { restoreFromLocation: linked && restoreFromLocation },
+    (_restored, predictions) => {
+      setDrafts({});
+      setFailure(null);
+      setError("");
+      onValidationStateChange?.("restored");
+      gate.restore(predictions ?? []);
+    },
+    { restoreFromLocation: linked && restoreFromLocation, draftRevision },
   );
   useJourneyRecordingPublisher("lq-08", tapeLink, journeyRecording);
 
@@ -280,6 +287,7 @@ export function PhotoelectricLab({
             : `${quantum}, more than the ${fixed(params.workFunction, 2)} eV work function, so the most energetic electrons could leave with ${fixed(kMaxEv, 2)} eV and a stopping potential of ${fixed(vsVal, 2)} V would hold them back.`;
 
   function apply(patch: Partial<Lq08Parameters>, preserveDraftFeedback = false) {
+    draftRevision.current++;
     // applyFailure() keeps the refusal whole. The previous line read
     // `if (outcome.kind === "refused")` and flattened it to a sentence, losing the code, the ranked
     // repairs and the staleness marking; it also let any non-refusal non-acceptance fall THROUGH to
@@ -299,6 +307,7 @@ export function PhotoelectricLab({
   }
 
   function commit(key: FieldKey, text: string) {
+    draftRevision.current++;
     const n = Number(text.trim());
     if (text.trim() === "" || !Number.isFinite(n)) {
       setDrafts((d) => ({ ...d, [key]: text }));
@@ -330,7 +339,10 @@ export function PhotoelectricLab({
     return {
       id: `${instanceId}-${key}`,
       value: drafts[key] ?? shown(key, params),
-      onDraft: (v: string) => setDrafts((d) => ({ ...d, [key]: v })),
+      onDraft: (v: string) => {
+        draftRevision.current++;
+        setDrafts((d) => ({ ...d, [key]: v }));
+      },
       onCommit: (v: string) => commit(key, v),
     };
   }
