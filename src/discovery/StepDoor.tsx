@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { JourneyLaboratoryStage, useJourneyLaboratoryHref } from "./JourneyLaboratoryContext.tsx";
 import "./stepDoor.css";
 
 /**
@@ -27,9 +30,10 @@ function kindOf(href: StepDoorHref): string {
 }
 
 export function StepDoor({ href, children }: { href: StepDoorHref; children: ReactNode }) {
+  const destination = useJourneyLaboratoryHref(href);
   return (
     <p className="step-door">
-      <a href={href}>
+      <a href={destination}>
         <span className="step-door-kind">{kindOf(href)}</span>
         <span className="step-door-text">{children}</span>
         <span className="step-door-arrow" aria-hidden="true">
@@ -41,6 +45,11 @@ export function StepDoor({ href, children }: { href: StepDoorHref; children: Rea
 }
 
 /** One step's doors, stacked, each as wide as its own words. */
-export function StepDoors({ children }: { children: ReactNode }) {
-  return <div className="step-doors">{children}</div>;
+export function StepDoors({ children, stageId }: { children: ReactNode; stageId?: string }) {
+  const doors = <div className="step-doors">{children}</div>;
+  return stageId ? (
+    <JourneyLaboratoryStage stageId={stageId}>{doors}</JourneyLaboratoryStage>
+  ) : (
+    doors
+  );
 }

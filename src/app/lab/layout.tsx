@@ -3,6 +3,8 @@ import "../../components/lab/labShell.css";
 import { EmbedLauncher } from "../../components/embed/EmbedLauncher.tsx";
 import { LabDetailControl } from "../../components/lab/LabDetailControl.tsx";
 import { LocalPredictions } from "../../components/lab/LocalPredictions.tsx";
+import { JourneyReturnNavigation } from "../../discovery/JourneyReturnNavigation.tsx";
+import { JOURNEY_LABORATORY_NAVIGATION } from "../../discovery/journeys/laboratoryNavigation.ts";
 import { ExplainerFragments } from "../../reader/faces/ExplainerFragments.tsx";
 
 /**
@@ -31,6 +33,7 @@ export default function LaboratoryLayout({ children }: { children: ReactNode }) 
           keeps the reader on the instrument. It listens and holds no state, so a page with no
           explained formula pays for a listener and nothing else. */}
       <ExplainerFragments />
+      <JourneyReturnNavigation navigation={JOURNEY_LABORATORY_NAVIGATION} />
       <div className="lab-route">{children}</div>
       {/* The Detail axis, under the readings it governs (am-5bff). A laboratory had no control for
           it, so a reader with JavaScript saw one reading of four while a reader without saw three.

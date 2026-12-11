@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { BM01_DEFAULTS, type Bm01Parameters } from "./definition.ts";
@@ -23,7 +24,7 @@ export function decodeBm01Settings(
     message: "This tracer link is incomplete or unsupported. The worked example is unchanged.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search),
+  const q = withoutJourneyHandoff(search),
     keys = Object.keys(BM01_DEFAULTS);
   if (!q.has("tracers")) return { kind: "absent" };
   const legacy = !q.has("constantSetId");

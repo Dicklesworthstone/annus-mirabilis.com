@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import type { Lq07Channels, Lq07Parameters, Lq07Regime } from "./definition.ts";
@@ -32,7 +33,8 @@ export function decodeLq07Settings(search: string): DecodedLq07Settings {
   });
   if (raw.length > 4096) return invalid();
 
-  const q = new URLSearchParams(raw);
+  const q = withoutJourneyHandoff(raw);
+  if (!q.size) return { kind: "empty" };
   const requiredKeys = ["nu1", "nu2", "regime", "k", "Tsrc", "Tbody", "Pabs", "Y", "channels"];
   if (!requiredKeys.every((k) => q.has(k))) return invalid();
 

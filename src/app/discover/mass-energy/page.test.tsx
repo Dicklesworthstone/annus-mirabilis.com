@@ -63,7 +63,9 @@ test("the route renders its recorded argument stages and reachable premises in o
       expect(html).toContain(`id="card-${reference.cardId}"`);
     }
     if (stage.instrument) {
-      expect(section).toContain(`href="/lab/${stage.instrument.instrumentId}/"`);
+      expect(section).toContain(
+        `href="/lab/${stage.instrument.instrumentId}/?journey=mass-energy&amp;journey-step=${stage.id}"`,
+      );
     }
   }
   expect(positions).toEqual([...positions].sort((a, b) => a - b));

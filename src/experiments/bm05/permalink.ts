@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { BM05_DEFAULTS, type Bm05Parameters } from "./definition.ts";
@@ -23,8 +24,9 @@ export function decodeBm05Settings(
     message: "This walk link is incomplete or unsupported. The worked example is unchanged.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search),
+  const q = withoutJourneyHandoff(search),
     keys = Object.keys(BM05_DEFAULTS);
+  if (!q.size) return { kind: "absent" };
   if (
     q.get("walk") !== "1" ||
     q.size !== keys.length + 1 ||

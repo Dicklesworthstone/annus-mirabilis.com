@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { BM03_DEFAULTS, type Bm03Parameters } from "./definition.ts";
@@ -27,7 +28,8 @@ export function decodeBm03Settings(
       "This configuration integral link is incomplete or unsupported. The worked example is unchanged.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search);
+  const q = withoutJourneyHandoff(search);
+  if (!q.size) return { kind: "absent" };
   const keys = Object.keys(BM03_DEFAULTS) as (keyof Bm03Parameters)[];
   if (
     q.get("config") !== "1" ||

@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import type { Lq09AbsorptionMode, Lq09Parameters } from "./definition.ts";
@@ -32,7 +33,8 @@ export function decodeLq09Settings(search: string): DecodedLq09Settings {
   });
   if (raw.length > 4096) return invalid();
 
-  const q = new URLSearchParams(raw);
+  const q = withoutJourneyHandoff(raw);
+  if (!q.size) return { kind: "empty" };
   const requiredKeys = ["nu", "jmol", "popt", "eta", "t", "mode", "a", "gas", "cite"];
   if (!requiredKeys.every((k) => q.has(k))) return invalid();
 

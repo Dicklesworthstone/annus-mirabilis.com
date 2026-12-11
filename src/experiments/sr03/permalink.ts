@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import type { Sr03Parameters } from "./definition.ts";
@@ -35,7 +36,7 @@ export function decodeSr03Settings(search: string): Sr03SettingsLink {
       "This rod simultaneity link is incomplete or unsupported. The worked example has not been changed.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const q = withoutJourneyHandoff(search);
   // A walkthrough selection is handled by its player, not a malformed legacy settings link.
   if (!q.has("sr")) return { kind: "absent" };
   if (q.get("sr") !== "3") return invalid();

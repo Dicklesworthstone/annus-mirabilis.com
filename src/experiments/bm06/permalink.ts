@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { BM06_DEFAULTS, type Bm06Parameters } from "./definition.ts";
 import { validateBm06Parameters } from "./parameters.ts";
 
@@ -30,7 +31,8 @@ export function decodeBm06Settings(search: string): SettingsLink {
       "This settings link is incomplete or unsupported. The worked example has not been changed.",
   });
   if (search.length > 2048) return invalid();
-  const query = new URLSearchParams(search);
+  const query = withoutJourneyHandoff(search);
+  if (!query.size) return { kind: "absent" };
   // Version 1 could only request a central spike. Preserve that experiment for old links.
   // Version 2 must explicitly name its profile, and malformed links never choose one silently.
   const legacy = query.get("bm") === "1";

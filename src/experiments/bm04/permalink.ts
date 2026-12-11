@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { BM04_DEFAULTS, type Bm04Parameters } from "./definition.ts";
@@ -32,7 +33,8 @@ export function decodeBm04Settings(search: string): Bm04SettingsLink {
       "This drift-diffusion link is incomplete or unsupported. The worked example has not been changed.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search);
+  const q = withoutJourneyHandoff(search);
+  if (!q.size) return { kind: "absent" };
   if (
     q.get("bm") !== "4" ||
     q.size !== keys.length + 1 ||

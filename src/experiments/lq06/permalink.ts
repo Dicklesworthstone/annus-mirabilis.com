@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { formatScaledDecimal, parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import type {
@@ -39,7 +40,8 @@ export function decodeLq06Settings(search: string): DecodedLq06Settings {
   });
   if (raw.length > 4096) return invalid();
 
-  const q = new URLSearchParams(raw);
+  const q = withoutJourneyHandoff(raw);
+  if (!q.size) return { kind: "absent" };
   const requiredKeys = ["e", "nu", "n", "v", "t", "sub", "elem", "fork"];
   const allowed = new Set([...requiredKeys, "cset", "lq"]);
   if (

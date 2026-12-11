@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../discovery/journeyHandoff.ts";
 import { carriesTapeLink } from "./permalink/codecCore.ts";
 
 /**
@@ -8,7 +9,7 @@ import { carriesTapeLink } from "./permalink/codecCore.ts";
 export function settingsQuery(search: string, allowed: readonly string[]): URLSearchParams | null {
   if (!search || search === "?" || carriesTapeLink(search)) return null;
   if (search.length > 4096) throw new Error("The settings link is too long.");
-  const params = new URLSearchParams(search);
+  const params = withoutJourneyHandoff(search);
   if (!params.size) return null;
   for (const key of params.keys()) {
     if (!allowed.includes(key)) throw new Error(`Unknown setting: ${key}.`);

@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { BM07_DEFAULTS, type Bm07Parameters } from "./definition.ts";
@@ -24,8 +25,9 @@ export function decodeBm07Settings(
     message: "This inference link is incomplete or unsupported. The worked example is unchanged.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search),
+  const q = withoutJourneyHandoff(search),
     keys = Object.keys(BM07_DEFAULTS) as (keyof Bm07Parameters)[];
+  if (!q.size) return { kind: "absent" };
   if (
     q.get("inference") !== "1" ||
     q.size !== keys.length + 1 ||

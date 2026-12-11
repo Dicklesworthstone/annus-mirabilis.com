@@ -144,7 +144,7 @@ export default function BrownianEncounter() {
           </StepDoors>
         </BrownianStage>
         <Fork fork={FORK_NAEGELI} />
-        <StepDoors>
+        <StepDoors stageId={FORK_NAEGELI.afterStageId}>
           <StepDoor href={NAEGELI_WORLD}>
             Turn the kicks off in the laboratory, and watch a step in the concentration never relax
           </StepDoor>
@@ -206,7 +206,7 @@ export default function BrownianEncounter() {
         </BrownianStage>
         <MoveMarker move={MOVE} href={MOVE_HREF} />
         <Fork fork={FORK_EXNER} />
-        <StepDoors>
+        <StepDoors stageId={FORK_EXNER.afterStageId}>
           <StepDoor href="/lab/bm-01/">
             See the apparent speed change with the interval, in the tracer ensemble
           </StepDoor>

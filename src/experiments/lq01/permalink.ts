@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { LQ01_DEFAULTS, type Lq01Parameters } from "./definition.ts";
@@ -35,7 +36,7 @@ export function decodeLq01Settings(search: string): Lq01SettingsLink {
       "This wave description link is incomplete or unsupported. The worked example has not been changed.",
   });
   if (search.length > 4096) return invalid();
-  const q = new URLSearchParams(search);
+  const q = withoutJourneyHandoff(search);
   // Walkthrough and reader addresses are owned by their own URL handlers.
   if (!q.has("lq")) return { kind: "absent" };
   if (

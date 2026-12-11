@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { DISCOVERY_PAPERS } from "../../content/schemas/discovery.ts";
+import { JourneyLaboratoryProvider } from "../JourneyLaboratoryContext.tsx";
 import type { NoteManifest } from "../notebook.ts";
 import { DiscoveryNotebookProvider } from "../notes/context.tsx";
+import { JOURNEY_LABORATORY_NAVIGATION } from "./laboratoryNavigation.ts";
 import { journeyNoteManifest } from "./noteCompatibility.ts";
 import { REAL_JOURNEYS } from "./realJourneys.ts";
 
@@ -26,6 +28,15 @@ export function JourneyNotebook({
   children: ReactNode;
 }) {
   const manifest = JOURNEY_NOTE_MANIFESTS.find((item) => item.paper === paper);
-  if (!manifest) return <>{children}</>;
-  return <DiscoveryNotebookProvider manifest={manifest}>{children}</DiscoveryNotebookProvider>;
+  const journey = JOURNEY_LABORATORY_NAVIGATION.find((item) => item.paper === paper);
+  const content = manifest ? (
+    <DiscoveryNotebookProvider manifest={manifest}>{children}</DiscoveryNotebookProvider>
+  ) : (
+    children
+  );
+  return journey ? (
+    <JourneyLaboratoryProvider journey={journey}>{content}</JourneyLaboratoryProvider>
+  ) : (
+    content
+  );
 }

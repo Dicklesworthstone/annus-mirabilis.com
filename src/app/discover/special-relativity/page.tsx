@@ -397,7 +397,7 @@ export default function SpecialRelativityRoute() {
             an amount known since 1729, and the same transformation gives the shift and the
             accompanying change of frequency together, from one relation rather than two.
           </p>
-          <StepDoors>
+          <StepDoors stageId="step-08">
             <StepDoor href="/papers/special-relativity/s5/#arg-sr-velocity-composition">
               Go straight to the explanation: why two speeds do not simply add
             </StepDoor>

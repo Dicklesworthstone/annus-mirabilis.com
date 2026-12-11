@@ -63,7 +63,9 @@ describe("step 04 asks the reader to put the square-root argument in words", () 
     const step = section("step-07");
     const start = step.indexOf('data-exercise-part="bm-molecular-number-from-spread"');
     expect(start).toBeGreaterThan(step.indexOf("What can a finite sample tell you?"));
-    expect(start).toBeLessThan(step.indexOf('href="/lab/bm-07/"'));
+    expect(start).toBeLessThan(
+      step.indexOf('href="/lab/bm-07/?journey=brownian-motion&amp;journey-step=step-07"'),
+    );
     const part = step.slice(start, step.indexOf("</details>", start));
     const words = text(part);
     expect(words).toContain("measured independently of these displacements");
@@ -133,11 +135,15 @@ describe("the route carries the discovery skeleton, in the plan's order", () => 
 
   test("Route A asks the osmotic question and meets drag, with its instruments", () => {
     const osmotic = section("step-02");
-    expect(osmotic).toContain('href="/lab/bm-02/"');
-    expect(osmotic).toContain('href="/lab/bm-03/"');
+    expect(osmotic).toContain(
+      'href="/lab/bm-02/?journey=brownian-motion&amp;journey-step=step-02"',
+    );
+    expect(osmotic).toContain(
+      'href="/lab/bm-03/?journey=brownian-motion&amp;journey-step=step-02"',
+    );
     expect(text(osmotic)).toContain("van ’t Hoff");
     const drag = section("step-03");
-    expect(drag).toContain('href="/lab/bm-04/"');
+    expect(drag).toContain('href="/lab/bm-04/?journey=brownian-motion&amp;journey-step=step-03"');
     expect(text(drag)).toContain("the force cancels");
     expect(text(drag)).toContain("side door");
   });

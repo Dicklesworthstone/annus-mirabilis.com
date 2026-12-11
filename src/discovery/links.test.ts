@@ -16,6 +16,7 @@ import {
   labHref,
   resolveJourneyReturn,
   stepHref,
+  withJourneyReturn,
 } from "./links.ts";
 
 const CITATION = {
@@ -67,7 +68,75 @@ const JOURNEY: DiscoveryJourney = Object.freeze({
 
 const NAVIGATION: readonly JourneyNavigation[] = [journeyNavigation(JOURNEY)];
 
-describe("stepHref (links.ts:29) refuses an address it cannot vouch for", () => {
+const LIVE_JOURNEY: JourneyNavigation = {
+  paper: "mass-energy",
+  title: "Mass and energy",
+  steps: [
+    { id: "step-01", anchor: "step-01", title: "The emission", labs: ["me-01"] },
+    { id: "step-03", anchor: "step-03", title: "Two accounts", labs: ["me-01", "sr-10"] },
+  ],
+};
+
+describe("live stage handoffs", () => {
+  test("the same laboratory returns to the explicitly selected stage, with its real anchor", () => {
+    for (const stage of LIVE_JOURNEY.steps) {
+      const href = withJourneyReturn("/lab/me-01/", LIVE_JOURNEY, stage.id);
+      expect(href).toBe(`/lab/me-01/?journey=mass-energy&journey-step=${stage.id}`);
+      const url = new URL(href ?? "", "https://example.test");
+      expect(resolveJourneyReturn(url.search, url.pathname, [LIVE_JOURNEY])?.href).toBe(
+        `/discover/mass-energy/#${stage.id}`,
+      );
+    }
+  });
+
+  test("scientific step settings, encoded tapes, unknown settings and fragments remain byte-identical", () => {
+    const href = "/lab/me-01/?step=subtraction&tape=kept%2Bexact%2fbytes&extra=a+b#result";
+    const next = withJourneyReturn(href, LIVE_JOURNEY, "step-03");
+    expect(next).toBe(
+      "/lab/me-01/?step=subtraction&tape=kept%2Bexact%2fbytes&extra=a+b&journey=mass-energy&journey-step=step-03#result",
+    );
+    const url = new URL(next ?? "", "https://example.test");
+    expect(url.searchParams.get("step")).toBe("subtraction");
+    expect(resolveJourneyReturn(url.search, url.pathname, [LIVE_JOURNEY])?.href).toBe(
+      "/discover/mass-energy/#step-03",
+    );
+  });
+
+  test("an existing matching handoff is stable, while a competing or incomplete one is refused", () => {
+    const href = "/lab/me-01/?journey=mass-energy&journey-step=step-01";
+    expect(withJourneyReturn(href, LIVE_JOURNEY, "step-01")).toBe(href);
+    expect(withJourneyReturn(href, LIVE_JOURNEY, "step-03")).toBeNull();
+    for (const query of [
+      "journey=mass-energy",
+      "journey-step=step-01",
+      "journey=mass-energy&journey-step=step-01&journey-step=step-03",
+    ])
+      expect(withJourneyReturn(`/lab/me-01/?${query}`, LIVE_JOURNEY, "step-01")).toBeNull();
+  });
+
+  test("undeclared destinations and caller-provided return paths never become handoffs", () => {
+    for (const href of [
+      "/lab/sr-10/",
+      "/lab/me-01/compare/",
+      "//example.test/lab/me-01/",
+      "https://example.test/lab/me-01/",
+      "/lab/me-01/\n",
+      "/lab/me-01/\\other",
+      `/lab/me-01/?tape=${"a".repeat(2048)}`,
+    ])
+      expect(withJourneyReturn(href, LIVE_JOURNEY, "step-01")).toBeNull();
+    expect(withJourneyReturn("/lab/me-01/", LIVE_JOURNEY, "unknown")).toBeNull();
+    expect(
+      resolveJourneyReturn(
+        "?journey=mass-energy&step=step-01&return=https://example.test",
+        "/lab/me-01/",
+        [LIVE_JOURNEY],
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("stepHref (links.ts:36) refuses an address it cannot vouch for", () => {
   test("accepts the four discovery papers with a well-formed step id", () => {
     expect(stepHref("brownian-motion", "observable")).toBe(
       "/discover/brownian-motion/#step-observable",
@@ -97,10 +166,10 @@ describe("stepHref (links.ts:29) refuses an address it cannot vouch for", () => 
   });
 });
 
-describe("labHref (links.ts:35) refuses a laboratory the step does not offer", () => {
+describe("labHref (links.ts:42) refuses a laboratory the step does not offer", () => {
   test("accepts a laboratory the stage lists, and carries the journey and step forward", () => {
     expect(labHref(JOURNEY, "diffusion", "bm-05")).toBe(
-      "/lab/bm-05/?journey=brownian-motion&step=diffusion",
+      "/lab/bm-05/?journey=brownian-motion&journey-step=diffusion",
     );
   });
 
@@ -119,7 +188,7 @@ describe("labHref (links.ts:35) refuses a laboratory the step does not offer", (
 describe("resolveJourneyReturn never accepts a caller-provided return address", () => {
   test("accepts a handoff whose journey, step and current laboratory all agree", () => {
     const back = resolveJourneyReturn(
-      "?journey=brownian-motion&step=observable",
+      "?journey=brownian-motion&journey-step=observable",
       "/lab/bm-01/",
       NAVIGATION,
     );
@@ -130,24 +199,28 @@ describe("resolveJourneyReturn never accepts a caller-provided return address", 
   test("refuses when the current laboratory is not in the named step", () => {
     // bm-05 is real and the step is real, but the step does not offer it.
     expect(
-      resolveJourneyReturn("?journey=brownian-motion&step=observable", "/lab/bm-05/", NAVIGATION),
+      resolveJourneyReturn(
+        "?journey=brownian-motion&journey-step=observable",
+        "/lab/bm-05/",
+        NAVIGATION,
+      ),
     ).toBeNull();
   });
 
   test("refuses an unknown journey, an unknown step, and a path that is not a laboratory", () => {
     expect(
       resolveJourneyReturn(
-        "?journey=special-relativity&step=observable",
+        "?journey=special-relativity&journey-step=observable",
         "/lab/bm-01/",
         NAVIGATION,
       ),
     ).toBeNull();
     expect(
-      resolveJourneyReturn("?journey=brownian-motion&step=nope", "/lab/bm-01/", NAVIGATION),
+      resolveJourneyReturn("?journey=brownian-motion&journey-step=nope", "/lab/bm-01/", NAVIGATION),
     ).toBeNull();
     expect(
       resolveJourneyReturn(
-        "?journey=brownian-motion&step=observable",
+        "?journey=brownian-motion&journey-step=observable",
         "/papers/brownian-motion/",
         NAVIGATION,
       ),
@@ -157,14 +230,14 @@ describe("resolveJourneyReturn never accepts a caller-provided return address", 
   test("refuses a repeated parameter, so a second value cannot smuggle a different target", () => {
     expect(
       resolveJourneyReturn(
-        "?journey=brownian-motion&journey=mass-energy&step=observable",
+        "?journey=brownian-motion&journey=mass-energy&journey-step=observable",
         "/lab/bm-01/",
         NAVIGATION,
       ),
     ).toBeNull();
     expect(
       resolveJourneyReturn(
-        "?journey=brownian-motion&step=observable&step=diffusion",
+        "?journey=brownian-motion&journey-step=observable&journey-step=diffusion",
         "/lab/bm-01/",
         NAVIGATION,
       ),
@@ -172,7 +245,7 @@ describe("resolveJourneyReturn never accepts a caller-provided return address", 
   });
 
   test("refuses an over-long query outright rather than parsing it", () => {
-    const long = `?journey=brownian-motion&step=observable&pad=${"x".repeat(2100)}`;
+    const long = `?journey=brownian-motion&journey-step=observable&pad=${"x".repeat(2100)}`;
     expect(long.length).toBeGreaterThan(2048);
     expect(resolveJourneyReturn(long, "/lab/bm-01/", NAVIGATION)).toBeNull();
   });
@@ -181,7 +254,7 @@ describe("resolveJourneyReturn never accepts a caller-provided return address", 
 describe("advanceJourneyReturn keeps an admitted handoff scoped to its own laboratory", () => {
   const admitted = advanceJourneyReturn(
     null,
-    "?journey=brownian-motion&step=observable",
+    "?journey=brownian-motion&journey-step=observable",
     "/lab/bm-01/",
     NAVIGATION,
   );
@@ -199,7 +272,7 @@ describe("advanceJourneyReturn keeps an admitted handoff scoped to its own labor
   test("clears the handoff when an explicit one is invalid, rather than reviving the older address", () => {
     const next = advanceJourneyReturn(
       admitted,
-      "?journey=mass-energy&step=observable",
+      "?journey=mass-energy&journey-step=observable",
       "/lab/bm-01/",
       NAVIGATION,
     );

@@ -1,3 +1,4 @@
+import { withoutJourneyHandoff } from "../../discovery/journeyHandoff.ts";
 import { parseScaledDecimal } from "../../units/decimalScale.ts";
 import { carriesTapeLink } from "../permalink/codecCore.ts";
 import { LQ05_DEFAULTS, type Lq05Parameters, type Lq05View } from "./definition.ts";
@@ -29,7 +30,8 @@ export function decodeLq05Settings(search: string): DecodedLq05Settings {
   });
   if (raw.length > 4096) return invalid();
 
-  const q = new URLSearchParams(raw);
+  const q = withoutJourneyHandoff(raw);
+  if (!q.size) return { kind: "empty" };
   const keys = Object.keys(LQ05_DEFAULTS) as (keyof Lq05Parameters)[];
   if (!keys.every((k) => q.has(k))) return invalid();
 
